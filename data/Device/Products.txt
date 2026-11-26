@@ -1,8 +1,73 @@
 id|phoneName|brand|operatingSystem|importPrice|sellingPrice|quantity|manufacturer|specifications
-PHN-000101|Oppo Reno 16F 5G|Oppo|Android - ColorOS 16|10.600.000|14.000.000|42|Oppo Electronics|6.57 inch AMOLED, 8GB RAM, 256GB, Dimensity 7300-Energy, 7000mAh
-PHN-000102|iPhone 15 Pro Max 256GB|Apple|iOS 17|27.500.000|31.990.000|18|Apple Inc.|6.7 inch OLED, 8GB RAM, 256GB, A17 Pro, 4422mAh
-PHN-000103|Samsung Galaxy S24 Ultra 256GB|Samsung|Android 14 - One UI 6.1|25.000.000|29.990.000|25|Samsung Electronics|6.8 inch AMOLED, 12GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh
-PHN-000104|Xiaomi 14 Ultra 512GB|Xiaomi|Android 14 - HyperOS|21.000.000|25.490.000|14|Xiaomi Corporation|6.73 inch AMOLED, 16GB RAM, 512GB, Snapdragon 8 Gen 3, 5000mAh
-PHN-000105|iPhone 13 128GB|Apple|iOS 15|11.200.000|13.890.000|31|Apple Inc.|6.1 inch OLED, 4GB RAM, 128GB, A15 Bionic, 3227mAh
-PHN-000106|Samsung Galaxy A55 5G|Samsung|Android 14 - One UI 6.1|7.500.000|9.690.000|49|Samsung Electronics|Samsung Galaxy A55 5G 128GB, Samsung, Android 14 - One UI 6.1, 6.6 inch AMOLED, 8GB RAM, 128GB, Exynos 1480, 5000mAh
-PHN-000107|Oppo Find X7 Ultra|Oppo|Android 14 - ColorOS 14|18.500.000|22.900.000|11|Oppo Electronics|Oppo Find X7 Ultra 256GB, Oppo, Android 14 - ColorOS 14, 6.82 inch AMOLED, 16GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh
+PHN-000101|Oppo Reno 16F 5G 256GB - Trắng|Oppo|Android 16 - ColorOS 16|10600000|14000000|51|Oppo Electronics|6.57 inch AMOLED, 8GB RAM, 256GB, Dimensity 7300-Energy, 7000mAh, Màu Trắng
+PHN-000102|iPhone 15 Pro Max 256GB - Titan Tự Nhiên|Apple|iOS 17|27500000|31990000|28|Apple Inc.|6.7 inch OLED, 8GB RAM, 256GB, A17 Pro, 4422mAh, Màu Titan Tự Nhiên
+PHN-000103|Samsung Galaxy S24 Ultra 256GB - Xám Titan|Samsung|Android 14 - One UI 6.1|25000000|29990000|31|Samsung Electronics|6.8 inch AMOLED, 12GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh, Màu Xám Titan
+PHN-000104|Xiaomi 14 Ultra 512GB - Đen|Xiaomi|Android 14 - HyperOS|21000000|25490000|19|Xiaomi Corporation|6.73 inch AMOLED, 16GB RAM, 512GB, Snapdragon 8 Gen 3, 5000mAh, Màu Đen
+PHN-000105|iPhone 13 128GB - Xanh Midnight|Apple|iOS 15|11200000|13890000|30|Apple Inc.|6.1 inch OLED, 4GB RAM, 128GB, A15 Bionic, 3240mAh, Màu Xanh Midnight
+PHN-000106|Samsung Galaxy A55 5G 128GB - Xanh Iceblue|Samsung|Android 14 - One UI 6.1|7500000|9690000|49|Samsung Electronics|6.6 inch AMOLED, 8GB RAM, 128GB, Exynos 1480, 5000mAh, Màu Xanh Iceblue
+PHN-000107|Oppo Find X7 Ultra 256GB - Nâu Da|Oppo|Android 14 - ColorOS 14|18500000|22900000|15|Oppo Electronics|6.82 inch AMOLED, 16GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh, Màu Nâu Da
+PHN-000108|Oppo Reno 16F 5G 256GB - Tím|Oppo|Android 16 - ColorOS 16|10600000|14000000|20|Oppo Electronics|6.57 inch AMOLED, 8GB RAM, 256GB, Dimensity 7300-Energy, 7000mAh, Màu Tím
+PHN-000109|Oppo Reno 16F 5G 128GB - Trắng|Oppo|Android 16 - ColorOS 16|9200000|11990000|18|Oppo Electronics|6.57 inch AMOLED, 8GB RAM, 128GB, Dimensity 7300-Energy, 7000mAh, Màu Trắng
+PHN-000110|Oppo Reno 16F 5G 128GB - Tím|Oppo|Android 16 - ColorOS 16|9200000|11990000|18|Oppo Electronics|6.57 inch AMOLED, 8GB RAM, 128GB, Dimensity 7300-Energy, 7000mAh, Màu Tím
+PHN-000111|iPhone 15 Pro Max 256GB - Titan Xanh|Apple|iOS 17|27500000|31990000|12|Apple Inc.|6.7 inch OLED, 8GB RAM, 256GB, A17 Pro, 4422mAh, Màu Titan Xanh
+PHN-000112|iPhone 15 Pro Max 256GB - Titan Đen|Apple|iOS 17|27500000|31990000|8|Apple Inc.|6.7 inch OLED, 8GB RAM, 256GB, A17 Pro, 4422mAh, Màu Titan Đen
+PHN-000113|iPhone 15 Pro Max 256GB - Titan Trắng|Apple|iOS 17|27500000|31990000|12|Apple Inc.|6.7 inch OLED, 8GB RAM, 256GB, A17 Pro, 4422mAh, Màu Titan Trắng
+PHN-000114|iPhone 15 Pro Max 512GB - Titan Tự Nhiên|Apple|iOS 17|31500000|36990000|11|Apple Inc.|6.7 inch OLED, 8GB RAM, 512GB, A17 Pro, 4422mAh, Màu Titan Tự Nhiên
+PHN-000115|iPhone 15 Pro Max 512GB - Titan Xanh|Apple|iOS 17|31500000|36990000|12|Apple Inc.|6.7 inch OLED, 8GB RAM, 512GB, A17 Pro, 4422mAh, Màu Titan Xanh
+PHN-000116|iPhone 15 Pro Max 512GB - Titan Đen|Apple|iOS 17|31500000|36990000|12|Apple Inc.|6.7 inch OLED, 8GB RAM, 512GB, A17 Pro, 4422mAh, Màu Titan Đen
+PHN-000117|iPhone 15 Pro Max 1TB - Titan Tự Nhiên|Apple|iOS 17|36500000|42990000|11|Apple Inc.|6.7 inch OLED, 8GB RAM, 1TB, A17 Pro, 4422mAh, Màu Titan Tự Nhiên
+PHN-000118|iPhone 15 Pro Max 1TB - Titan Đen|Apple|iOS 17|36500000|42990000|11|Apple Inc.|6.7 inch OLED, 8GB RAM, 1TB, A17 Pro, 4422mAh, Màu Titan Đen
+PHN-000119|Samsung Galaxy S24 Ultra 256GB - Đen Titan|Samsung|Android 14 - One UI 6.1|25000000|29990000|14|Samsung Electronics|6.8 inch AMOLED, 12GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh, Màu Đen Titan
+PHN-000120|Samsung Galaxy S24 Ultra 256GB - Tím Titan|Samsung|Android 14 - One UI 6.1|25000000|29990000|13|Samsung Electronics|6.8 inch AMOLED, 12GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh, Màu Tím Titan
+PHN-000121|Samsung Galaxy S24 Ultra 256GB - Vàng Titan|Samsung|Android 14 - One UI 6.1|25000000|29990000|15|Samsung Electronics|6.8 inch AMOLED, 12GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh, Màu Vàng Titan
+PHN-000122|Samsung Galaxy S24 Ultra 512GB - Xám Titan|Samsung|Android 14 - One UI 6.1|28500000|34490000|14|Samsung Electronics|6.8 inch AMOLED, 12GB RAM, 512GB, Snapdragon 8 Gen 3, 5000mAh, Màu Xám Titan
+PHN-000123|Samsung Galaxy S24 Ultra 512GB - Đen Titan|Samsung|Android 14 - One UI 6.1|28500000|34490000|15|Samsung Electronics|6.8 inch AMOLED, 12GB RAM, 512GB, Snapdragon 8 Gen 3, 5000mAh, Màu Đen Titan
+PHN-000124|Samsung Galaxy S24 Ultra 1TB - Xám Titan|Samsung|Android 14 - One UI 6.1|33500000|39990000|15|Samsung Electronics|6.8 inch AMOLED, 12GB RAM, 1TB, Snapdragon 8 Gen 3, 5000mAh, Màu Xám Titan
+PHN-000125|Xiaomi 14 Ultra 512GB - Trắng|Xiaomi|Android 14 - HyperOS|21000000|25490000|6|Xiaomi Corporation|6.73 inch AMOLED, 16GB RAM, 512GB, Snapdragon 8 Gen 3, 5000mAh, Màu Trắng
+PHN-000126|Xiaomi 14 Ultra 1TB - Đen|Xiaomi|Android 14 - HyperOS|24500000|29990000|10|Xiaomi Corporation|6.73 inch AMOLED, 16GB RAM, 1TB, Snapdragon 8 Gen 3, 5000mAh, Màu Đen
+PHN-000127|Xiaomi 14 Ultra 1TB - Trắng|Xiaomi|Android 14 - HyperOS|24500000|29990000|10|Xiaomi Corporation|6.73 inch AMOLED, 16GB RAM, 1TB, Snapdragon 8 Gen 3, 5000mAh, Màu Trắng
+PHN-000128|iPhone 13 128GB - Hồng|Apple|iOS 15|11200000|13890000|16|Apple Inc.|6.1 inch OLED, 4GB RAM, 128GB, A15 Bionic, 3240mAh, Màu Hồng
+PHN-000129|iPhone 13 128GB - Trắng Ánh Sao|Apple|iOS 15|11200000|13890000|16|Apple Inc.|6.1 inch OLED, 4GB RAM, 128GB, A15 Bionic, 3240mAh, Màu Trắng Ánh Sao
+PHN-000130|iPhone 13 128GB - Xanh Lá|Apple|iOS 15|11200000|13890000|14|Apple Inc.|6.1 inch OLED, 4GB RAM, 128GB, A15 Bionic, 3240mAh, Màu Xanh Lá
+PHN-000131|iPhone 13 256GB - Xanh Midnight|Apple|iOS 15|13500000|16490000|16|Apple Inc.|6.1 inch OLED, 4GB RAM, 256GB, A15 Bionic, 3240mAh, Màu Xanh Midnight
+PHN-000132|iPhone 13 256GB - Hồng|Apple|iOS 15|13500000|16490000|13|Apple Inc.|6.1 inch OLED, 4GB RAM, 256GB, A15 Bionic, 3240mAh, Màu Hồng
+PHN-000133|iPhone 13 512GB - Xanh Midnight|Apple|iOS 15|17000000|20990000|15|Apple Inc.|6.1 inch OLED, 4GB RAM, 512GB, A15 Bionic, 3240mAh, Màu Xanh Midnight
+PHN-000134|Samsung Galaxy A55 5G 128GB - Tím Lilac|Samsung|Android 14 - One UI 6.1|7500000|9690000|13|Samsung Electronics|6.6 inch AMOLED, 8GB RAM, 128GB, Exynos 1480, 5000mAh, Màu Tím Lilac
+PHN-000135|Samsung Galaxy A55 5G 128GB - Xanh Navy|Samsung|Android 14 - One UI 6.1|7500000|9690000|20|Samsung Electronics|6.6 inch AMOLED, 8GB RAM, 128GB, Exynos 1480, 5000mAh, Màu Xanh Navy
+PHN-000136|Samsung Galaxy A55 5G 256GB - Xanh Iceblue|Samsung|Android 14 - One UI 6.1|8800000|10990000|22|Samsung Electronics|6.6 inch AMOLED, 8GB RAM, 256GB, Exynos 1480, 5000mAh, Màu Xanh Iceblue
+PHN-000137|Samsung Galaxy A55 5G 256GB - Tím Lilac|Samsung|Android 14 - One UI 6.1|8800000|10990000|21|Samsung Electronics|6.6 inch AMOLED, 8GB RAM, 256GB, Exynos 1480, 5000mAh, Màu Tím Lilac
+PHN-000138|Oppo Find X7 Ultra 256GB - Đen|Oppo|Android 14 - ColorOS 14|18500000|22900000|10|Oppo Electronics|6.82 inch AMOLED, 16GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh, Màu Đen
+PHN-000139|Oppo Find X7 Ultra 512GB - Nâu Da|Oppo|Android 14 - ColorOS 14|21000000|25900000|7|Oppo Electronics|6.82 inch AMOLED, 16GB RAM, 512GB, Snapdragon 8 Gen 3, 5000mAh, Màu Nâu Da
+PHN-000140|Oppo Find X7 Ultra 512GB - Đen|Oppo|Android 14 - ColorOS 14|21000000|25900000|9|Oppo Electronics|6.82 inch AMOLED, 16GB RAM, 512GB, Snapdragon 8 Gen 3, 5000mAh, Màu Đen
+PHN-000141|iPhone 16 Pro Max 256GB - Titan Sa Mạc|Apple|iOS 18|29500000|33990000|21|Apple Inc.|6.9 inch OLED, 8GB RAM, 256GB, A18 Pro, 4685mAh, Màu Titan Sa Mạc
+PHN-000142|iPhone 16 Pro Max 256GB - Titan Đen|Apple|iOS 18|29500000|33990000|14|Apple Inc.|6.9 inch OLED, 8GB RAM, 256GB, A18 Pro, 4685mAh, Màu Titan Đen
+PHN-000143|iPhone 16 Pro Max 512GB - Titan Sa Mạc|Apple|iOS 18|34500000|39990000|12|Apple Inc.|6.9 inch OLED, 8GB RAM, 512GB, A18 Pro, 4685mAh, Màu Titan Sa Mạc
+PHN-000144|iPhone 16 Pro Max 512GB - Titan Tự Nhiên|Apple|iOS 18|34500000|39990000|11|Apple Inc.|6.9 inch OLED, 8GB RAM, 512GB, A18 Pro, 4685mAh, Màu Titan Tự Nhiên
+PHN-000145|iPhone 16 128GB - Xanh Lưu Ly|Apple|iOS 18|18500000|21990000|23|Apple Inc.|6.1 inch OLED, 8GB RAM, 128GB, A18, 3561mAh, Màu Xanh Lưu Ly
+PHN-000146|iPhone 16 128GB - Đen|Apple|iOS 18|18500000|21990000|14|Apple Inc.|6.1 inch OLED, 8GB RAM, 128GB, A18, 3561mAh, Màu Đen
+PHN-000147|iPhone 16 256GB - Xanh Lưu Ly|Apple|iOS 18|21200000|24990000|14|Apple Inc.|6.1 inch OLED, 8GB RAM, 256GB, A18, 3561mAh, Màu Xanh Lưu Ly
+PHN-000148|iPhone 16 256GB - Hồng|Apple|iOS 18|21200000|24990000|14|Apple Inc.|6.1 inch OLED, 8GB RAM, 256GB, A18, 3561mAh, Màu Hồng
+PHN-000149|Samsung Galaxy S25 Ultra 256GB - Xám Titan|Samsung|Android 15 - One UI 7|27800000|32990000|22|Samsung Electronics|6.9 inch AMOLED, 12GB RAM, 256GB, Snapdragon 8 Elite, 5000mAh, Màu Xám Titan
+PHN-000150|Samsung Galaxy S25 Ultra 256GB - Đen Titan|Samsung|Android 15 - One UI 7|27800000|32990000|12|Samsung Electronics|6.9 inch AMOLED, 12GB RAM, 256GB, Snapdragon 8 Elite, 5000mAh, Màu Đen Titan
+PHN-000151|Samsung Galaxy S25 Ultra 512GB - Xám Titan|Samsung|Android 15 - One UI 7|31500000|36990000|13|Samsung Electronics|6.9 inch AMOLED, 12GB RAM, 512GB, Snapdragon 8 Elite, 5000mAh, Màu Xám Titan
+PHN-000152|Samsung Galaxy S25 Ultra 512GB - Xanh Titan Bạc|Samsung|Android 15 - One UI 7|31500000|36990000|13|Samsung Electronics|6.9 inch AMOLED, 12GB RAM, 512GB, Snapdragon 8 Elite, 5000mAh, Màu Xanh Titan Bạc
+PHN-000153|Samsung Galaxy A56 5G 128GB - Xám Graphite|Samsung|Android 15 - One UI 7|7900000|9990000|23|Samsung Electronics|6.7 inch AMOLED, 8GB RAM, 128GB, Exynos 1580, 5000mAh, Màu Xám Graphite
+PHN-000154|Samsung Galaxy A56 5G 128GB - Xanh Olive|Samsung|Android 15 - One UI 7|7900000|9990000|12|Samsung Electronics|6.7 inch AMOLED, 8GB RAM, 128GB, Exynos 1580, 5000mAh, Màu Xanh Olive
+PHN-000155|Samsung Galaxy A56 5G 256GB - Xám Graphite|Samsung|Android 15 - One UI 7|9100000|11490000|14|Samsung Electronics|6.7 inch AMOLED, 8GB RAM, 256GB, Exynos 1580, 5000mAh, Màu Xám Graphite
+PHN-000156|Samsung Galaxy A56 5G 256GB - Hồng|Samsung|Android 15 - One UI 7|9100000|11490000|14|Samsung Electronics|6.7 inch AMOLED, 8GB RAM, 256GB, Exynos 1580, 5000mAh, Màu Hồng
+PHN-000157|Xiaomi 15 256GB - Đen|Xiaomi|Android 15 - HyperOS 2|16500000|19990000|22|Xiaomi Corporation|6.36 inch OLED, 12GB RAM, 256GB, Snapdragon 8 Elite, 5240mAh, Màu Đen
+PHN-000158|Xiaomi 15 256GB - Trắng|Xiaomi|Android 15 - HyperOS 2|16500000|19990000|13|Xiaomi Corporation|6.36 inch OLED, 12GB RAM, 256GB, Snapdragon 8 Elite, 5240mAh, Màu Trắng
+PHN-000159|Xiaomi 15 512GB - Đen|Xiaomi|Android 15 - HyperOS 2|18500000|22490000|14|Xiaomi Corporation|6.36 inch OLED, 12GB RAM, 512GB, Snapdragon 8 Elite, 5240mAh, Màu Đen
+PHN-000160|Xiaomi 15 512GB - Xanh Bạc Hà|Xiaomi|Android 15 - HyperOS 2|18500000|22490000|14|Xiaomi Corporation|6.36 inch OLED, 12GB RAM, 512GB, Snapdragon 8 Elite, 5240mAh, Màu Xanh Bạc Hà
+PHN-000161|Xiaomi Redmi Note 14 Pro 5G 256GB - Đen Bán Dạ|Xiaomi|Android 14 - HyperOS|6200000|7990000|27|Xiaomi Corporation|6.67 inch AMOLED, 8GB RAM, 256GB, Dimensity 7300-Ultra, 5110mAh, Màu Đen Bán Dạ
+PHN-000162|Xiaomi Redmi Note 14 Pro 5G 256GB - Tím Oải Hương|Xiaomi|Android 14 - HyperOS|6200000|7990000|26|Xiaomi Corporation|6.67 inch AMOLED, 8GB RAM, 256GB, Dimensity 7300-Ultra, 5110mAh, Màu Tím Oải Hương
+PHN-000163|Xiaomi Redmi Note 14 Pro 5G 512GB - Đen Bán Dạ|Xiaomi|Android 14 - HyperOS|7400000|9490000|18|Xiaomi Corporation|6.67 inch AMOLED, 12GB RAM, 512GB, Dimensity 7300-Ultra, 5110mAh, Màu Đen Bán Dạ
+PHN-000164|Xiaomi Redmi Note 14 Pro 5G 512GB - Xanh San Hô|Xiaomi|Android 14 - HyperOS|7400000|9490000|18|Xiaomi Corporation|6.67 inch AMOLED, 12GB RAM, 512GB, Dimensity 7300-Ultra, 5110mAh, Màu Xanh San Hô
+PHN-000165|Vivo V40 5G 256GB - Tím Tinh Vân|Vivo|Android 14 - Funtouch OS 14|9500000|11990000|21|Vivo Communication Technology|6.78 inch AMOLED, 12GB RAM, 256GB, Snapdragon 7 Gen 3, 5500mAh, Màu Tím Tinh Vân
+PHN-000166|Vivo V40 5G 256GB - Bạc Ánh Trăng|Vivo|Android 14 - Funtouch OS 14|9500000|11990000|20|Vivo Communication Technology|6.78 inch AMOLED, 12GB RAM, 256GB, Snapdragon 7 Gen 3, 5500mAh, Màu Bạc Ánh Trăng
+PHN-000167|Vivo V40 5G 512GB - Tím Tinh Vân|Vivo|Android 14 - Funtouch OS 14|10900000|13490000|14|Vivo Communication Technology|6.78 inch AMOLED, 12GB RAM, 512GB, Snapdragon 7 Gen 3, 5500mAh, Màu Tím Tinh Vân
+PHN-000168|Vivo V40 5G 512GB - Bạc Ánh Trăng|Vivo|Android 14 - Funtouch OS 14|10900000|13490000|15|Vivo Communication Technology|6.78 inch AMOLED, 12GB RAM, 512GB, Snapdragon 7 Gen 3, 5500mAh, Màu Bạc Ánh Trăng
+PHN-000169|Oppo Reno 14 5G 256GB - Trắng Ngọc Trai|Oppo|Android 15 - ColorOS 15|10200000|12990000|24|Oppo Electronics|6.59 inch AMOLED, 12GB RAM, 256GB, Dimensity 8350, 6000mAh, Màu Trắng Ngọc Trai
+PHN-000170|Oppo Reno 14 5G 256GB - Xanh Lục Bảo|Oppo|Android 15 - ColorOS 15|10200000|12990000|16|Oppo Electronics|6.59 inch AMOLED, 12GB RAM, 256GB, Dimensity 8350, 6000mAh, Màu Xanh Lục Bảo
+PHN-000171|Oppo Reno 14 5G 512GB - Trắng Ngọc Trai|Oppo|Android 15 - ColorOS 15|11800000|14690000|15|Oppo Electronics|6.59 inch AMOLED, 12GB RAM, 512GB, Dimensity 8350, 6000mAh, Màu Trắng Ngọc Trai
+PHN-000172|Oppo Reno 14 5G 512GB - Xanh Lục Bảo|Oppo|Android 15 - ColorOS 15|11800000|14690000|16|Oppo Electronics|6.59 inch AMOLED, 12GB RAM, 512GB, Dimensity 8350, 6000mAh, Màu Xanh Lục Bảo

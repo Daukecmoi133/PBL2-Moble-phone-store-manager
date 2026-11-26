@@ -1,14 +1,14 @@
 #ifndef PRODUCT_IMAGE_REPOSITORY_H
 #define PRODUCT_IMAGE_REPOSITORY_H
 
-#include <algorithm>
 #include <string>
-#include <unordered_map>
-#include <vector>
 #include <fstream>
 #include <sstream>
 #include <cctype>
 #include <cstdio>
+#include "../core/Algorithms.h"
+#include "../core/HashTable.h"
+#include "../core/Vector.h"
 #include "../utils/StringHelper.h"
 #include "../utils/PathHelper.h"
 #include "../utils/FileHelper.h"
@@ -104,8 +104,8 @@ struct ProductImageRecord {
 class ProductImageRepository {
 private:
     std::string filePath;
-    std::vector<ProductImageRecord> records;
-    std::unordered_map<std::string, std::vector<size_t>> indexByProductId;
+    Vector<ProductImageRecord> records;
+    HashTable<std::string, Vector<size_t>> indexByProductId;
 
     void rebuildIndex() {
         indexByProductId.clear();
@@ -186,33 +186,29 @@ public:
         });
     }
 
-    std::vector<ProductImageRecord> getImagesForProduct(const std::string& productId) const {
-        std::vector<ProductImageRecord> result;
-        auto it = indexByProductId.find(productId);
-        if (it != indexByProductId.end()) {
-            result.reserve(it->second.size());
-            for (size_t idx : it->second) {
+    Vector<ProductImageRecord> getImagesForProduct(const std::string& productId) const {
+        Vector<ProductImageRecord> result;
+        const Vector<size_t>* bucketPtr = indexByProductId.find(productId);
+        if (bucketPtr != nullptr) {
+            result.reserve(bucketPtr->size());
+            for (size_t idx : *bucketPtr) {
                 if (idx < records.size()) {
                     result.push_back(records[idx]);
                 }
             }
         }
-        std::sort(result.begin(), result.end(), [](const ProductImageRecord& a, const ProductImageRecord& b) {
+        CoreAlgo::sort(result, [](const ProductImageRecord& a, const ProductImageRecord& b) {
             if (a.isPrimary != b.isPrimary) return a.isPrimary > b.isPrimary;
             return a.displayOrder < b.displayOrder;
         });
         return result;
     }
 
-    void setImagesForProduct(const std::string& productId, const std::vector<ProductImageRecord>& imgs) {
+    void setImagesForProduct(const std::string& productId, const Vector<ProductImageRecord>& imgs) {
         // Remove existing
-        for (auto it = records.begin(); it != records.end();) {
-            if (it->productId == productId) {
-                it = records.erase(it);
-            } else {
-                ++it;
-            }
-        }
+        CoreAlgo::removeIf(records, [&](const ProductImageRecord& r) {
+            return r.productId == productId;
+        });
         for (const auto& img : imgs) {
             records.push_back(img);
         }
@@ -221,14 +217,14 @@ public:
 
     std::string getImagePath(const std::string& productId) const {
         auto lookupBucket = [&](const std::string& key) -> std::string {
-            auto it = indexByProductId.find(key);
-            if (it == indexByProductId.end() || it->second.empty()) return "";
-            for (size_t idx : it->second) {
+            const Vector<size_t>* bucketPtr = indexByProductId.find(key);
+            if (bucketPtr == nullptr || bucketPtr->empty()) return "";
+            for (size_t idx : *bucketPtr) {
                 if (idx < records.size() && records[idx].isPrimary == 1) {
                     return records[idx].imagePath;
                 }
             }
-            for (size_t idx : it->second) {
+            for (size_t idx : *bucketPtr) {
                 if (idx < records.size()) {
                     return records[idx].imagePath;
                 }
@@ -250,9 +246,9 @@ public:
     }
 
     bool setImagePath(const std::string& productId, const std::string& relativePath) {
-        auto it = indexByProductId.find(productId);
-        if (it != indexByProductId.end() && !it->second.empty()) {
-            size_t idx = it->second.front();
+        const Vector<size_t>* bucketPtr = indexByProductId.find(productId);
+        if (bucketPtr != nullptr && !bucketPtr->empty()) {
+            size_t idx = bucketPtr->front();
             if (idx < records.size()) {
                 records[idx].imagePath = relativePath;
                 return true;
@@ -269,26 +265,20 @@ public:
     }
 
     bool removeImagePath(const std::string& productId) {
-        auto it = indexByProductId.find(productId);
-        if (it == indexByProductId.end() || it->second.empty()) {
+        const Vector<size_t>* bucketPtr = indexByProductId.find(productId);
+        if (bucketPtr == nullptr || bucketPtr->empty()) {
             return false;
         }
-        bool removed = false;
-        for (auto recIt = records.begin(); recIt != records.end();) {
-            if (recIt->productId == productId) {
-                recIt = records.erase(recIt);
-                removed = true;
-            } else {
-                ++recIt;
-            }
-        }
-        if (removed) {
+        int removedCount = CoreAlgo::removeIf(records, [&](const ProductImageRecord& r) {
+            return r.productId == productId;
+        });
+        if (removedCount > 0) {
             rebuildIndex();
         }
-        return removed;
+        return removedCount > 0;
     }
 
-    const std::vector<ProductImageRecord>& getAll() const { return records; }
+    const Vector<ProductImageRecord>& getAll() const { return records; }
 };
 
 #endif // PRODUCT_IMAGE_REPOSITORY_H

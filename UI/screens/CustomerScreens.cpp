@@ -29,18 +29,18 @@
 #include "../mock/RealTimeManager.h"
 #include "../styles/AppCss.h"
 #include "MainShellWindow.h"
-#include <algorithm>
+#include "../../source/core/Algorithms.h"
 #include <sstream>
 
 namespace {
-static const std::vector<UIComponents::TableColumnSpec> kCustomerCartCols = {
+static const Vector<UIComponents::TableColumnSpec> kCustomerCartCols = {
     {"Chọn", 65, 0.5f, false},
     {"Tên sản phẩm & Đơn giá", 220, 0.0f, true},
     {"Số lượng", 150, 0.5f, false},
     {"Thành tiền", 160, 1.0f, false},
     {"Thao tác", 105, 0.5f, false}};
 
-static const std::vector<UIComponents::TableColumnSpec> kCustomerOrderCols = {
+static const Vector<UIComponents::TableColumnSpec> kCustomerOrderCols = {
     {"Mã đơn", 190, 0.0f, false},
     {"Trạng thái", 155, 0.5f, false},
     {"Thanh toán", 155, 0.5f, false},
@@ -49,7 +49,7 @@ static const std::vector<UIComponents::TableColumnSpec> kCustomerOrderCols = {
     {"Tổng tiền", 150, 1.0f, false},
     {"Thao tác", 180, 0.5f, false}};
 
-static const std::vector<UIComponents::TableColumnSpec> kCustomerWarrantyCols =
+static const Vector<UIComponents::TableColumnSpec> kCustomerWarrantyCols =
     {{"Mã phiếu & Mã đơn", 195, 0.0f, false},
      {"Thiết bị & Bảo hành", 220, 0.0f, false},
      {"Ngày gửi", 185, 0.0f, false},
@@ -145,9 +145,9 @@ void CustomerScreens::buildDashboardView() {
 
   const UserSessionViewModel &user = controller->getCurrentUser();
   CustomerItemViewModel cust = controller->getCustomerById(user.userId);
-  std::vector<OrderItemViewModel> myOrders =
+  Vector<OrderItemViewModel> myOrders =
       controller->getCustomerOrders(user.userId);
-  std::vector<WarrantyItemViewModel> myWarranties =
+  Vector<WarrantyItemViewModel> myWarranties =
       controller->getCustomerWarranties(user.userId);
   CartSummaryViewModel myCart = controller->getCart(user.userId);
 
@@ -312,8 +312,8 @@ void CustomerScreens::buildDashboardView() {
   gtk_box_append(GTK_BOX(promoCard), promoHeaderRow);
 
   RealTimeManager &rtm = RealTimeManager::getInstance();
-  std::vector<DiscountItemViewModel> discounts = controller->getDiscounts();
-  std::vector<DiscountItemViewModel> validDiscounts;
+  Vector<DiscountItemViewModel> discounts = controller->getDiscounts();
+  Vector<DiscountItemViewModel> validDiscounts;
   for (const auto &d : discounts) {
     if (d.isValid && !rtm.isDateExpired(d.expiryDate) &&
         (d.maxUsage <= 0 || d.usedCount < d.maxUsage)) {
@@ -460,7 +460,7 @@ void CustomerScreens::buildDashboardView() {
     GtkWidget *orderTable = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_add_css_class(orderTable, "table-container");
 
-    size_t count = std::min<size_t>(3, myOrders.size());
+    size_t count = CoreAlgo::minVal<size_t>(3, myOrders.size());
     for (size_t i = 0; i < count; ++i) {
       const auto &o = myOrders[i];
       GtkWidget *row = UIComponents::createTableDataRow(i);
@@ -506,7 +506,7 @@ void CustomerScreens::buildDashboardView() {
   gtk_box_append(GTK_BOX(content), recentOrdersCard);
 
   // Featured Products Card
-  std::vector<ProductItemViewModel> products = controller->getProducts();
+  Vector<ProductItemViewModel> products = controller->getProducts();
   if (!products.empty()) {
     GtkWidget *featCard =
         gtk_box_new(GTK_ORIENTATION_VERTICAL, DesignTokens::SPACE_MD);
@@ -538,7 +538,7 @@ void CustomerScreens::buildDashboardView() {
     gtk_grid_set_column_homogeneous(GTK_GRID(featGrid), TRUE);
 
     // Chọn tối đa 4 dòng sản phẩm khác nhau cho mục Nổi bật (không lặp cùng 1 dòng máy)
-    std::vector<ProductItemViewModel> featuredModels;
+    Vector<ProductItemViewModel> featuredModels;
     for (const auto &p : products) {
       std::string bKey = p.baseModel.empty() ? p.name : p.baseModel;
       bool exists = false;
@@ -760,11 +760,11 @@ void CustomerScreens::refreshProducts() {
   req.brand = currentBrandFilter;
   req.sortBy = currentSortBy;
 
-  std::vector<ProductItemViewModel> products = controller->getProducts(req);
+  Vector<ProductItemViewModel> products = controller->getProducts(req);
 
   // Lọc theo tình trạng tồn kho nếu có chọn
   if (!currentStockFilter.empty() && currentStockFilter != "Tất cả") {
-    std::vector<ProductItemViewModel> filtered;
+    Vector<ProductItemViewModel> filtered;
     for (const auto &p : products) {
       if (currentStockFilter == "Còn hàng" &&
           p.status == StockDisplayStatus::IN_STOCK) {
@@ -781,7 +781,7 @@ void CustomerScreens::refreshProducts() {
   }
 
   // Lọc theo khoảng giá từ thanh trượt 2 đầu (ANTY.md mục 3)
-  std::vector<ProductItemViewModel> priceFiltered;
+  Vector<ProductItemViewModel> priceFiltered;
   for (const auto &p : products) {
     if (p.sellingPrice >= currentFilterMinPrice &&
         p.sellingPrice <= currentFilterMaxPrice) {
@@ -792,19 +792,19 @@ void CustomerScreens::refreshProducts() {
 
   // Sắp xếp: Mặc định auto sắp xếp theo giá từ thấp đến cao (ANTY.md mục 3)
   if (currentSortBy == "name_asc") {
-    std::sort(products.begin(), products.end(),
-              [](const auto &a, const auto &b) { return a.name < b.name; });
+    CoreAlgo::sort(products.begin(), products.end(),
+                   [](const auto &a, const auto &b) { return a.name < b.name; });
   } else if (currentSortBy == "stock_desc") {
-    std::sort(products.begin(), products.end(),
-              [](const auto &a, const auto &b) {
-                return a.availableStock > b.availableStock;
-              });
+    CoreAlgo::sort(products.begin(), products.end(),
+                   [](const auto &a, const auto &b) {
+                     return a.availableStock > b.availableStock;
+                   });
   } else {
     // Tự động sắp xếp giá: Thấp đến cao
-    std::sort(products.begin(), products.end(),
-              [](const auto &a, const auto &b) {
-                return a.sellingPrice < b.sellingPrice;
-              });
+    CoreAlgo::sort(products.begin(), products.end(),
+                   [](const auto &a, const auto &b) {
+                     return a.sellingPrice < b.sellingPrice;
+                   });
   }
 
   if (products.empty()) {
@@ -831,13 +831,13 @@ void CustomerScreens::refreshProducts() {
     std::string specs;
     std::string imageUrl;
     ProductItemViewModel representative;
-    std::vector<ProductItemViewModel> variants;
+    Vector<ProductItemViewModel> variants;
     int totalAvailableStock = 0;
     double minPrice = 0.0;
     double maxPrice = 0.0;
   };
 
-  std::vector<CustFamilyGroup> groups;
+  Vector<CustFamilyGroup> groups;
   for (const auto &p : products) {
     std::string bKey = p.baseModel.empty() ? p.name : p.baseModel;
     CustFamilyGroup *target = nullptr;
@@ -912,14 +912,12 @@ void CustomerScreens::refreshProducts() {
     gtk_box_append(GTK_BOX(topRow), badgeStock);
     gtk_box_append(GTK_BOX(infoBox), topRow);
 
-    std::vector<std::string> caps;
-    std::vector<std::string> cols;
+    Vector<std::string> caps;
+    Vector<std::string> cols;
     for (const auto &v : g.variants) {
-      if (!v.capacity.empty() &&
-          std::find(caps.begin(), caps.end(), v.capacity) == caps.end())
+      if (!v.capacity.empty() && !CoreAlgo::contains(caps, v.capacity))
         caps.push_back(v.capacity);
-      if (!v.color.empty() &&
-          std::find(cols.begin(), cols.end(), v.color) == cols.end())
+      if (!v.color.empty() && !CoreAlgo::contains(cols, v.color))
         cols.push_back(v.color);
     }
     std::string capStr;
@@ -1179,8 +1177,7 @@ void CustomerScreens::buildCartView() {
 
         CheckoutRequest req;
         req.customerId = curUser.userId;
-        req.selectedPhoneIds.assign(self->selectedCartPhoneIds.begin(),
-                                    self->selectedCartPhoneIds.end());
+        req.selectedPhoneIds = self->selectedCartPhoneIds.toVector();
         req.receiverName =
             gtk_editable_get_text(GTK_EDITABLE(self->entryReceiverName));
         req.receiverPhone =
@@ -1281,15 +1278,13 @@ void CustomerScreens::refreshCart() {
     cartSelectionInitialized = true;
   } else {
     // Dọn dẹp các ID sản phẩm không còn tồn tại trong giỏ
-    std::set<std::string> curCartIds;
+    HashSet<std::string> curCartIds;
     for (const auto &it : cart.items)
       curCartIds.insert(it.phoneId);
-    for (auto it = selectedCartPhoneIds.begin();
-         it != selectedCartPhoneIds.end();) {
-      if (curCartIds.count(*it) == 0)
-        it = selectedCartPhoneIds.erase(it);
-      else
-        ++it;
+    Vector<std::string> prevSelected = selectedCartPhoneIds.toVector();
+    for (const auto &pid : prevSelected) {
+      if (!curCartIds.contains(pid))
+        selectedCartPhoneIds.remove(pid);
     }
   }
 
@@ -1681,9 +1676,9 @@ void CustomerScreens::refreshOrders() {
   }
 
   const UserSessionViewModel &user = controller->getCurrentUser();
-  std::vector<OrderItemViewModel> allOrders =
+  Vector<OrderItemViewModel> allOrders =
       controller->getCustomerOrders(user.userId);
-  std::vector<OrderItemViewModel> orders;
+  Vector<OrderItemViewModel> orders;
 
   for (const auto &ord : allOrders) {
     if (!ordersKeyword.empty()) {
@@ -1729,11 +1724,14 @@ void CustomerScreens::refreshOrders() {
   }
 
   // Tự động sắp xếp theo thời gian sớm nhất (ANTY.md mục 2)
-  std::sort(orders.begin(), orders.end(), [](const auto &a, const auto &b) {
-    int64_t tA = RealTimeManager::dateTimeToEpochSeconds(a.orderTime);
-    int64_t tB = RealTimeManager::dateTimeToEpochSeconds(b.orderTime);
-    return tA < tB;
-  });
+  CoreAlgo::sort(orders.begin(), orders.end(),
+                 [](const auto &a, const auto &b) {
+                   int64_t tA =
+                       RealTimeManager::dateTimeToEpochSeconds(a.orderTime);
+                   int64_t tB =
+                       RealTimeManager::dateTimeToEpochSeconds(b.orderTime);
+                   return tA < tB;
+                 });
 
   UIComponents::updateRecordCountBadge(ordersCountBadge, orders.size(),
                                        "đơn hàng");
@@ -2355,8 +2353,8 @@ void CustomerScreens::refreshDiscounts() {
     child = next;
   }
 
-  std::vector<DiscountItemViewModel> allDiscounts = controller->getDiscounts();
-  std::vector<DiscountItemViewModel> discounts;
+  Vector<DiscountItemViewModel> allDiscounts = controller->getDiscounts();
+  Vector<DiscountItemViewModel> discounts;
   RealTimeManager &rtm = RealTimeManager::getInstance();
 
   for (const auto &d : allDiscounts) {
@@ -2403,7 +2401,7 @@ void CustomerScreens::refreshDiscounts() {
   // TỰ ĐỘNG SẮP XẾP THEO THỜI GIAN HẾT HẠN (HOẶC TIÊU CHÍ ĐƯỢC CHỌN)
   if (discountsSortBy == "expiry_asc" || discountsSortBy.empty()) {
     // Ưu tiên: Voucher còn hạn xếp trước -> Voucher sắp hết hạn xếp trên cùng
-    std::sort(
+    CoreAlgo::sort(
         discounts.begin(), discounts.end(),
         [&](const DiscountItemViewModel &a, const DiscountItemViewModel &b) {
           bool aExpired = rtm.isDateExpired(a.expiryDate) ||
@@ -2424,7 +2422,7 @@ void CustomerScreens::refreshDiscounts() {
         });
   } else if (discountsSortBy == "expiry_desc") {
     // Voucher còn hạn xếp trước -> Hạn xa nhất xếp trước
-    std::sort(
+    CoreAlgo::sort(
         discounts.begin(), discounts.end(),
         [&](const DiscountItemViewModel &a, const DiscountItemViewModel &b) {
           bool aExpired = rtm.isDateExpired(a.expiryDate) ||
@@ -2444,17 +2442,21 @@ void CustomerScreens::refreshDiscounts() {
           return a.code < b.code;
         });
   } else if (discountsSortBy == "value_desc") {
-    std::sort(discounts.begin(), discounts.end(),
-              [](const DiscountItemViewModel &a,
-                 const DiscountItemViewModel &b) { return a.value > b.value; });
+    CoreAlgo::sort(discounts.begin(), discounts.end(),
+                   [](const DiscountItemViewModel &a,
+                      const DiscountItemViewModel &b) {
+                     return a.value > b.value;
+                   });
   } else if (discountsSortBy == "value_asc") {
-    std::sort(discounts.begin(), discounts.end(),
-              [](const DiscountItemViewModel &a,
-                 const DiscountItemViewModel &b) { return a.value < b.value; });
+    CoreAlgo::sort(discounts.begin(), discounts.end(),
+                   [](const DiscountItemViewModel &a,
+                      const DiscountItemViewModel &b) {
+                     return a.value < b.value;
+                   });
   } else if (discountsSortBy == "code_asc") {
-    std::sort(discounts.begin(), discounts.end(),
-              [](const DiscountItemViewModel &a,
-                 const DiscountItemViewModel &b) { return a.code < b.code; });
+    CoreAlgo::sort(discounts.begin(), discounts.end(),
+                   [](const DiscountItemViewModel &a,
+                      const DiscountItemViewModel &b) { return a.code < b.code; });
   }
 
   UIComponents::updateRecordCountBadge(discountsCountBadge, discounts.size(),
@@ -2897,9 +2899,9 @@ void CustomerScreens::refreshWarranty() {
   }
 
   const UserSessionViewModel &user = controller->getCurrentUser();
-  std::vector<WarrantyItemViewModel> allWarranties =
+  Vector<WarrantyItemViewModel> allWarranties =
       controller->getCustomerWarranties(user.userId);
-  std::vector<WarrantyItemViewModel> warranties;
+  Vector<WarrantyItemViewModel> warranties;
 
   for (const auto &w : allWarranties) {
     if (!warrantyKeyword.empty()) {
@@ -2927,10 +2929,10 @@ void CustomerScreens::refreshWarranty() {
 
   // Sắp xếp
   if (warrantySortBy == "date_asc") {
-    std::reverse(warranties.begin(), warranties.end());
+    CoreAlgo::reverse(warranties.begin(), warranties.end());
   } else if (warrantySortBy == "id_asc") {
-    std::sort(warranties.begin(), warranties.end(),
-              [](const auto &a, const auto &b) { return a.id < b.id; });
+    CoreAlgo::sort(warranties.begin(), warranties.end(),
+                   [](const auto &a, const auto &b) { return a.id < b.id; });
   }
 
   UIComponents::updateRecordCountBadge(warrantyCountBadge, warranties.size(),
@@ -3007,7 +3009,7 @@ void CustomerScreens::showCreateWarrantyModal() {
     return;
 
   const UserSessionViewModel &user = controller->getCurrentUser();
-  std::vector<WarrantyEligibleItemViewModel> eligibleItems =
+  Vector<WarrantyEligibleItemViewModel> eligibleItems =
       controller->getEligibleWarrantyItems(user.userId);
 
   GtkWidget *scroll = gtk_scrolled_window_new();
@@ -3075,9 +3077,9 @@ void CustomerScreens::showCreateWarrantyModal() {
     return;
   }
 
-  std::vector<std::string> itemDisplayStrings;
+  Vector<std::string> itemDisplayStrings;
   itemDisplayStrings.reserve(eligibleItems.size());
-  std::vector<const char *> prodNames;
+  Vector<const char *> prodNames;
   prodNames.reserve(eligibleItems.size() + 1);
 
   int firstValidIdx = -1;
@@ -3154,7 +3156,7 @@ void CustomerScreens::showCreateWarrantyModal() {
   UIComponents::setButtonCursor(btnSubmit);
 
   auto updateStatusLabelAndBtn =
-      [](guint sel, const std::vector<WarrantyEligibleItemViewModel> &items,
+      [](guint sel, const Vector<WarrantyEligibleItemViewModel> &items,
          GtkWidget *statusLbl, GtkWidget *submitBtn) {
         if (sel >= items.size()) {
           gtk_label_set_text(GTK_LABEL(statusLbl), "");
@@ -3193,7 +3195,7 @@ void CustomerScreens::showCreateWarrantyModal() {
   updateStatusLabelAndBtn(curSel, eligibleItems, lblItemStatus, btnSubmit);
 
   struct ComboChangeCtx {
-    std::vector<WarrantyEligibleItemViewModel> items;
+    Vector<WarrantyEligibleItemViewModel> items;
     GtkWidget *lblStatus;
     GtkWidget *btnSubmit;
   };
@@ -3245,7 +3247,7 @@ void CustomerScreens::showCreateWarrantyModal() {
     CustomerScreens *screens;
     GtkWidget *combo;
     GtkWidget *entry;
-    std::vector<WarrantyEligibleItemViewModel> items;
+    Vector<WarrantyEligibleItemViewModel> items;
   };
   WarSubmitContext *ctx =
       new WarSubmitContext{this, comboProd, entryIssue, eligibleItems};

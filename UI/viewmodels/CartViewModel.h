@@ -2,7 +2,7 @@
 #define CART_VIEWMODEL_H
 
 #include <string>
-#include <vector>
+#include "../../source/core/Vector.h"
 #include "../../source/utils/PricingCalculator.h"
 
 // Chi tiết một mặt hàng trong giỏ hàng
@@ -25,7 +25,7 @@ struct CartItemViewModel {
 // Tổng hợp giỏ hàng và thanh toán
 struct CartSummaryViewModel {
     std::string customerId;
-    std::vector<CartItemViewModel> items;
+    Vector<CartItemViewModel> items;
     int totalQuantity;
     double subtotal;
     std::string appliedDiscountCode;
@@ -70,7 +70,7 @@ struct CheckoutRequest {
     int deliveryMethod; // 0: Pickup (Nhận tại shop), 1: Delivery (Giao tận nơi)
     int paymentMethod;  // 0: Cash (Tiền mặt), 1: Bank Transfer (Chuyển khoản)
     std::string discountCode;
-    std::vector<std::string> selectedPhoneIds; // Danh sách ID sản phẩm được tick chọn (rỗng = chọn tất cả)
+    Vector<std::string> selectedPhoneIds; // Danh sách ID sản phẩm được tick chọn (rỗng = chọn tất cả)
 };
 
 #endif // CART_VIEWMODEL_H

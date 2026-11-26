@@ -1,6 +1,7 @@
 #ifndef ORDERSERVICE_H
 #define ORDERSERVICE_H
 
+#include "../core/HashTable.h"
 #include "../core/Queue.h"
 #include "../core/Vector.h"
 #include "../models/Order.h"
@@ -11,8 +12,6 @@
 #include "PhoneService.h"
 #include <iostream>
 #include <string>
-#include <unordered_map>
-#include <vector>
 
 // Tầng Service: Chịu trách nhiệm toàn bộ nghiệp vụ đơn hàng,
 // hàng đợi duyệt đơn FIFO (Queue), máy trạng thái đơn hàng (D4),
@@ -22,7 +21,7 @@ private:
   OrderRepository &orderRepo;
   PhoneService *phoneService;
   DiscountService *discountService;
-  Queue<Order> pendingQueue; // Hàng đợi FIFO xử lý đơn hàng chờ duyệt
+  Queue<std::string> pendingQueue; // Hàng đợi FIFO lưu orderId các đơn hàng chờ duyệt
 
   void loadPendingQueue();
 
@@ -32,7 +31,7 @@ public:
 
   void setPhoneService(PhoneService *pService);
   void setDiscountService(DiscountService *dService);
-  Queue<Order> &getPendingQueue();
+  Queue<std::string> &getPendingQueue();
   const Vector<Order> &getAllOrders() const;
   OrderRepository& getRepository() { return orderRepo; }
   const OrderRepository& getRepository() const { return orderRepo; }
@@ -45,7 +44,7 @@ public:
   static bool isValidTransition(OrderStatus from, OrderStatus to);
 
   int getReservedStockForPhone(const std::string &phoneId) const;
-  std::unordered_map<std::string, int> getReservedStockMap() const;
+  HashTable<std::string, int> getReservedStockMap() const;
   bool hasCustomerUsedDiscountCode(const std::string &customerId,
                                    const std::string &discountCode) const;
 
@@ -87,7 +86,7 @@ inline void OrderService::loadPendingQueue() {
   const Vector<Order> &orders = orderRepo.getAllOrders();
   for (int i = 0; i < orders.getSize(); ++i) {
     if (orders[i].getStatus() == OrderStatus::PENDING) {
-      pendingQueue.push(orders[i]);
+      pendingQueue.push(orders[i].getID());
     }
   }
 }
@@ -107,7 +106,7 @@ inline void OrderService::setDiscountService(DiscountService *dService) {
   discountService = dService;
 }
 
-inline Queue<Order> &OrderService::getPendingQueue() { return pendingQueue; }
+inline Queue<std::string> &OrderService::getPendingQueue() { return pendingQueue; }
 
 inline const Vector<Order> &OrderService::getAllOrders() const {
   return orderRepo.getAllOrders();
@@ -181,8 +180,8 @@ inline int OrderService::getReservedStockForPhone(const std::string &phoneId) co
   return reserved;
 }
 
-inline std::unordered_map<std::string, int> OrderService::getReservedStockMap() const {
-  std::unordered_map<std::string, int> reservedMap;
+inline HashTable<std::string, int> OrderService::getReservedStockMap() const {
+  HashTable<std::string, int> reservedMap;
   const Vector<Order> &orders = orderRepo.getAllOrders();
   for (int i = 0; i < orders.getSize(); ++i) {
     if (orders[i].getStatus() != OrderStatus::PENDING) continue;
@@ -216,7 +215,7 @@ inline bool OrderService::createOrder(const Order &order,
                                       std::string &errorMessage) {
   Order newOrder = order;
   if (newOrder.getID().empty()) {
-    std::vector<std::string> existingIds;
+    Vector<std::string> existingIds;
     const Vector<Order>& orders = orderRepo.getAllOrders();
     for (int i = 0; i < orders.getSize(); ++i) {
       existingIds.push_back(orders[i].getID());
@@ -242,8 +241,8 @@ inline bool OrderService::createOrder(const Order &order,
 
   // Kiểm tra tồn kho khả dụng (cộng gộp trùng mã & trừ giữ chỗ PENDING) & snapshot giá vốn khi bán (AUD-03)
   if (phoneService != nullptr) {
-    const std::unordered_map<std::string, int> reservedMap = getReservedStockMap();
-    std::unordered_map<std::string, int> reqByPhone;
+    const HashTable<std::string, int> reservedMap = getReservedStockMap();
+    HashTable<std::string, int> reqByPhone;
     Vector<OrderDetail> &details = newOrder.getDetails();
     for (int i = 0; i < details.getSize(); ++i) {
       reqByPhone[details[i].getPhoneId()] += details[i].getQuantity();
@@ -254,8 +253,8 @@ inline bool OrderService::createOrder(const Order &order,
         errorMessage = "Sản phẩm [" + details[i].getPhoneId() + "] không tồn tại!";
         return false;
       }
-      auto resIt = reservedMap.find(details[i].getPhoneId());
-      const int reserved = (resIt != reservedMap.end()) ? resIt->second : 0;
+      const int* resPtr = reservedMap.find(details[i].getPhoneId());
+      const int reserved = (resPtr != nullptr) ? *resPtr : 0;
       const int totalReq = reqByPhone[details[i].getPhoneId()];
       const int avail = p->getQuantity() - reserved;
       if (avail < totalReq) {
@@ -275,7 +274,7 @@ inline bool OrderService::createOrder(const Order &order,
   }
 
   if (newOrder.getStatus() == OrderStatus::PENDING) {
-    pendingQueue.push(newOrder);
+    pendingQueue.push(newOrder.getID());
   }
 
   return true;
@@ -341,7 +340,7 @@ inline bool OrderService::transitionStatusCore(const std::string &orderId,
   // Kiểm tra tồn kho vật lý toàn bộ dòng (cộng gộp trùng mã) trước khi trừ khi xác nhận đơn (D4)
   const Vector<OrderDetail> details = ord->getDetails();
   if (needDeduct && phoneService != nullptr) {
-    std::unordered_map<std::string, int> reqByPhone;
+    HashTable<std::string, int> reqByPhone;
     for (int i = 0; i < details.getSize(); ++i) {
       reqByPhone[details[i].getPhoneId()] += details[i].getQuantity();
     }
@@ -399,9 +398,9 @@ inline bool OrderService::processNextPendingOrder(Order &processedOrder,
                                                   std::string &errorMessage) {
   std::string targetId;
   while (!pendingQueue.isEmpty()) {
-    Order frontOrd = pendingQueue.front();
+    std::string frontId = pendingQueue.front();
     pendingQueue.pop();
-    Order *ord = orderRepo.findById(frontOrd.getID());
+    Order *ord = orderRepo.findById(frontId);
     if (ord != nullptr && ord->getStatus() == OrderStatus::PENDING) {
       targetId = ord->getID();
       break;

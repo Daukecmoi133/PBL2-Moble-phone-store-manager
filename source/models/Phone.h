@@ -16,7 +16,7 @@ private:
   std::string manufacturer;    // Nhà sản xuất
   std::string operatingSystem; // Hệ điều hành
   std::string specifications;  // Thông số kỹ thuật tóm tắt
-  std::string detailedSpecifications; // Thông số kỹ thuật chi tiết từ file riêng
+  std::string detailedSpecifications; // Thông số kỹ thuật chi tiết từ tệp riêng
   double importPrice;          // Giá nhập hàng
   double sellingPrice;         // Giá bán lẻ
   int quantity;                // Số lượng tồn kho
@@ -35,7 +35,7 @@ public:
   std::string getManufacturer() const;    // Hàm trả về nhà sản xuất
   std::string getOperatingSystem() const; // Hàm trả về hệ điều hành
   std::string getSpecifications() const;  // Hàm trả về thông số kỹ thuật
-  std::string getDetailedSpecifications() const;
+  std::string getDetailedSpecifications() const; // Hàm trả về thông số kỹ thuật chi tiết
   double getImportPrice() const;          // Hàm trả về giá nhập
   double getSellingPrice() const;         // Hàm trả về giá bán lẻ
   int getQuantity() const;                // Hàm trả về số lượng tồn kho
@@ -49,7 +49,7 @@ public:
   void setOperatingSystem(const std::string &os); // Hàm thiết lập hệ điều hành
   void setSpecifications(
       const std::string &specs);      // Hàm thiết lập thông số kỹ thuật
-  void setDetailedSpecifications(const std::string &specs);
+  void setDetailedSpecifications(const std::string &specs); // Hàm cập nhật thông số kỹ thuật chi tiết
   void setImportPrice(double price);  // Hàm thiết lập giá nhập
   void setSellingPrice(double price); // Hàm thiết lập giá bán
   void setQuantity(int qty);          // Hàm thiết lập số lượng tồn kho

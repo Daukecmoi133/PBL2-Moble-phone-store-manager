@@ -18,7 +18,6 @@
 #include <cmath>
 #include <iostream>
 #include <string>
-#include <vector>
 
 
 // Tầng Service: Nghiệp vụ tạo, tra cứu và quản lý hóa đơn thanh toán.
@@ -71,7 +70,7 @@ public:
 
 inline bool InvoiceService::generateInvoiceId(std::string &id,
                                               std::string &errorMessage) const {
-  std::vector<std::string> existingIds;
+  Vector<std::string> existingIds;
   const Vector<Invoice> &list = invoiceRepo.getAll();
   for (int i = 0; i < list.getSize(); ++i) {
     existingIds.push_back(list[i].getID());

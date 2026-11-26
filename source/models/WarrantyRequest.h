@@ -19,20 +19,20 @@
  */
 class WarrantyRequest {
 private:
-    std::string id;
-    std::string orderId;
-    std::string phoneId;
-    std::string phoneName;
-    std::string customerId;
-    DateTime createdAt;
-    WarrantyStatus status;
-    std::string issueDescription;
-    std::string technicianNote;
-    std::string resolution;
-    DateTime updatedAt;
+    std::string id;                  // Mã phiếu yêu cầu bảo hành
+    std::string orderId;             // Mã đơn hàng liên quan
+    std::string phoneId;             // Mã điện thoại cần bảo hành
+    std::string phoneName;           // Tên điện thoại tại thời điểm tiếp nhận
+    std::string customerId;          // Mã khách hàng gửi yêu cầu
+    DateTime createdAt;              // Thời điểm tạo yêu cầu
+    WarrantyStatus status;           // Trạng thái xử lý yêu cầu bảo hành
+    std::string issueDescription;    // Mô tả lỗi hoặc vấn đề khách hàng gặp phải
+    std::string technicianNote;      // Ghi chú của kỹ thuật viên
+    std::string resolution;          // Kết quả xử lý hoặc phương án giải quyết
+    DateTime updatedAt;              // Thời điểm cập nhật yêu cầu gần nhất
 
 public:
-    WarrantyRequest();
+    WarrantyRequest(); // Tạo phiếu yêu cầu mới với trạng thái tiếp nhận
     WarrantyRequest(const std::string& id,
                     const std::string& orderId,
                     const std::string& phoneId,
@@ -43,42 +43,42 @@ public:
                     const std::string& issueDescription,
                     const std::string& technicianNote = "",
                     const std::string& resolution = "",
-                    const DateTime& updatedAt = AppClock::now());
+                    const DateTime& updatedAt = AppClock::now()); // Tạo phiếu từ thông tin thiết bị, khách hàng và tình trạng xử lý
 
     // Getters
-    std::string getId() const;
-    std::string getID() const;
-    std::string getOrderId() const;
-    std::string getPhoneId() const;
-    std::string getPhoneName() const;
-    std::string getCustomerId() const;
-    DateTime getCreatedAt() const;
-    WarrantyStatus getStatus() const;
-    std::string getIssueDescription() const;
-    std::string getTechnicianNote() const;
-    std::string getResolution() const;
-    DateTime getUpdatedAt() const;
+    std::string getId() const; // Lấy mã phiếu
+    std::string getID() const; // Lấy mã phiếu (tên hàm tương thích)
+    std::string getOrderId() const; // Lấy mã đơn hàng liên quan
+    std::string getPhoneId() const; // Lấy mã điện thoại cần bảo hành
+    std::string getPhoneName() const; // Lấy tên điện thoại
+    std::string getCustomerId() const; // Lấy mã khách hàng
+    DateTime getCreatedAt() const; // Lấy thời điểm tiếp nhận
+    WarrantyStatus getStatus() const; // Lấy trạng thái xử lý
+    std::string getIssueDescription() const; // Lấy mô tả vấn đề bảo hành
+    std::string getTechnicianNote() const; // Lấy ghi chú kỹ thuật
+    std::string getResolution() const; // Lấy kết quả xử lý
+    DateTime getUpdatedAt() const; // Lấy thời điểm cập nhật gần nhất
 
     // Setters
-    void setId(const std::string& val);
-    void setID(const std::string& val);
-    void setOrderId(const std::string& val);
-    void setPhoneId(const std::string& val);
-    void setPhoneName(const std::string& val);
-    void setCustomerId(const std::string& val);
-    void setCreatedAt(const DateTime& val);
-    void setStatus(WarrantyStatus val);
-    void setIssueDescription(const std::string& val);
-    void setTechnicianNote(const std::string& val);
-    void setResolution(const std::string& val);
-    void setUpdatedAt(const DateTime& val);
+    void setId(const std::string& val); // Cập nhật mã phiếu
+    void setID(const std::string& val); // Cập nhật mã phiếu (tên hàm tương thích)
+    void setOrderId(const std::string& val); // Cập nhật mã đơn hàng liên quan
+    void setPhoneId(const std::string& val); // Cập nhật mã điện thoại
+    void setPhoneName(const std::string& val); // Cập nhật tên điện thoại
+    void setCustomerId(const std::string& val); // Cập nhật mã khách hàng
+    void setCreatedAt(const DateTime& val); // Cập nhật thời điểm tiếp nhận
+    void setStatus(WarrantyStatus val); // Cập nhật trạng thái xử lý
+    void setIssueDescription(const std::string& val); // Cập nhật mô tả lỗi
+    void setTechnicianNote(const std::string& val); // Cập nhật ghi chú kỹ thuật
+    void setResolution(const std::string& val); // Cập nhật kết quả xử lý
+    void setUpdatedAt(const DateTime& val); // Cập nhật thời điểm sửa đổi
 
     // Xử lý chuỗi an toàn
-    static std::string sanitizeText(const std::string& text, size_t maxLen = 500);
+    static std::string sanitizeText(const std::string& text, size_t maxLen = 500); // Làm sạch và giới hạn độ dài nội dung văn bản
 
     // Serialization & Parsing
-    std::string toFileString() const;
-    static WarrantyRequest fromFileLine(const std::string& line);
+    std::string toFileString() const; // Chuyển phiếu thành dòng dữ liệu lưu tệp
+    static WarrantyRequest fromFileLine(const std::string& line); // Đọc và kiểm tra một dòng dữ liệu thành phiếu bảo hành
 };
 
 // ================= IMPLEMENTATION =================

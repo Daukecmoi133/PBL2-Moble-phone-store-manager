@@ -3,7 +3,6 @@
 
 #include <iostream>
 #include <string>
-#include <vector>
 #include "../models/Employee.h"
 #include "../core/Vector.h"
 #include "../core/HashTable.h"
@@ -64,6 +63,8 @@ public:
 
     bool deleteEmployee(const std::string& id, std::string& errorMessage);
     bool deleteEmployee(const std::string& id);
+
+    int countActiveAdmins(const std::string& excludeId = "") const;
 };
 
 // ================= IMPLEMENTATION =================
@@ -145,6 +146,11 @@ inline bool EmployeeService::setAccountActive(const std::string& employeeId, boo
         errorMessage = "Không tìm thấy nhân viên có mã [" + employeeId + "]!";
         return false;
     }
+    if (!active && emp->getRoleType() == RoleType::ADMIN &&
+        emp->getAccount().isActive() && countActiveAdmins(employeeId) == 0) {
+        errorMessage = "Không thể vô hiệu hóa tài khoản Quản trị viên hoạt động cuối cùng trong hệ thống!";
+        return false;
+    }
     const bool previous = emp->getAccount().isActive();
     emp->getAccount().setActive(active);
     if (!repo.saveToFile()) {
@@ -158,7 +164,7 @@ inline bool EmployeeService::setAccountActive(const std::string& employeeId, boo
 inline bool EmployeeService::migrateLegacyCredentials(int& migratedCount, std::string& errorMessage) {
     migratedCount = 0;
     Vector<Employee*>& list = repo.getAll();
-    std::vector<std::pair<int, std::string>> changed; // (vị trí, giá trị plaintext cũ) để hoàn nguyên nếu lỗi
+    Vector<std::pair<int, std::string>> changed; // (vị trí, giá trị plaintext cũ) để hoàn nguyên nếu lỗi
 
     for (int i = 0; i < list.getSize(); ++i) {
         if (list[i] == nullptr) continue;
@@ -254,7 +260,7 @@ inline bool EmployeeService::addEmployee(Employee* emp, std::string& errorMessag
     }
 
     if (emp->getID().empty()) {
-        std::vector<std::string> existingIds;
+        Vector<std::string> existingIds;
         const Vector<Employee*>& employees = repo.getAll();
         for (int i = 0; i < employees.getSize(); ++i) {
             if (employees[i] != nullptr) existingIds.push_back(employees[i]->getID());
@@ -270,7 +276,7 @@ inline bool EmployeeService::addEmployee(Employee* emp, std::string& errorMessag
     }
 
     if (emp->getAccount().getID().empty()) {
-        std::vector<std::string> accountIds;
+        Vector<std::string> accountIds;
         const Vector<Employee*>& employees = repo.getAll();
         for (int i = 0; i < employees.getSize(); ++i) {
             if (employees[i] != nullptr) {
@@ -369,8 +375,15 @@ inline bool EmployeeService::updateEmployee(Employee* emp) {
 }
 
 inline bool EmployeeService::deleteEmployee(const std::string& id, std::string& errorMessage) {
-    if (!idTable.contains(id)) {
+    Employee* emp = getEmployeeById(id);
+    if (emp == nullptr) {
         errorMessage = "Không tìm thấy nhân viên có mã [" + id + "]!";
+        return false;
+    }
+
+    if (emp->getRoleType() == RoleType::ADMIN && emp->getAccount().isActive() &&
+        countActiveAdmins(id) == 0) {
+        errorMessage = "Không thể xóa tài khoản Quản trị viên hoạt động cuối cùng trong hệ thống!";
         return false;
     }
 
@@ -386,6 +399,20 @@ inline bool EmployeeService::deleteEmployee(const std::string& id, std::string& 
 
     rebuildIndices();
     return true;
+}
+
+inline int EmployeeService::countActiveAdmins(const std::string& excludeId) const {
+    int count = 0;
+    const Vector<Employee*>& list = repo.getAll();
+    for (int i = 0; i < list.getSize(); ++i) {
+        if (list[i] != nullptr &&
+            list[i]->getID() != excludeId &&
+            list[i]->getRoleType() == RoleType::ADMIN &&
+            list[i]->getAccount().isActive()) {
+            ++count;
+        }
+    }
+    return count;
 }
 
 inline bool EmployeeService::deleteEmployee(const std::string& id) {

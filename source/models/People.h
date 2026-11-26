@@ -15,7 +15,7 @@ protected:
 
 public:
     People(); // Hàm dựng mặc định
-    People(std::string id, Name name, std::string phone, std::string email, std::string address); // Hàm dựng đủ tham số
+    People(std::string id, Name name, std::string phone, std::string email, std::string address); // Tạo đối tượng từ thông tin cá nhân và liên hệ
     virtual ~People() = default; // Hàm hủy ảo để hủy an toàn các lớp con kế thừa
     People(const People&) = default;
     People& operator=(const People&) = default;

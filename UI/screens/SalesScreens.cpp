@@ -29,24 +29,24 @@
 #include "../mock/RealTimeManager.h"
 #include "../styles/AppCss.h"
 #include "MainShellWindow.h"
-#include <algorithm>
+#include "../../source/core/Algorithms.h"
 #include <cmath>
 
 namespace {
-const std::vector<UIComponents::TableColumnSpec> kPosCartCols = {
+const Vector<UIComponents::TableColumnSpec> kPosCartCols = {
     {"Sản phẩm & Mã máy", 200, 0.0f, true},
     {"Đơn giá", 145, 1.0f, false},
     {"Số lượng", 150, 0.5f, false},
     {"Thành tiền", 150, 1.0f, false},
     {"Xóa", 95, 0.5f, false}};
 
-const std::vector<UIComponents::TableColumnSpec> kSalesLookupCols = {
+const Vector<UIComponents::TableColumnSpec> kSalesLookupCols = {
     {"Tên thiết bị & Cấu hình", 260, 0.0f, true},
     {"Trạng thái", 150, 0.5f, false},
     {"Tồn khả dụng", 135, 1.0f, false},
     {"Giá niêm yết", 150, 1.0f, false}};
 
-const std::vector<UIComponents::TableColumnSpec> kSalesCustCols = {
+const Vector<UIComponents::TableColumnSpec> kSalesCustCols = {
     {"Mã KH", 130, 0.0f, false},
     {"Họ và tên", 190, 0.0f, false},
     {"Thông tin liên hệ (SĐT / Email / Địa chỉ)", 240, 0.0f, true},
@@ -54,19 +54,19 @@ const std::vector<UIComponents::TableColumnSpec> kSalesCustCols = {
     {"Điểm tích lũy", 135, 1.0f, false},
     {"Thao tác", 115, 0.5f, false}};
 
-const std::vector<UIComponents::TableColumnSpec> kSalesInvoiceCols = {
+const Vector<UIComponents::TableColumnSpec> kSalesInvoiceCols = {
     {"Mã HĐ", 190, 0.0f, false},     {"Mã đơn", 190, 0.0f, false},
     {"Khách hàng", 180, 0.0f, true}, {"Hình thức TT", 150, 0.5f, false},
     {"Thời gian", 145, 0.0f, false}, {"Tổng tiền", 150, 1.0f, false},
     {"Thao tác", 115, 0.5f, false}};
 
-const std::vector<UIComponents::TableColumnSpec> kSalesOrderCols = {
+const Vector<UIComponents::TableColumnSpec> kSalesOrderCols = {
     {"Mã đơn", 190, 0.0f, false},     {"Khách hàng / SĐT", 180, 0.0f, true},
     {"Giao nhận", 155, 0.0f, false},  {"Thời gian", 165, 0.0f, false},
     {"Trạng thái", 155, 0.5f, false}, {"Thanh toán", 155, 0.5f, false},
     {"Tổng tiền", 150, 1.0f, false},  {"Xử lý đơn", 160, 0.5f, false}};
 
-const std::vector<UIComponents::TableColumnSpec> kSalesWarrantyCols = {
+const Vector<UIComponents::TableColumnSpec> kSalesWarrantyCols = {
     {"Mã phiếu & Mã đơn", 185, 0.0f, false},
     {"Thiết bị & Bảo hành", 200, 0.0f, false},
     {"Khách hàng", 175, 0.0f, false},
@@ -157,9 +157,9 @@ void SalesScreens::buildDashboardView() {
   gtk_grid_set_column_spacing(GTK_GRID(grid), DesignTokens::KPI_GRID_SPACING);
   gtk_grid_set_column_homogeneous(GTK_GRID(grid), TRUE);
 
-  std::vector<OrderItemViewModel> orders = controller->getAllOrders();
-  std::vector<InvoiceItemViewModel> invoices = controller->getAllInvoices();
-  std::vector<CustomerItemViewModel> custs = controller->getCustomers();
+  Vector<OrderItemViewModel> orders = controller->getAllOrders();
+  Vector<InvoiceItemViewModel> invoices = controller->getAllInvoices();
+  Vector<CustomerItemViewModel> custs = controller->getCustomers();
 
   int pendingOrders = 0;
   int activeDeliveryOrders = 0;
@@ -841,12 +841,12 @@ void SalesScreens::refreshPosCustomers() {
   }
 
   // 2. Lấy danh sách khách hàng mới nhất từ controller
-  std::vector<CustomerItemViewModel> custs = controller->getCustomers();
+  Vector<CustomerItemViewModel> custs = controller->getCustomers();
 
   // 3. Xây dựng danh sách chuỗi hiển thị và mảng ID song song
   posCustomerIds.clear();
-  std::vector<std::string> displayStrings;
-  std::vector<const char *> cStrPointers;
+  Vector<std::string> displayStrings;
+  Vector<const char *> cStrPointers;
 
   // Phần tử đầu tiên luôn là Khách vãng lai
   posCustomerIds.push_back("WALK-IN");
@@ -953,8 +953,8 @@ void SalesScreens::updatePosSearchSuggestions(const std::string &key) {
   }
 
   std::string lk = Utf8Helper::toLower(trimmed);
-  std::vector<ProductItemViewModel> allProds = controller->getProducts();
-  std::vector<ProductItemViewModel> matches;
+  Vector<ProductItemViewModel> allProds = controller->getProducts();
+  Vector<ProductItemViewModel> matches;
 
   // 1. Ưu tiên khớp chính xác Product ID
   for (const auto &p : allProds) {
@@ -1197,11 +1197,11 @@ void SalesScreens::showPosProductPickerModal() {
     req.brand = ctx->brandFilter;
     req.sortBy = ctx->sortBy;
 
-    std::vector<ProductItemViewModel> products =
+    Vector<ProductItemViewModel> products =
         ctx->screens->controller->getProducts(req);
 
     if (!ctx->stockFilter.empty() && ctx->stockFilter != "Tất cả") {
-      std::vector<ProductItemViewModel> filtered;
+      Vector<ProductItemViewModel> filtered;
       for (const auto &p : products) {
         if (ctx->stockFilter == "Còn hàng" &&
             p.status == StockDisplayStatus::IN_STOCK) {
@@ -1218,7 +1218,7 @@ void SalesScreens::showPosProductPickerModal() {
     }
 
     // Lọc theo khoảng giá
-    std::vector<ProductItemViewModel> priceFiltered;
+    Vector<ProductItemViewModel> priceFiltered;
     for (const auto &p : products) {
       if (p.sellingPrice >= ctx->minPrice && p.sellingPrice <= ctx->maxPrice) {
         priceFiltered.push_back(p);
@@ -1228,23 +1228,23 @@ void SalesScreens::showPosProductPickerModal() {
 
     // Sắp xếp
     if (ctx->sortBy == "price_asc") {
-      std::sort(products.begin(), products.end(),
-                [](const auto &a, const auto &b) {
-                  return a.sellingPrice < b.sellingPrice;
-                });
+      CoreAlgo::sort(products.begin(), products.end(),
+                     [](const auto &a, const auto &b) {
+                       return a.sellingPrice < b.sellingPrice;
+                     });
     } else if (ctx->sortBy == "name_asc") {
-      std::sort(products.begin(), products.end(),
-                [](const auto &a, const auto &b) { return a.name < b.name; });
+      CoreAlgo::sort(products.begin(), products.end(),
+                     [](const auto &a, const auto &b) { return a.name < b.name; });
     } else if (ctx->sortBy == "stock_desc") {
-      std::sort(products.begin(), products.end(),
-                [](const auto &a, const auto &b) {
-                  return a.availableStock > b.availableStock;
-                });
+      CoreAlgo::sort(products.begin(), products.end(),
+                     [](const auto &a, const auto &b) {
+                       return a.availableStock > b.availableStock;
+                     });
     } else {
-      std::sort(products.begin(), products.end(),
-                [](const auto &a, const auto &b) {
-                  return a.sellingPrice < b.sellingPrice;
-                });
+      CoreAlgo::sort(products.begin(), products.end(),
+                     [](const auto &a, const auto &b) {
+                       return a.sellingPrice < b.sellingPrice;
+                     });
     }
 
     if (products.empty()) {
@@ -1263,13 +1263,13 @@ void SalesScreens::showPosProductPickerModal() {
       std::string specs;
       std::string imageUrl;
       ProductItemViewModel representative;
-      std::vector<ProductItemViewModel> variants;
+      Vector<ProductItemViewModel> variants;
       int totalAvailableStock = 0;
       double minPrice = 0.0;
       double maxPrice = 0.0;
     };
 
-    std::vector<FamilyGroup> groups;
+    Vector<FamilyGroup> groups;
     for (const auto &p : products) {
       std::string bKey = p.baseModel.empty() ? p.name : p.baseModel;
       FamilyGroup *target = nullptr;
@@ -1342,13 +1342,11 @@ void SalesScreens::showPosProductPickerModal() {
       gtk_box_append(GTK_BOX(topRow), badgeStock);
       gtk_box_append(GTK_BOX(infoBox), topRow);
 
-      std::vector<std::string> caps, cols;
+      Vector<std::string> caps, cols;
       for (const auto &v : g.variants) {
-        if (!v.capacity.empty() &&
-            std::find(caps.begin(), caps.end(), v.capacity) == caps.end())
+        if (!v.capacity.empty() && !CoreAlgo::contains(caps, v.capacity))
           caps.push_back(v.capacity);
-        if (!v.color.empty() &&
-            std::find(cols.begin(), cols.end(), v.color) == cols.end())
+        if (!v.color.empty() && !CoreAlgo::contains(cols, v.color))
           cols.push_back(v.color);
       }
       std::string capStr, colStr;
@@ -1711,9 +1709,9 @@ void SalesScreens::refreshProductLookup(const std::string &keyword) {
   req.brand = productLookupBrandFilter;
   req.sortBy = productLookupSortBy;
 
-  std::vector<ProductItemViewModel> products = controller->getProducts(req);
+  Vector<ProductItemViewModel> products = controller->getProducts(req);
 
-  std::vector<ProductItemViewModel> priceFiltered;
+  Vector<ProductItemViewModel> priceFiltered;
   for (const auto &p : products) {
     if (p.sellingPrice >= lookupFilterMinPrice &&
         p.sellingPrice <= lookupFilterMaxPrice) {
@@ -1723,23 +1721,23 @@ void SalesScreens::refreshProductLookup(const std::string &keyword) {
   products = std::move(priceFiltered);
 
   if (productLookupSortBy == "price_asc") {
-    std::sort(products.begin(), products.end(),
-              [](const auto &a, const auto &b) {
-                return a.sellingPrice < b.sellingPrice;
-              });
+    CoreAlgo::sort(products.begin(), products.end(),
+                   [](const auto &a, const auto &b) {
+                     return a.sellingPrice < b.sellingPrice;
+                   });
   } else if (productLookupSortBy == "name_asc") {
-    std::sort(products.begin(), products.end(),
-              [](const auto &a, const auto &b) { return a.name < b.name; });
+    CoreAlgo::sort(products.begin(), products.end(),
+                   [](const auto &a, const auto &b) { return a.name < b.name; });
   } else if (productLookupSortBy == "stock_desc") {
-    std::sort(products.begin(), products.end(),
-              [](const auto &a, const auto &b) {
-                return a.availableStock > b.availableStock;
-              });
+    CoreAlgo::sort(products.begin(), products.end(),
+                   [](const auto &a, const auto &b) {
+                     return a.availableStock > b.availableStock;
+                   });
   } else {
-    std::sort(products.begin(), products.end(),
-              [](const auto &a, const auto &b) {
-                return a.sellingPrice < b.sellingPrice;
-              });
+    CoreAlgo::sort(products.begin(), products.end(),
+                   [](const auto &a, const auto &b) {
+                     return a.sellingPrice < b.sellingPrice;
+                   });
   }
 
   if (products.empty()) {
@@ -1757,13 +1755,13 @@ void SalesScreens::refreshProductLookup(const std::string &keyword) {
     std::string specs;
     std::string imageUrl;
     ProductItemViewModel representative;
-    std::vector<ProductItemViewModel> variants;
+    Vector<ProductItemViewModel> variants;
     int totalAvailableStock = 0;
     double minPrice = 0.0;
     double maxPrice = 0.0;
   };
 
-  std::vector<FamilyGroup> groups;
+  Vector<FamilyGroup> groups;
   for (const auto &p : products) {
     std::string bKey = p.baseModel.empty() ? p.name : p.baseModel;
     FamilyGroup *target = nullptr;
@@ -1801,22 +1799,19 @@ void SalesScreens::refreshProductLookup(const std::string &keyword) {
 
   if (!productLookupStockFilter.empty() &&
       productLookupStockFilter != "Tất cả") {
-    groups.erase(
-        std::remove_if(groups.begin(), groups.end(), [&](const auto &g) {
-          StockDisplayStatus status =
-              (g.totalAvailableStock <= 0)
-                  ? StockDisplayStatus::OUT_OF_STOCK
-                  : (g.totalAvailableStock <= 5
-                         ? StockDisplayStatus::LOW_STOCK
-                         : StockDisplayStatus::IN_STOCK);
-          return (productLookupStockFilter == "Còn hàng" &&
-                  status != StockDisplayStatus::IN_STOCK) ||
-                 (productLookupStockFilter == "Sắp hết hàng" &&
-                  status != StockDisplayStatus::LOW_STOCK) ||
-                 (productLookupStockFilter == "Hết hàng" &&
-                  status != StockDisplayStatus::OUT_OF_STOCK);
-        }),
-        groups.end());
+    CoreAlgo::removeIf(groups, [&](const auto &g) {
+      StockDisplayStatus status =
+          (g.totalAvailableStock <= 0)
+              ? StockDisplayStatus::OUT_OF_STOCK
+              : (g.totalAvailableStock <= 5 ? StockDisplayStatus::LOW_STOCK
+                                            : StockDisplayStatus::IN_STOCK);
+      return (productLookupStockFilter == "Còn hàng" &&
+              status != StockDisplayStatus::IN_STOCK) ||
+             (productLookupStockFilter == "Sắp hết hàng" &&
+              status != StockDisplayStatus::LOW_STOCK) ||
+             (productLookupStockFilter == "Hết hàng" &&
+              status != StockDisplayStatus::OUT_OF_STOCK);
+    });
   }
 
   if (groups.empty()) {
@@ -1870,13 +1865,11 @@ void SalesScreens::refreshProductLookup(const std::string &keyword) {
     gtk_box_append(GTK_BOX(topRow), badgeStock);
     gtk_box_append(GTK_BOX(infoBox), topRow);
 
-    std::vector<std::string> caps, cols;
+    Vector<std::string> caps, cols;
     for (const auto &v : g.variants) {
-      if (!v.capacity.empty() &&
-          std::find(caps.begin(), caps.end(), v.capacity) == caps.end())
+      if (!v.capacity.empty() && !CoreAlgo::contains(caps, v.capacity))
         caps.push_back(v.capacity);
-      if (!v.color.empty() &&
-          std::find(cols.begin(), cols.end(), v.color) == cols.end())
+      if (!v.color.empty() && !CoreAlgo::contains(cols, v.color))
         cols.push_back(v.color);
     }
     std::string capStr, colStr;
@@ -2082,12 +2075,12 @@ void SalesScreens::refreshCustomers(const std::string &keyword) {
     child = next;
   }
 
-  std::vector<CustomerItemViewModel> custs =
+  Vector<CustomerItemViewModel> custs =
       controller->getCustomers(customerFilterKeyword);
 
   // Lọc theo hạng thành viên
   if (customerFilterTier > 0) {
-    std::vector<CustomerItemViewModel> filtered;
+    Vector<CustomerItemViewModel> filtered;
     for (const auto &c : custs) {
       if (customerFilterTier == 1 &&
           c.membershipTier.find("Đồng") != std::string::npos) {
@@ -2109,19 +2102,19 @@ void SalesScreens::refreshCustomers(const std::string &keyword) {
 
   // Sắp xếp
   if (customerSortBy == 1) { // Điểm: Cao -> Thấp
-    std::sort(
+    CoreAlgo::sort(
         custs.begin(), custs.end(),
         [](const CustomerItemViewModel &a, const CustomerItemViewModel &b) {
           return a.points > b.points;
         });
   } else if (customerSortBy == 2) { // Điểm: Thấp -> Cao
-    std::sort(
+    CoreAlgo::sort(
         custs.begin(), custs.end(),
         [](const CustomerItemViewModel &a, const CustomerItemViewModel &b) {
           return a.points < b.points;
         });
   } else if (customerSortBy == 3) { // Tên: A -> Z
-    std::sort(
+    CoreAlgo::sort(
         custs.begin(), custs.end(),
         [](const CustomerItemViewModel &a, const CustomerItemViewModel &b) {
           return a.fullName < b.fullName;
@@ -2535,8 +2528,8 @@ void SalesScreens::refreshInvoices(const std::string &keyword) {
     child = next;
   }
 
-  std::vector<InvoiceItemViewModel> invs = controller->getAllInvoices();
-  std::vector<InvoiceItemViewModel> filtered;
+  Vector<InvoiceItemViewModel> invs = controller->getAllInvoices();
+  Vector<InvoiceItemViewModel> filtered;
   for (const auto &inv : invs) {
     if (!invoiceFilterKeyword.empty()) {
       if (!Utf8Helper::containsCaseInsensitive(inv.id, invoiceFilterKeyword) &&
@@ -2581,11 +2574,13 @@ void SalesScreens::refreshInvoices(const std::string &keyword) {
   }
 
   // Tự động sắp xếp theo thời gian sớm nhất (ANTY.md mục 2)
-  std::sort(filtered.begin(), filtered.end(),
-            [](const InvoiceItemViewModel &a, const InvoiceItemViewModel &b) {
-              return RealTimeManager::dateTimeToEpochSeconds(a.createTime) <
-                     RealTimeManager::dateTimeToEpochSeconds(b.createTime);
-            });
+  CoreAlgo::sort(filtered.begin(), filtered.end(),
+                 [](const InvoiceItemViewModel &a,
+                    const InvoiceItemViewModel &b) {
+                   return RealTimeManager::dateTimeToEpochSeconds(
+                              a.createTime) <
+                          RealTimeManager::dateTimeToEpochSeconds(b.createTime);
+                 });
 
   UIComponents::updateRecordCountBadge(invoiceCountBadge, filtered.size(),
                                        "hóa đơn");
@@ -2941,8 +2936,8 @@ void SalesScreens::refreshOnlineOrders() {
     child = next;
   }
 
-  std::vector<OrderItemViewModel> allOrders = controller->getAllOrders();
-  std::vector<OrderItemViewModel> orders;
+  Vector<OrderItemViewModel> allOrders = controller->getAllOrders();
+  Vector<OrderItemViewModel> orders;
   for (const auto &ord : allOrders) {
     if (!onlineOrderKeyword.empty()) {
       if (!Utf8Helper::containsCaseInsensitive(ord.id, onlineOrderKeyword) &&
@@ -2991,11 +2986,11 @@ void SalesScreens::refreshOnlineOrders() {
   }
 
   // Tự động sắp xếp theo thời gian sớm nhất (ANTY.md mục 2)
-  std::sort(orders.begin(), orders.end(),
-            [](const OrderItemViewModel &a, const OrderItemViewModel &b) {
-              return RealTimeManager::dateTimeToEpochSeconds(a.orderTime) <
-                     RealTimeManager::dateTimeToEpochSeconds(b.orderTime);
-            });
+  CoreAlgo::sort(orders.begin(), orders.end(),
+                 [](const OrderItemViewModel &a, const OrderItemViewModel &b) {
+                   return RealTimeManager::dateTimeToEpochSeconds(a.orderTime) <
+                          RealTimeManager::dateTimeToEpochSeconds(b.orderTime);
+                 });
 
   UIComponents::updateRecordCountBadge(ordersCountBadge, orders.size(),
                                        "đơn hàng");
@@ -3317,8 +3312,8 @@ void SalesScreens::refreshWarrantyIntake() {
     child = next;
   }
 
-  std::vector<WarrantyItemViewModel> all = controller->getWarranties();
-  std::vector<WarrantyItemViewModel> list;
+  Vector<WarrantyItemViewModel> all = controller->getWarranties();
+  Vector<WarrantyItemViewModel> list;
   for (const auto &w : all) {
     if (!warrantyKeyword.empty()) {
       if (!Utf8Helper::containsCaseInsensitive(w.id, warrantyKeyword) &&
@@ -3351,33 +3346,33 @@ void SalesScreens::refreshWarrantyIntake() {
 
   // Sắp xếp
   if (warrantySortBy == 0) { // Ngày nhận: Mới nhất
-    std::sort(
+    CoreAlgo::sort(
         list.begin(), list.end(),
         [](const WarrantyItemViewModel &a, const WarrantyItemViewModel &b) {
           return a.requestDate > b.requestDate;
         });
   } else if (warrantySortBy == 1) { // Ngày nhận: Cũ nhất
-    std::sort(
+    CoreAlgo::sort(
         list.begin(), list.end(),
         [](const WarrantyItemViewModel &a, const WarrantyItemViewModel &b) {
           return a.requestDate < b.requestDate;
         });
   } else if (warrantySortBy == 2) { // Khách hàng: A -> Z
-    std::sort(
+    CoreAlgo::sort(
         list.begin(), list.end(),
         [](const WarrantyItemViewModel &a, const WarrantyItemViewModel &b) {
           return a.customerName < b.customerName;
         });
   } else if (warrantySortBy == 3) { // Thiết bị: A -> Z
-    std::sort(
+    CoreAlgo::sort(
         list.begin(), list.end(),
         [](const WarrantyItemViewModel &a, const WarrantyItemViewModel &b) {
           return a.phoneName < b.phoneName;
         });
   } else if (warrantySortBy == 4) { // Mã phiếu: A -> Z
-    std::sort(list.begin(), list.end(),
-              [](const WarrantyItemViewModel &a,
-                 const WarrantyItemViewModel &b) { return a.id < b.id; });
+    CoreAlgo::sort(list.begin(), list.end(),
+                   [](const WarrantyItemViewModel &a,
+                      const WarrantyItemViewModel &b) { return a.id < b.id; });
   }
 
   UIComponents::updateRecordCountBadge(warrantyCountBadge, list.size(),
@@ -3569,9 +3564,9 @@ void SalesScreens::showProcessWarrantyModal(const WarrantyItemViewModel &w) {
   gtk_box_append(GTK_BOX(card), sep);
 
   // Form chuyển trạng thái kế tiếp theo State Machine
-  std::vector<WarrantyStatus> nextStatuses;
-  std::vector<std::string> statusLabels;
-  std::vector<const char *> statusPtrs;
+  Vector<WarrantyStatus> nextStatuses;
+  Vector<std::string> statusLabels;
+  Vector<const char *> statusPtrs;
 
   if (w.status == WarrantyStatus::RECEIVED) {
     nextStatuses.push_back(WarrantyStatus::PROCESSING);
@@ -3671,7 +3666,7 @@ void SalesScreens::showProcessWarrantyModal(const WarrantyItemViewModel &w) {
     GtkWidget *combo;
     GtkWidget *entryNote;
     GtkWidget *entryRes;
-    std::vector<WarrantyStatus> allowedStatuses;
+    Vector<WarrantyStatus> allowedStatuses;
   };
   ProcessCtx *ctx = new ProcessCtx{this,      w.id,     comboStatus,
                                    entryNote, entryRes, nextStatuses};
@@ -3791,7 +3786,7 @@ void SalesScreens::showCreateWarrantyModal() {
                                     GTK_ENTRY_ICON_PRIMARY,
                                     "edit-find-symbolic");
 
-  std::vector<CustomerItemViewModel> allCusts = controller->getCustomers();
+  Vector<CustomerItemViewModel> allCusts = controller->getCustomers();
 
   GtkWidget *lblCustSearchStatus = gtk_label_new(
       ("Hiển thị tất cả " + std::to_string(allCusts.size()) +
@@ -3802,9 +3797,9 @@ void SalesScreens::showCreateWarrantyModal() {
   gtk_label_set_wrap(GTK_LABEL(lblCustSearchStatus), TRUE);
 
   // Khởi tạo danh sách khách hàng ban đầu
-  std::vector<std::string> currentCustIds;
-  std::vector<std::string> custDisplayStrings;
-  std::vector<const char *> custPtrs;
+  Vector<std::string> currentCustIds;
+  Vector<std::string> custDisplayStrings;
+  Vector<const char *> custPtrs;
 
   auto buildCustLists = [&](const std::string &kw) {
     currentCustIds.clear();
@@ -3851,9 +3846,9 @@ void SalesScreens::showCreateWarrantyModal() {
                                     "Khách hàng bảo hành *", custPickerBox));
 
   // 2. Dropdown thiết bị bảo hành & nhãn giải thích
-  std::vector<WarrantyEligibleItemViewModel> currentEligibleItems;
-  std::vector<std::string> deviceDisplayStrings;
-  std::vector<const char *> devicePtrs;
+  Vector<WarrantyEligibleItemViewModel> currentEligibleItems;
+  Vector<std::string> deviceDisplayStrings;
+  Vector<const char *> devicePtrs;
 
   GtkWidget *comboDevice = gtk_drop_down_new_from_strings(nullptr);
   GtkWidget *lblDeviceStatus = gtk_label_new("");
@@ -3896,9 +3891,9 @@ void SalesScreens::showCreateWarrantyModal() {
 
   struct CreateModalCtx {
     SalesScreens *screens;
-    std::vector<CustomerItemViewModel> allCusts;
-    std::vector<std::string> currentCustIds;
-    std::vector<WarrantyEligibleItemViewModel> currentEligibleItems;
+    Vector<CustomerItemViewModel> allCusts;
+    Vector<std::string> currentCustIds;
+    Vector<WarrantyEligibleItemViewModel> currentEligibleItems;
     GtkWidget *entrySearch;
     GtkWidget *lblCustStatus;
     GtkWidget *comboCust;
@@ -3946,8 +3941,8 @@ void SalesScreens::showCreateWarrantyModal() {
     c->currentEligibleItems =
         c->screens->controller->getEligibleWarrantyItems(targetCustomerId);
 
-    std::vector<std::string> devStrs;
-    std::vector<const char *> devPtrs;
+    Vector<std::string> devStrs;
+    Vector<const char *> devPtrs;
     int firstValid = -1;
 
     if (c->currentEligibleItems.empty()) {
@@ -4035,8 +4030,8 @@ void SalesScreens::showCreateWarrantyModal() {
         std::string kw = txt ? StringHelper::trim(txt) : "";
 
         c->currentCustIds.clear();
-        std::vector<std::string> dispStrs;
-        std::vector<const char *> ptrs;
+        Vector<std::string> dispStrs;
+        Vector<const char *> ptrs;
 
         if (kw.empty()) {
           c->currentCustIds.push_back("");

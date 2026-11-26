@@ -17,13 +17,13 @@
  */
 
 #include "MainShellWindow.h"
+#include "../../source/core/Algorithms.h"
 #include "../components/UIComponents.h"
 #include "../styles/AppCss.h"
 #include "AdminScreens.h"
 #include "CustomerScreens.h"
 #include "SalesScreens.h"
 #include "WarehouseScreens.h"
-#include <algorithm>
 #include <gdk/gdkkeysyms.h>
 
 static MainShellWindow *s_activeShellInstance = nullptr;
@@ -621,13 +621,13 @@ void MainShellWindow::navigateTo(const std::string &pageName) {
   gtk_stack_set_visible_child_name(GTK_STACK(stack), pageName.c_str());
 
   // Update buttons active class
-  for (auto &pair : sidebarButtons) {
-    if (pair.first == pageName) {
-      gtk_widget_add_css_class(pair.second, "sidebar-btn-active");
+  sidebarButtons.forEach([&](const std::string &btnPageName, GtkWidget *btn) {
+    if (btnPageName == pageName) {
+      gtk_widget_add_css_class(btn, "sidebar-btn-active");
     } else {
-      gtk_widget_remove_css_class(pair.second, "sidebar-btn-active");
+      gtk_widget_remove_css_class(btn, "sidebar-btn-active");
     }
-  }
+  });
 
   // Update Header Breadcrumb Title
   std::string pageTitle = "Tổng quan";
@@ -865,7 +865,7 @@ void MainShellWindow::pushPage(const std::string &id, GtkWidget *content,
   gtk_box_append(GTK_BOX(pageBox), content);
 
   // Định danh cho child trong GtkStack
-  std::string childName = "page_" + std::to_string(pageStack.size()) + "_" + id;
+  std::string childName = "page_" + std::to_string(pageStack.getSize()) + "_" + id;
   gtk_stack_add_named(GTK_STACK(pageNavStack), pageBox, childName.c_str());
 
   // Transition OVER_LEFT (260ms — trang mới trượt đè êm ái từ phải sang trái)
@@ -875,15 +875,15 @@ void MainShellWindow::pushPage(const std::string &id, GtkWidget *content,
   gtk_stack_set_visible_child(GTK_STACK(pageNavStack), pageBox);
 
   // Lưu vào ngăn xếp
-  pageStack.push_back({id, title, childName, pageBox, content});
+  pageStack.push({id, title, childName, pageBox, content});
 }
 
 void MainShellWindow::popPage() {
-  if (pageStack.empty() || !pageNavStack)
+  if (pageStack.isEmpty() || !pageNavStack)
     return;
 
-  PageEntry top = pageStack.back();
-  pageStack.pop_back();
+  PageEntry top = pageStack.top();
+  pageStack.pop();
 
   // Transition UNDER_RIGHT (260ms — trang hiện tại trượt lùi về phải để lộ
   // trang dưới)
@@ -891,9 +891,9 @@ void MainShellWindow::popPage() {
                                 GTK_STACK_TRANSITION_TYPE_UNDER_RIGHT);
   gtk_stack_set_transition_duration(GTK_STACK(pageNavStack), 260);
 
-  if (!pageStack.empty()) {
+  if (!pageStack.isEmpty()) {
     gtk_stack_set_visible_child(GTK_STACK(pageNavStack),
-                                pageStack.back().pageBox);
+                                pageStack.top().pageBox);
   } else {
     gtk_stack_set_visible_child_name(GTK_STACK(pageNavStack), "__main_views__");
   }
@@ -912,11 +912,9 @@ void MainShellWindow::popPage() {
         GtkWidget *page = GTK_WIDGET(d);
         if (s_activeShellInstance) {
           auto &list = s_activeShellInstance->pendingCleanups;
-          list.erase(std::remove_if(list.begin(), list.end(),
-                                    [page](const PageCleanupRecord &r) {
-                                      return r.page == page;
-                                    }),
-                     list.end());
+          CoreAlgo::removeIf(list, [page](const PageCleanupRecord &r) {
+            return r.page == page;
+          });
           if (s_activeShellInstance->pageNavStack &&
               GTK_IS_STACK(s_activeShellInstance->pageNavStack) &&
               GTK_IS_WIDGET(page)) {
@@ -938,21 +936,22 @@ void MainShellWindow::popPage() {
 }
 
 void MainShellWindow::clearPageStack() {
-  if (pageStack.empty() || !pageNavStack)
+  if (pageStack.isEmpty() || !pageNavStack)
     return;
 
   gtk_stack_set_transition_type(GTK_STACK(pageNavStack),
                                 GTK_STACK_TRANSITION_TYPE_NONE);
   gtk_stack_set_visible_child_name(GTK_STACK(pageNavStack), "__main_views__");
 
-  for (auto &entry : pageStack) {
+  while (!pageStack.isEmpty()) {
+    PageEntry entry = pageStack.top();
+    pageStack.pop();
     if (entry.pageBox && GTK_IS_WIDGET(entry.pageBox)) {
       if (gtk_widget_get_parent(entry.pageBox) == pageNavStack) {
         gtk_stack_remove(GTK_STACK(pageNavStack), entry.pageBox);
       }
     }
   }
-  pageStack.clear();
   gtk_stack_set_transition_duration(GTK_STACK(pageNavStack), 260);
 }
 

@@ -26,36 +26,36 @@ public:
 // Lớp Account: Quản lý thông tin đăng nhập và trạng thái tài khoản
 class Account {
 private:
-    std::string id;
+    std::string id;       // Mã định danh của tài khoản
     std::string username; // Tên đăng nhập
     std::string password; // Thông tin xác thực đã lưu: chuỗi hash PBKDF2 (PasswordHasher) hoặc plaintext cũ chờ chuyển đổi
     Role role;            // Đối tượng vai trò và quyền hạn của tài khoản
     bool active;          // Trạng thái kích hoạt (true: hoạt động, false: bị khóa)
 
 public:
-    Account(); // Hàm dựng mặc định
+    Account(); // Tạo tài khoản mặc định đang hoạt động với vai trò khách hàng
     // passwordCredential là giá trị ĐÃ LƯU (hash PBKDF2 hoặc plaintext cũ đọc từ file).
     // Service sẽ tự băm lại bất kỳ giá trị chưa băm nào trước khi ghi xuống file (xem ensureCredentialHashed).
     Account(std::string username, std::string passwordCredential,
             RoleType roleType = RoleType::CUSTOMER, std::string id = ""); // Hàm dựng đủ tham số
 
-    std::string getID() const;
-    void setID(const std::string& id);
+    std::string getID() const; // Lấy mã định danh tài khoản
+    void setID(const std::string& id); // Cập nhật mã định danh tài khoản
     std::string getUsername() const; // Hàm trả về tên đăng nhập
     std::string getPasswordHash() const; // Hàm trả về thông tin xác thực đã lưu (hash hoặc plaintext cũ), dùng để ghi file
-    Role getRole() const; // Hàm trả về đối tượng vai trò Role
-    RoleType getRoleType() const; // Hàm trả về loại vai trò RoleType
-    void setRole(const Role& r); // Hàm thiết lập vai trò
+    Role getRole() const; // Lấy vai trò và danh sách quyền của tài khoản
+    RoleType getRoleType() const; // Lấy loại vai trò của tài khoản
+    void setRole(const Role& r); // Gán vai trò mới cho tài khoản
     void setUsername(const std::string& u); // Hàm thiết lập tên đăng nhập
     bool setPassword(const std::string& plainPassword); // Băm mật khẩu rồi lưu; false nếu băm thất bại (giữ nguyên giá trị cũ)
-    void setPasswordHash(const std::string& storedCredential); // Gán trực tiếp giá trị đã lưu (dùng khi nạp file/hoàn nguyên)
-    bool isPasswordHashed() const; // Thông tin xác thực đã ở dạng hash chưa (false = plaintext cũ cần chuyển đổi)
-    bool ensureCredentialHashed(); // Băm thông tin plaintext đang giữ (giữ nguyên mật khẩu); false nếu rỗng hoặc băm thất bại
-    bool isActive() const; // Hàm kiểm tra tài khoản còn hoạt động không
-    void setActive(bool a); // Hàm thiết lập trạng thái kích hoạt tài khoản
-    bool verifyPassword(const std::string& pass) const; // Kiểm tra mật khẩu với thông tin đã lưu (không xét trạng thái active)
-    bool authenticate(const std::string& user, const std::string& pass) const; // Hàm xác minh tên đăng nhập và mật khẩu (yêu cầu tài khoản đang hoạt động)
-    bool hasPermission(Permission permission) const; // Hàm kiểm tra tài khoản có quyền thực thi chức năng không
+    void setPasswordHash(const std::string& storedCredential); // Gán thông tin xác thực đã lưu khi nạp dữ liệu hoặc hoàn nguyên
+    bool isPasswordHashed() const; // Kiểm tra thông tin xác thực đã được băm hay chưa
+    bool ensureCredentialHashed(); // Băm thông tin cũ dạng rõ mà không làm đổi mật khẩu
+    bool isActive() const; // Kiểm tra tài khoản có đang hoạt động không
+    void setActive(bool a); // Bật hoặc khóa tài khoản
+    bool verifyPassword(const std::string& pass) const; // Đối chiếu mật khẩu, không kiểm tra trạng thái tài khoản
+    bool authenticate(const std::string& user, const std::string& pass) const; // Xác thực tên đăng nhập và mật khẩu của tài khoản đang hoạt động
+    bool hasPermission(Permission permission) const; // Kiểm tra tài khoản có quyền thực hiện thao tác hay không
 };
 
 inline Role :: Role(RoleType type) : type(type) {

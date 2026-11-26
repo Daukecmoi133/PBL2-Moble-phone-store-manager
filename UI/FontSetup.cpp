@@ -4,21 +4,20 @@
 #include <glib.h>
 #include <windows.h>
 
-#include <array>
 #include <cstdlib>
 #include <string>
 
 namespace {
 std::string getExecutableDirectory() {
-    std::array<char, 32768> buffer{};
+    char buffer[32768]{};
     const DWORD length = GetModuleFileNameA(
-        nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
-    if (length == 0 || length >= buffer.size()) {
+        nullptr, buffer, static_cast<DWORD>(sizeof(buffer)));
+    if (length == 0 || length >= sizeof(buffer)) {
         g_warning("Could not determine the executable directory for emoji font loading");
         return {};
     }
 
-    const std::string executablePath(buffer.data(), length);
+    const std::string executablePath(buffer, length);
     const size_t separator = executablePath.find_last_of("\\/");
     if (separator == std::string::npos) {
         return ".";
@@ -38,7 +37,7 @@ void setupEmojiFont() {
     }
 
     const std::string executableDirectory = getExecutableDirectory();
-    const std::array<std::string, 3> candidates = {
+    const std::string candidates[3] = {
         executableDirectory.empty()
             ? std::string()
             : executableDirectory + "\\UI\\styles\\NotoColorEmoji.ttf",

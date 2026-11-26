@@ -59,7 +59,7 @@ bool persistProductImages(ProductItemViewModel &vm, PhoneService *phoneService,
   if (phoneService == nullptr) return true;
   if (!vm.images.empty() &&
       phoneService->getProductImageRepository() != nullptr) {
-    std::vector<ProductImageRecord> imgRecs;
+    Vector<ProductImageRecord> imgRecs;
     for (const auto &img : vm.images) {
       ProductImageRecord r;
       r.productId = vm.id;
@@ -97,15 +97,23 @@ bool persistProductImages(ProductItemViewModel &vm, PhoneService *phoneService,
 
 // === SẢN PHẨM ===
 
-std::vector<ProductItemViewModel>
+Vector<ProductItemViewModel>
 AppController::getProducts(const ProductFilterRequest &filter) {
-  std::vector<ProductItemViewModel> result;
+  Vector<ProductItemViewModel> result;
   if (phoneService == nullptr) {
     return result;
   }
 
   const auto reservedMap = computeReservedStockMap();
-  const Vector<Phone> &phones = phoneService->getAllPhones();
+  const bool hasPriceFilter = (filter.minPrice > 0.0 || filter.maxPrice > 0.0);
+  Vector<Phone> rangePhones;
+  if (hasPriceFilter) {
+    const double minP = (filter.minPrice > 0.0) ? filter.minPrice : 0.0;
+    const double maxP = (filter.maxPrice > 0.0) ? filter.maxPrice : 1e18;
+    rangePhones = phoneService->filterByPriceRange(minP, maxP);
+  }
+  const Vector<Phone> &phones =
+      hasPriceFilter ? rangePhones : phoneService->getAllPhones();
   const bool hasBrandFilter =
       !filter.brand.empty() && filter.brand != "Tất cả";
   const bool hasAnyFilter =
@@ -138,8 +146,8 @@ AppController::getProducts(const ProductFilterRequest &filter) {
       }
     }
 
-    auto resIt = reservedMap.find(phone.getID());
-    const int reserved = (resIt != reservedMap.end()) ? resIt->second : 0;
+    const int *resPtr = reservedMap.find(phone.getID());
+    const int reserved = (resPtr != nullptr) ? *resPtr : 0;
     if (filter.onlyInStock && (phone.getQuantity() - reserved) <= 0) {
       continue;
     }
@@ -151,25 +159,25 @@ AppController::getProducts(const ProductFilterRequest &filter) {
 
   // Sort
   if (filter.sortBy == "price_asc") {
-    std::sort(result.begin(), result.end(),
-              [](const ProductItemViewModel &a, const ProductItemViewModel &b) {
-                return a.sellingPrice < b.sellingPrice;
-              });
+    CoreAlgo::sort(result,
+                   [](const ProductItemViewModel &a, const ProductItemViewModel &b) {
+                     return a.sellingPrice < b.sellingPrice;
+                   });
   } else if (filter.sortBy == "price_desc") {
-    std::sort(result.begin(), result.end(),
-              [](const ProductItemViewModel &a, const ProductItemViewModel &b) {
-                return a.sellingPrice > b.sellingPrice;
-              });
+    CoreAlgo::sort(result,
+                   [](const ProductItemViewModel &a, const ProductItemViewModel &b) {
+                     return a.sellingPrice > b.sellingPrice;
+                   });
   } else if (filter.sortBy == "stock_desc") {
-    std::sort(result.begin(), result.end(),
-              [](const ProductItemViewModel &a, const ProductItemViewModel &b) {
-                return a.availableStock > b.availableStock;
-              });
+    CoreAlgo::sort(result,
+                   [](const ProductItemViewModel &a, const ProductItemViewModel &b) {
+                     return a.availableStock > b.availableStock;
+                   });
   } else { // name_asc
-    std::sort(result.begin(), result.end(),
-              [](const ProductItemViewModel &a, const ProductItemViewModel &b) {
-                return a.name < b.name;
-              });
+    CoreAlgo::sort(result,
+                   [](const ProductItemViewModel &a, const ProductItemViewModel &b) {
+                     return a.name < b.name;
+                   });
   }
 
   return result;
@@ -187,13 +195,13 @@ ProductItemViewModel AppController::getProductById(const std::string &id) {
                           computeReservedStockForPhone(id));
 }
 
-std::vector<ProductItemViewModel>
+Vector<ProductItemViewModel>
 AppController::getProductVariants(const std::string &phoneIdOrBaseModel) {
-  std::vector<ProductItemViewModel> variants;
+  Vector<ProductItemViewModel> variants;
   if (phoneIdOrBaseModel.empty() || phoneService == nullptr)
     return variants;
 
-  const std::vector<ProductItemViewModel> allProducts = getProducts();
+  const Vector<ProductItemViewModel> allProducts = getProducts();
   std::string targetBase = "";
   for (const auto &p : allProducts) {
     if (p.id == phoneIdOrBaseModel || p.baseModel == phoneIdOrBaseModel ||
@@ -528,29 +536,29 @@ AppController::updateProductImage(const std::string &productId,
   return OperationResult::Ok("Cập nhật ảnh sản phẩm thành công!");
 }
 
-std::vector<ProductReviewViewModel>
+Vector<ProductReviewViewModel>
 AppController::getProductReviews(const std::string &phoneId) {
   if (phoneId.empty()) return {};
-  std::vector<ProductReviewViewModel> direct = ReviewManager::getReviewsForProduct(phoneId);
+  Vector<ProductReviewViewModel> direct = ReviewManager::getReviewsForProduct(phoneId);
   ProductItemViewModel currentProd = getProductById(phoneId);
   std::string base = currentProd.baseModel.empty() ? currentProd.name : currentProd.baseModel;
   if (base.empty()) return direct;
 
   auto all = ReviewManager::loadAllReviews();
-  std::vector<ProductReviewViewModel> res = direct;
-  std::vector<std::string> seenCustomers;
+  Vector<ProductReviewViewModel> res = direct;
+  HashSet<std::string> seenCustomers;
   for (const auto &r : direct) {
-    seenCustomers.push_back(r.customerId);
+    seenCustomers.insert(r.customerId);
   }
 
   for (const auto &r : all) {
     if (r.phoneId == phoneId) continue;
-    if (std::find(seenCustomers.begin(), seenCustomers.end(), r.customerId) != seenCustomers.end()) continue;
+    if (seenCustomers.contains(r.customerId)) continue;
     ProductItemViewModel otherProd = getProductById(r.phoneId);
     std::string otherBase = otherProd.baseModel.empty() ? otherProd.name : otherProd.baseModel;
     if (!otherBase.empty() && otherBase == base) {
       res.push_back(r);
-      seenCustomers.push_back(r.customerId);
+      seenCustomers.insert(r.customerId);
     }
   }
   return res;

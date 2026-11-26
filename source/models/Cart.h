@@ -8,48 +8,48 @@
 
 class CartItem {
 private:
-    Phone phone;
-    int quantity;
-    double unitPrice;
+    Phone phone;       // Điện thoại được thêm vào giỏ
+    int quantity;      // Số lượng sản phẩm trong mục giỏ hàng
+    double unitPrice;  // Đơn giá được lưu tại thời điểm thêm sản phẩm
 
 public:
-    CartItem();
-    CartItem(const Phone& phone, int quantity);
+    CartItem(); // Tạo mục giỏ hàng rỗng
+    CartItem(const Phone& phone, int quantity); // Tạo mục giỏ hàng từ điện thoại và số lượng
 
-    Phone getPhone() const;
-    void setPhone(const Phone& p);
+    Phone getPhone() const; // Lấy thông tin điện thoại trong mục hàng
+    void setPhone(const Phone& p); // Thay điện thoại của mục hàng
 
-    int getQuantity() const;
-    void setQuantity(int q);
+    int getQuantity() const; // Lấy số lượng sản phẩm
+    void setQuantity(int q); // Cập nhật số lượng sản phẩm
 
-    double getUnitPrice() const;
-    void setUnitPrice(double price);
+    double getUnitPrice() const; // Lấy đơn giá sản phẩm
+    void setUnitPrice(double price); // Cập nhật đơn giá sản phẩm
 
-    double getSubtotal() const;
-    void increaseQuantity(int amount);
+    double getSubtotal() const; // Tính thành tiền của mục hàng
+    void increaseQuantity(int amount); // Tăng số lượng thêm amount sản phẩm
 };
 
 class Cart {
 private:
-    std::string customerId;
-    Vector<CartItem> items;
+    std::string customerId; // Mã khách hàng sở hữu giỏ hàng
+    Vector<CartItem> items; // Danh sách các mục sản phẩm trong giỏ
 
 public:
-    Cart(std::string custId = "");
+    Cart(std::string custId = ""); // Tạo giỏ hàng, có thể gắn với mã khách hàng
 
-    std::string getCustomerId() const;
-    void setCustomerId(const std::string& id);
+    std::string getCustomerId() const; // Lấy mã khách hàng sở hữu giỏ
+    void setCustomerId(const std::string& id); // Gán mã khách hàng cho giỏ
 
-    const Vector<CartItem>& getItems() const;
-    Vector<CartItem>& getItems();
+    const Vector<CartItem>& getItems() const; // Truy cập chỉ đọc danh sách mục hàng
+    Vector<CartItem>& getItems(); // Truy cập danh sách mục hàng để chỉnh sửa
 
-    void addItem(const Phone& phone, int quantity);
-    bool removeItem(const std::string& phoneId);
-    bool updateQuantity(const std::string& phoneId, int newQuantity);
-    double calculateTotal() const;
-    int getTotalItemCount() const;
-    void clear();
-    bool isEmpty() const;
+    void addItem(const Phone& phone, int quantity); // Thêm điện thoại hoặc cộng dồn số lượng đã có
+    bool removeItem(const std::string& phoneId); // Xóa sản phẩm theo mã, trả về false nếu không tìm thấy
+    bool updateQuantity(const std::string& phoneId, int newQuantity); // Cập nhật số lượng hoặc xóa nếu số lượng không dương
+    double calculateTotal() const; // Tính tổng tiền các mục trong giỏ
+    int getTotalItemCount() const; // Tính tổng số sản phẩm, cộng số lượng từng mục
+    void clear(); // Xóa toàn bộ sản phẩm khỏi giỏ
+    bool isEmpty() const; // Kiểm tra giỏ có sản phẩm hay không
 };
 
 // ================= IMPLEMENTATION CARTITEM =================

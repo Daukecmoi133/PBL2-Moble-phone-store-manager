@@ -3,13 +3,13 @@ using namespace AppControllerHelpers;
 
 // === NHÂN VIÊN ===
 
-std::vector<EmployeeItemViewModel> AppController::getEmployees(const std::string& keyword) {
+Vector<EmployeeItemViewModel> AppController::getEmployees(const std::string& keyword) {
     if (!currentSession.isAuthenticated || !currentSession.isAdmin() ||
         employeeService == nullptr) {
         return {};
     }
     const Vector<Employee*>& emps = employeeService->getAllEmployees();
-    std::vector<EmployeeItemViewModel> result;
+    Vector<EmployeeItemViewModel> result;
     result.reserve(static_cast<size_t>(emps.getSize()));
     for (int i = 0; i < emps.getSize(); ++i) {
         if (emps[i] == nullptr) continue;
@@ -77,7 +77,7 @@ OperationResult AppController::addEmployee(const EmployeeFormRequest& req) {
         bool isActive = existingCust->getAccount().isActive();
         std::string oldCustId = existingCust->getID();
 
-        std::vector<std::string> empIds = collectPtrIds(employeeService->getAllEmployees());
+        Vector<std::string> empIds = collectPtrIds(employeeService->getAllEmployees());
         std::string employeeId;
         std::string idError;
         if (!IdGenerator::nextId("EMP", "", empIds, employeeId, idError)) {
@@ -109,16 +109,44 @@ OperationResult AppController::addEmployee(const EmployeeFormRequest& req) {
         }
         emp->getAccount().setID(accountId);
         emp->getAccount().setActive(isActive);
+
+        // Bọc giao dịch đa tệp (Employee.txt + Customers.txt) khi thăng cấp tài khoản
+        FileTransaction tx;
+        tx.addParticipant(employeeService->getRepository().getFilePath());
+        if (!oldCustId.empty() && customerService != nullptr) {
+            tx.addParticipant(customerService->getRepository().getFilePath());
+        }
+        tx.onRollback([this]() {
+            if (this->employeeService != nullptr) this->employeeService->reload();
+            if (this->customerService != nullptr) this->customerService->reload();
+        });
+        if (!tx.begin()) {
+            delete emp;
+            return OperationResult::Fail("Không thể khởi tạo giao dịch cấp quyền nhân viên!");
+        }
+
         std::string serviceErr;
         if (!employeeService->addEmployee(emp, serviceErr)) {
             delete emp;
+            tx.rollback();
             return OperationResult::Fail(!serviceErr.empty() ? serviceErr : "Lỗi khi lưu phân quyền nhân viên vào file dữ liệu!");
         }
 
-        // Gỡ bản ghi khỏi bảng Khách hàng nếu chưa phát sinh đơn hàng/hóa đơn/bảo hành ràng buộc
+        // Gỡ bản ghi khỏi bảng Khách hàng để đảm bảo ràng buộc 1 SĐT/username không trùng ở cả 2 tệp
         if (!oldCustId.empty() && customerService != nullptr) {
-            std::string ignoreErr;
-            customerService->deleteCustomer(oldCustId, ignoreErr);
+            std::string custDelErr;
+            if (!customerService->deleteCustomer(oldCustId, custDelErr)) {
+                tx.rollback();
+                return OperationResult::Fail(
+                    !custDelErr.empty()
+                        ? ("Không thể chuyển đổi tài khoản khách hàng sang nhân viên: " + custDelErr)
+                        : "Không thể chuyển đổi tài khoản khách hàng đã có lịch sử giao dịch sang nhân viên!");
+            }
+        }
+
+        if (!tx.commit()) {
+            tx.rollback();
+            return OperationResult::Fail("Lỗi khi xác nhận giao dịch cấp quyền nhân viên!");
         }
 
         return OperationResult::Ok("Đã cấp quyền '" + roleTypeToString(req.role) + "' cho tài khoản '" + targetUsername + "' (" + name.getFullName() + ") thành công!");

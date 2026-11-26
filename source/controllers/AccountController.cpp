@@ -3,11 +3,11 @@ using namespace AppControllerHelpers;
 
 // === TÀI KHOẢN & PHÂN QUYỀN ===
 
-std::vector<AccountItemViewModel> AppController::getAccounts() {
+Vector<AccountItemViewModel> AppController::getAccounts() {
   if (!currentSession.isAuthenticated || !currentSession.isAdmin()) {
     return {};
   }
-  std::vector<AccountItemViewModel> accounts;
+  Vector<AccountItemViewModel> accounts;
   if (employeeService != nullptr) {
     const Vector<Employee *> &employees = employeeService->getAllEmployees();
     for (int i = 0; i < employees.getSize(); ++i) {
@@ -142,12 +142,12 @@ OperationResult AppController::changeAccountRole(const std::string &username,
 
 // === BẢO HÀNH ===
 
-std::vector<WarrantyItemViewModel> AppController::getWarranties() {
+Vector<WarrantyItemViewModel> AppController::getWarranties() {
   if (!currentSession.isAuthenticated ||
       !(currentSession.isAdmin() || currentSession.isSales())) {
-    return std::vector<WarrantyItemViewModel>();
+    return Vector<WarrantyItemViewModel>();
   }
-  std::vector<WarrantyItemViewModel> result;
+  Vector<WarrantyItemViewModel> result;
   if (warrantyService == nullptr) {
     return result;
   }
@@ -161,10 +161,10 @@ std::vector<WarrantyItemViewModel> AppController::getWarranties() {
   return result;
 }
 
-std::vector<WarrantyItemViewModel>
+Vector<WarrantyItemViewModel>
 AppController::getCustomerWarranties(const std::string &customerId) {
   if (!currentSession.isAuthenticated) {
-    return std::vector<WarrantyItemViewModel>();
+    return Vector<WarrantyItemViewModel>();
   }
 
   std::string targetCustomerId;
@@ -172,7 +172,7 @@ AppController::getCustomerWarranties(const std::string &customerId) {
 
   if (currentSession.isCustomer()) {
     if (currentSession.userId.empty()) {
-      return std::vector<WarrantyItemViewModel>();
+      return Vector<WarrantyItemViewModel>();
     }
     targetCustomerId = currentSession.userId;
     matchAllIfEmpty = false;
@@ -180,10 +180,10 @@ AppController::getCustomerWarranties(const std::string &customerId) {
     targetCustomerId = trimCopy(customerId);
     matchAllIfEmpty = true;
   } else {
-    return std::vector<WarrantyItemViewModel>();
+    return Vector<WarrantyItemViewModel>();
   }
 
-  std::vector<WarrantyItemViewModel> result;
+  Vector<WarrantyItemViewModel> result;
   if (warrantyService == nullptr) {
     return result;
   }
@@ -203,33 +203,33 @@ AppController::getCustomerWarranties(const std::string &customerId) {
   return result;
 }
 
-  std::vector<WarrantyEligibleItemViewModel>
+  Vector<WarrantyEligibleItemViewModel>
   AppController::getEligibleWarrantyItems(const std::string &customerId) {
     if (!currentSession.isAuthenticated) {
-      return std::vector<WarrantyEligibleItemViewModel>();
+      return Vector<WarrantyEligibleItemViewModel>();
     }
 
     std::string targetCustomerId;
     if (currentSession.isCustomer()) {
       if (currentSession.userId.empty()) {
-        return std::vector<WarrantyEligibleItemViewModel>();
+        return Vector<WarrantyEligibleItemViewModel>();
       }
       targetCustomerId = currentSession.userId;
     } else if (currentSession.isAdmin() || currentSession.isSales()) {
       targetCustomerId = trimCopy(customerId);
     } else {
-      return std::vector<WarrantyEligibleItemViewModel>();
+      return Vector<WarrantyEligibleItemViewModel>();
     }
 
     if (warrantyService == nullptr) {
-      return std::vector<WarrantyEligibleItemViewModel>();
+      return Vector<WarrantyEligibleItemViewModel>();
     }
 
     DateTime now = DateTime::fromString(getSimulatedTime());
     Vector<WarrantyService::WarrantyCoverage> coverages =
         warrantyService->listEligibleForCustomer(targetCustomerId, now);
 
-    std::vector<WarrantyEligibleItemViewModel> result;
+    Vector<WarrantyEligibleItemViewModel> result;
     for (int i = 0; i < coverages.getSize(); ++i) {
       const auto &cov = coverages[i];
       WarrantyEligibleItemViewModel vm;

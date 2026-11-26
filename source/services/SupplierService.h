@@ -5,7 +5,6 @@
 
 #include <iostream>
 #include <string>
-#include <vector>
 #include <fstream>
 #include "../models/Supplier.h"
 #include "../models/ImportReceipt.h"
@@ -114,7 +113,7 @@ inline Vector<Supplier> SupplierService::searchByName(const std::string& keyword
 inline bool SupplierService::addSupplier(const Supplier& sup, std::string& errorMessage) {
     Supplier supplier = sup;
     if (supplier.getID().empty()) {
-        std::vector<std::string> existingIds;
+        Vector<std::string> existingIds;
         const Vector<Supplier>& suppliers = supplierRepo.getAll();
         for (int i = 0; i < suppliers.getSize(); ++i) {
             existingIds.push_back(suppliers[i].getID());
@@ -288,7 +287,7 @@ inline Vector<Phone> SupplierService::getProductsBySupplier(const std::string& s
 // Bước 4: Nếu bất kỳ bước nào thất bại → rollback toàn bộ
 inline bool SupplierService::receiveStock(ImportReceipt& receipt, std::string& errorMessage) {
     if (receipt.getID().empty()) {
-        std::vector<std::string> existingIds;
+        Vector<std::string> existingIds;
         const Vector<ImportReceipt>& receipts = receiptRepo.getAll();
         for (int i = 0; i < receipts.getSize(); ++i) {
             existingIds.push_back(receipts[i].getID());

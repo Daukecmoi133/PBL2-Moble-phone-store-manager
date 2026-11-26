@@ -2,7 +2,6 @@
 #define WARRANTY_H
 
 #include <string>
-#include <vector>
 #include <stdexcept>
 #include "Common.h"
 #include "../core/Vector.h"
@@ -14,21 +13,21 @@
 // Mô hình đại diện cho một hồ sơ bảo hành sản phẩm (WAR-000001)
 class Warranty {
 private:
-    std::string id;
-    std::string phoneId;
-    std::string phoneName;
-    std::string imei;
-    std::string customerId;
-    std::string invoiceId;
-    DateTime startDate;
-    DateTime endDate;
-    WarrantyPolicyStatus status;
+    std::string id;                  // Mã hồ sơ/chính sách bảo hành
+    std::string phoneId;             // Mã điện thoại được bảo hành
+    std::string phoneName;           // Tên điện thoại tại thời điểm tạo hồ sơ
+    std::string imei;                // Số IMEI của thiết bị
+    std::string customerId;          // Mã khách hàng sở hữu thiết bị
+    std::string invoiceId;           // Mã hóa đơn làm căn cứ bảo hành
+    DateTime startDate;              // Ngày bắt đầu thời hạn bảo hành
+    DateTime endDate;                // Ngày kết thúc thời hạn bảo hành
+    WarrantyPolicyStatus status;     // Trạng thái hiệu lực của hồ sơ bảo hành
 
 public:
-    Warranty();
+    Warranty(); // Tạo hồ sơ bảo hành mặc định
     Warranty(std::string id, std::string phoneId, std::string phoneName,
              std::string imei, std::string customerId, std::string invoiceId,
-             DateTime startDate, DateTime endDate, WarrantyPolicyStatus status);
+             DateTime startDate, DateTime endDate, WarrantyPolicyStatus status); // Tạo hồ sơ với thiết bị, chủ sở hữu và thời hạn bảo hành
 
     // Getters
     std::string getID() const { return id; }
@@ -45,14 +44,14 @@ public:
     void setStatus(WarrantyPolicyStatus s) { status = s; }
 
     // Nghiệp vụ
-    bool isExpired() const;
+    bool isExpired() const; // Kiểm tra hồ sơ hết hạn hoặc không còn hiệu lực
 
     // Làm sạch ký tự phân tách và xuống dòng trước khi lưu file
     static std::string sanitizeField(const std::string& input);
 
     // Chuyển đổi tệp tin (9 cột phân tách bởi '|')
-    std::string toFileString() const;
-    static Warranty fromFileLine(const std::string& line);
+    std::string toFileString() const; // Chuyển hồ sơ thành dòng dữ liệu lưu tệp
+    static Warranty fromFileLine(const std::string& line); // Phân tích một dòng dữ liệu thành hồ sơ bảo hành
 };
 
 // ================= IMPLEMENTATION =================

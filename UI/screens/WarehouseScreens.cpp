@@ -26,15 +26,16 @@
 #include "../mock/RealTimeManager.h"
 #include "../styles/AppCss.h"
 #include "MainShellWindow.h"
+#include "../../source/core/Algorithms.h"
 
 namespace {
-const std::vector<UIComponents::TableColumnSpec> kWarehouseInvCols = {
+const Vector<UIComponents::TableColumnSpec> kWarehouseInvCols = {
     {"Tên thiết bị & Mã", 220, 0.0f, true}, {"Hãng", 110, 0.5f, false},
     {"Tình trạng", 145, 0.5f, false},       {"Giá nhập", 165, 1.0f, false},
     {"Thực tế", 105, 1.0f, false},          {"Giữ chỗ", 105, 1.0f, false},
     {"Có thể bán", 115, 1.0f, false},       {"Chi tiết", 120, 0.5f, false}};
 
-const std::vector<UIComponents::TableColumnSpec> kWarehouseLowCols = {
+const Vector<UIComponents::TableColumnSpec> kWarehouseLowCols = {
     {"Mã SP", 125, 0.0f, false},
     {"Tên điện thoại & Cấu hình", 220, 0.0f, true},
     {"Hãng", 115, 0.5f, false},
@@ -42,12 +43,12 @@ const std::vector<UIComponents::TableColumnSpec> kWarehouseLowCols = {
     {"Còn khả dụng", 140, 1.0f, false},
     {"Thao tác", 155, 0.5f, false}};
 
-const std::vector<UIComponents::TableColumnSpec> kWarehouseReceiptCols = {
+const Vector<UIComponents::TableColumnSpec> kWarehouseReceiptCols = {
     {"Mã phiếu", 190, 0.0f, false},       {"Nhà cung cấp", 190, 0.0f, true},
     {"Người nhập", 160, 0.0f, false},     {"Thời gian nhập", 150, 0.0f, false},
     {"Tổng tiền nhập", 160, 1.0f, false}, {"Thao tác", 115, 0.5f, false}};
 
-const std::vector<UIComponents::TableColumnSpec> kDraftReceiptCols = {
+const Vector<UIComponents::TableColumnSpec> kDraftReceiptCols = {
     {"Mã máy", 130, 0.0f, false},
     {"Tên điện thoại nhập", 200, 0.0f, true},
     {"Đơn giá nhập", 155, 1.0f, false},
@@ -55,7 +56,7 @@ const std::vector<UIComponents::TableColumnSpec> kDraftReceiptCols = {
     {"Thành tiền", 165, 1.0f, false},
     {"Xóa", 100, 0.5f, false}};
 
-const std::vector<UIComponents::TableColumnSpec> kWarehouseFulfillCols = {
+const Vector<UIComponents::TableColumnSpec> kWarehouseFulfillCols = {
     {"Mã đơn", 190, 0.0f, false},
     {"Thông tin người nhận", 190, 0.0f, false},
     {"Danh sách máy cần lấy", 220, 0.0f, true},
@@ -128,7 +129,7 @@ void WarehouseScreens::buildDashboardView() {
   gtk_grid_set_column_spacing(GTK_GRID(grid), DesignTokens::KPI_GRID_SPACING);
   gtk_grid_set_column_homogeneous(GTK_GRID(grid), TRUE);
 
-  std::vector<ProductItemViewModel> allInv = controller->getInventory(false);
+  Vector<ProductItemViewModel> allInv = controller->getInventory(false);
   int totalStockQuantity = 0;
   double totalInventoryValue = 0.0;
   int lowStockCount = 0;
@@ -142,9 +143,9 @@ void WarehouseScreens::buildDashboardView() {
     }
   }
 
-  std::vector<GoodsReceiptSummaryViewModel> receipts =
+  Vector<GoodsReceiptSummaryViewModel> receipts =
       controller->getGoodsReceipts();
-  std::vector<OrderItemViewModel> orders = controller->getAllOrders();
+  Vector<OrderItemViewModel> orders = controller->getAllOrders();
 
   int prepareCount = 0;
   for (const auto &o : orders) {
@@ -334,7 +335,7 @@ void WarehouseScreens::refreshInventory(const std::string &keyword,
   ProductFilterRequest req;
   req.keyword = keyword;
   req.brand = brand;
-  std::vector<ProductItemViewModel> prods = controller->getProducts(req);
+  Vector<ProductItemViewModel> prods = controller->getProducts(req);
 
   if (prods.empty()) {
     UIComponents::updateRecordCountBadge(inventoryCountBadge, 0, "dòng máy");
@@ -349,7 +350,7 @@ void WarehouseScreens::refreshInventory(const std::string &keyword,
     std::string baseModel;
     std::string brand;
     std::string os;
-    std::vector<ProductItemViewModel> variants;
+    Vector<ProductItemViewModel> variants;
     int totalActual = 0;
     int totalReserved = 0;
     int totalAvailable = 0;
@@ -357,7 +358,7 @@ void WarehouseScreens::refreshInventory(const std::string &keyword,
     double maxImportPrice = 0.0;
   };
 
-  std::vector<WarehouseFamilyGroup> groups;
+  Vector<WarehouseFamilyGroup> groups;
   for (const auto &p : prods) {
     std::string bKey = p.baseModel.empty() ? p.name : p.baseModel;
     WarehouseFamilyGroup *target = nullptr;
@@ -396,13 +397,11 @@ void WarehouseScreens::refreshInventory(const std::string &keyword,
     GtkWidget *grpBox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     GtkWidget *row = UIComponents::createTableDataRow(i);
 
-    std::vector<std::string> caps, cols;
+    Vector<std::string> caps, cols;
     for (const auto &v : g.variants) {
-      if (!v.capacity.empty() &&
-          std::find(caps.begin(), caps.end(), v.capacity) == caps.end())
+      if (!v.capacity.empty() && !CoreAlgo::contains(caps, v.capacity))
         caps.push_back(v.capacity);
-      if (!v.color.empty() &&
-          std::find(cols.begin(), cols.end(), v.color) == cols.end())
+      if (!v.color.empty() && !CoreAlgo::contains(cols, v.color))
         cols.push_back(v.color);
     }
     std::string capStr, colStr;
@@ -608,9 +607,9 @@ void WarehouseScreens::refreshLowStock() {
     child = next;
   }
 
-  std::vector<ProductItemViewModel> allLowStock =
+  Vector<ProductItemViewModel> allLowStock =
       controller->getInventory(true);
-  std::vector<ProductItemViewModel> lowStock;
+  Vector<ProductItemViewModel> lowStock;
   for (const auto &p : allLowStock) {
     if (!lowStockKeyword.empty()) {
       if (!Utf8Helper::containsCaseInsensitive(p.id, lowStockKeyword) &&
@@ -810,9 +809,9 @@ void WarehouseScreens::refreshReceipts() {
     child = next;
   }
 
-  std::vector<GoodsReceiptSummaryViewModel> all =
+  Vector<GoodsReceiptSummaryViewModel> all =
       controller->getGoodsReceipts();
-  std::vector<GoodsReceiptSummaryViewModel> list;
+  Vector<GoodsReceiptSummaryViewModel> list;
   for (const auto &r : all) {
     if (!receiptsKeyword.empty()) {
       if (!Utf8Helper::containsCaseInsensitive(r.id, receiptsKeyword) &&
@@ -834,12 +833,13 @@ void WarehouseScreens::refreshReceipts() {
   }
 
   // Tự động sắp xếp theo thời gian sớm nhất (ANTY.md mục 2)
-  std::sort(list.begin(), list.end(),
-            [](const GoodsReceiptSummaryViewModel &a,
-               const GoodsReceiptSummaryViewModel &b) {
-              return RealTimeManager::dateTimeToEpochSeconds(a.importTime) <
-                     RealTimeManager::dateTimeToEpochSeconds(b.importTime);
-            });
+  CoreAlgo::sort(
+      list.begin(), list.end(),
+      [](const GoodsReceiptSummaryViewModel &a,
+         const GoodsReceiptSummaryViewModel &b) {
+        return RealTimeManager::dateTimeToEpochSeconds(a.importTime) <
+               RealTimeManager::dateTimeToEpochSeconds(b.importTime);
+      });
 
   UIComponents::updateRecordCountBadge(receiptsCountBadge, list.size(),
                                        "phiếu nhập");
@@ -1048,8 +1048,8 @@ void WarehouseScreens::buildCreateReceiptView() {
   gtk_widget_add_css_class(formCard, "card");
 
   // Supplier selection
-  std::vector<SupplierItemViewModel> sups = controller->getSuppliers();
-  std::vector<const char *> supNames;
+  Vector<SupplierItemViewModel> sups = controller->getSuppliers();
+  Vector<const char *> supNames;
   receiptSupplierIds.clear();
   for (const auto &s : sups) {
     supNames.push_back(s.companyName.c_str());
@@ -1155,7 +1155,7 @@ void WarehouseScreens::buildCreateReceiptView() {
                                 ? self->receiptSupplierIds[supSel]
                                 : "";
         if (supId.empty()) {
-          std::vector<SupplierItemViewModel> sups =
+          Vector<SupplierItemViewModel> sups =
               self->controller->getSuppliers();
           supId = (supSel < sups.size()) ? sups[supSel].id : "SUP-000001";
         }
@@ -1396,10 +1396,10 @@ void WarehouseScreens::showAddProductToReceiptModal() {
   std::string supId =
       (supSel < receiptSupplierIds.size()) ? receiptSupplierIds[supSel] : "";
   if (supId.empty()) {
-    std::vector<SupplierItemViewModel> sups = controller->getSuppliers();
+    Vector<SupplierItemViewModel> sups = controller->getSuppliers();
     supId = (supSel < sups.size()) ? sups[supSel].id : "";
   }
-  std::vector<ProductItemViewModel> prods =
+  Vector<ProductItemViewModel> prods =
       controller->getProductsBySupplier(supId);
   if (prods.empty()) {
     UIComponents::showWarningDialog(shell ? shell->getWindow() : nullptr,
@@ -1459,8 +1459,8 @@ void WarehouseScreens::showAddProductToReceiptModal() {
   gtk_label_set_xalign(GTK_LABEL(lblProdSearchStatus), 0.0f);
   gtk_label_set_wrap(GTK_LABEL(lblProdSearchStatus), TRUE);
 
-  std::vector<std::string> initDispStrs;
-  std::vector<const char *> prodNames;
+  Vector<std::string> initDispStrs;
+  Vector<const char *> prodNames;
   initDispStrs.reserve(prods.size());
   for (const auto &p : prods) {
     initDispStrs.push_back(formatProdOption(p));
@@ -1528,8 +1528,8 @@ void WarehouseScreens::showAddProductToReceiptModal() {
     GtkWidget *errQty;
     GtkWidget *errPrice;
     GtkWidget *btnAdd;
-    std::vector<ProductItemViewModel> allProds;
-    std::vector<ProductItemViewModel> filteredProds;
+    Vector<ProductItemViewModel> allProds;
+    Vector<ProductItemViewModel> filteredProds;
   };
   AddProdReceiptCtx *ctx = new AddProdReceiptCtx{
       this,     entryProdSearch, lblProdSearchStatus, comboProd,
@@ -1559,8 +1559,8 @@ void WarehouseScreens::showAddProductToReceiptModal() {
         std::string kw = txt ? StringHelper::trim(txt) : "";
 
         c->filteredProds.clear();
-        std::vector<std::string> dispStrs;
-        std::vector<const char *> ptrs;
+        Vector<std::string> dispStrs;
+        Vector<const char *> ptrs;
 
         for (const auto &p : c->allProds) {
           if (!kw.empty()) {
@@ -1826,8 +1826,8 @@ void WarehouseScreens::refreshFulfillmentQueue() {
     child = next;
   }
 
-  std::vector<OrderItemViewModel> orders = controller->getAllOrders();
-  std::vector<OrderItemViewModel> toFulfill;
+  Vector<OrderItemViewModel> orders = controller->getAllOrders();
+  Vector<OrderItemViewModel> toFulfill;
   for (const auto &ord : orders) {
     if (ord.status != OrderStatus::CONFIRMED &&
         ord.status != OrderStatus::PREPARING) {
@@ -1862,11 +1862,11 @@ void WarehouseScreens::refreshFulfillmentQueue() {
   }
 
   // Tự động sắp xếp theo thời gian sớm nhất (ANTY.md mục 2)
-  std::sort(toFulfill.begin(), toFulfill.end(),
-            [](const OrderItemViewModel &a, const OrderItemViewModel &b) {
-              return RealTimeManager::dateTimeToEpochSeconds(a.orderTime) <
-                     RealTimeManager::dateTimeToEpochSeconds(b.orderTime);
-            });
+  CoreAlgo::sort(toFulfill.begin(), toFulfill.end(),
+                 [](const OrderItemViewModel &a, const OrderItemViewModel &b) {
+                   return RealTimeManager::dateTimeToEpochSeconds(a.orderTime) <
+                          RealTimeManager::dateTimeToEpochSeconds(b.orderTime);
+                 });
 
   UIComponents::updateRecordCountBadge(fulfillmentCountBadge, toFulfill.size(),
                                        "đơn cần đóng gói");

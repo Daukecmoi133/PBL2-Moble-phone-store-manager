@@ -2,7 +2,7 @@
 #define GOODS_RECEIPT_VIEWMODEL_H
 
 #include <string>
-#include <vector>
+#include "../../source/core/Vector.h"
 
 // Chi tiết mặt hàng trong phiếu nhập kho
 struct GoodsReceiptDetailViewModel {
@@ -24,7 +24,7 @@ struct GoodsReceiptSummaryViewModel {
     std::string employeeName;
     std::string importTime;
     double totalAmount;
-    std::vector<GoodsReceiptDetailViewModel> details;
+    Vector<GoodsReceiptDetailViewModel> details;
 
     GoodsReceiptSummaryViewModel() : totalAmount(0.0) {}
 };
@@ -33,7 +33,7 @@ struct GoodsReceiptSummaryViewModel {
 struct CreateReceiptRequest {
     std::string supplierId;
     std::string employeeId;
-    std::vector<GoodsReceiptDetailViewModel> items;
+    Vector<GoodsReceiptDetailViewModel> items;
 };
 
 #endif // GOODS_RECEIPT_VIEWMODEL_H

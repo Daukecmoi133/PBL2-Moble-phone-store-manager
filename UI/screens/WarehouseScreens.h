@@ -3,7 +3,6 @@
 
 #include "../../source/controllers/AppController.h"
 #include <gtk/gtk.h>
-#include <vector>
 
 
 class MainShellWindow;
@@ -70,9 +69,9 @@ private:
 
   // Create receipt draft state
   std::string draftSupplierId;
-  std::vector<std::string> receiptSupplierIds;
+  Vector<std::string> receiptSupplierIds;
   guint lastSelectedSupplierIndex = 0;
-  std::vector<GoodsReceiptDetailViewModel> draftReceiptItems;
+  Vector<GoodsReceiptDetailViewModel> draftReceiptItems;
   GtkWidget *receiptDraftItemsBox = nullptr;
   GtkWidget *receiptDraftCountBadge = nullptr;
   GtkWidget *receiptComboSupplier = nullptr;
@@ -88,7 +87,7 @@ public:
   GtkWidget *getCreateReceiptView() { return createReceiptView; }
   GtkWidget *getFulfillmentView() { return fulfillmentView; }
 
-  const std::vector<GoodsReceiptDetailViewModel> &getDraftReceiptItems() const {
+  const Vector<GoodsReceiptDetailViewModel> &getDraftReceiptItems() const {
     return draftReceiptItems;
   }
   void addDraftReceiptItem(const GoodsReceiptDetailViewModel &item);

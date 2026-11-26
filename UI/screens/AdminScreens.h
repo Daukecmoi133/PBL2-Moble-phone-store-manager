@@ -132,6 +132,7 @@ private:
   std::string reportFromDate;
   std::string reportToDate;
   int reportTimelineMode = 0; // 0: Ngày, 1: Tháng, 2: Năm
+  int reportTopK = 10;        // 5, 10, 20 hoặc 0 = Tất cả
 
 public:
   AdminScreens(AppController *ctrl, MainShellWindow *parentShell);

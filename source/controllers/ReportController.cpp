@@ -19,7 +19,7 @@ OperationResult AppController::validateReportRange(const std::string& fromDate, 
     return OperationResult::Ok("Khoảng thời gian hợp lệ.");
 }
 
-DashboardStatsViewModel AppController::getDashboardStats(const std::string& fromDate, const std::string& toDate, int timelineMode) {
+DashboardStatsViewModel AppController::getDashboardStats(const std::string& fromDate, const std::string& toDate, int timelineMode, int topN) {
     if (!currentSession.isAuthenticated || !currentSession.isAdmin()) {
         return DashboardStatsViewModel();
     }
@@ -65,11 +65,12 @@ DashboardStatsViewModel AppController::getDashboardStats(const std::string& from
     // Tài chính thống nhất qua ReportService::computeFinancialSummary (E1, AUD-03, AUD-13)
     if (reportService != nullptr) {
         const FinancialSummary fin =
-            reportService->computeFinancialSummary(fromDate, toDate, timelineMode);
+            reportService->computeFinancialSummary(fromDate, toDate, timelineMode, topN);
         stats.totalRevenue = fin.totalNetRevenue;
         stats.totalVat = fin.totalVatCollected;
         stats.totalGrossRevenue = fin.totalGrossRevenue;
         stats.estimatedProfit = fin.totalProfit;
+        stats.totalSoldProductCount = fin.totalSoldProductCount;
 
         for (const auto& pt : fin.timeline) {
             stats.timelineStats.emplace_back(pt.label, pt.revenue, pt.profit, pt.orderCount);
@@ -91,13 +92,13 @@ DashboardStatsViewModel AppController::getDashboardStats(const std::string& from
 
     // Tồn kho
     if (phoneService != nullptr) {
-        const std::unordered_map<std::string, int> reservedMap = computeReservedStockMap();
+        const HashTable<std::string, int> reservedMap = computeReservedStockMap();
         const Vector<Phone>& phones = phoneService->getAllPhones();
         for (int i = 0; i < phones.getSize(); ++i) {
             const Phone& p = phones[i];
             const int actualStock = p.getQuantity();
-            auto resIt = reservedMap.find(p.getID());
-            const int reserved = (resIt != reservedMap.end()) ? resIt->second : 0;
+            const int* resPtr = reservedMap.find(p.getID());
+            const int reserved = (resPtr != nullptr) ? *resPtr : 0;
             const int available = actualStock - reserved;
             stats.totalStockQuantity += actualStock;
             stats.totalInventoryValue += (p.getImportPrice() * actualStock);
@@ -152,7 +153,7 @@ std::string buildFilterText(const std::string& keyword,
                             const std::string& fromDate = "",
                             const std::string& toDate = "",
                             const std::string& extra = "") {
-    std::vector<std::string> parts;
+    Vector<std::string> parts;
     if (!keyword.empty()) parts.push_back("Từ khóa: '" + keyword + "'");
     if (!fromDate.empty() || !toDate.empty()) {
         std::string r = "Ngày: ";
@@ -273,7 +274,7 @@ OperationResult AppController::exportOrdersCsv(const std::string& filePath,
     if (target.empty()) return OperationResult::Fail("Đường dẫn file xuất không hợp lệ!");
 
     auto filtered = filterOrders(keyword, statusFilter, paymentFilter, -1);
-    std::vector<OrderItemViewModel> list;
+    Vector<OrderItemViewModel> list;
     for (const auto& o : filtered) {
         if (matchDateRangeExport(o.orderTime, fromDate, toDate)) {
             list.push_back(o);
@@ -299,7 +300,7 @@ OperationResult AppController::exportInvoicesCsv(const std::string& filePath,
     if (target.empty()) return OperationResult::Fail("Đường dẫn file xuất không hợp lệ!");
 
     auto all = getAllInvoices();
-    std::vector<InvoiceItemViewModel> list;
+    Vector<InvoiceItemViewModel> list;
     for (const auto& inv : all) {
         if (!matchDateRangeExport(inv.createTime, fromDate, toDate)) continue;
         if (!keyword.empty() &&
@@ -331,7 +332,7 @@ OperationResult AppController::exportGoodsReceiptsCsv(const std::string& filePat
     if (target.empty()) return OperationResult::Fail("Đường dẫn file xuất không hợp lệ!");
 
     auto all = getGoodsReceipts();
-    std::vector<GoodsReceiptSummaryViewModel> list;
+    Vector<GoodsReceiptSummaryViewModel> list;
     for (const auto& r : all) {
         if (!matchDateRangeExport(r.importTime, fromDate, toDate)) continue;
         if (!keyword.empty() &&
@@ -361,7 +362,7 @@ OperationResult AppController::exportWarrantiesCsv(const std::string& filePath,
     if (target.empty()) return OperationResult::Fail("Đường dẫn file xuất không hợp lệ!");
 
     auto all = getWarranties();
-    std::vector<WarrantyItemViewModel> list;
+    Vector<WarrantyItemViewModel> list;
     for (const auto& w : all) {
         if (statusFilter >= 0 && static_cast<int>(w.status) != statusFilter) continue;
         if (!keyword.empty() &&
@@ -399,7 +400,8 @@ OperationResult AppController::exportAccountsCsv(const std::string& filePath) {
 OperationResult AppController::exportRevenueReportCsv(const std::string& filePath,
                                                       const std::string& fromDate,
                                                       const std::string& toDate,
-                                                      int timelineMode) {
+                                                      int timelineMode,
+                                                      int topN) {
     if (!currentSession.isAuthenticated || !currentSession.isAdmin()) {
         return OperationResult::Fail("Chỉ Quản trị viên mới có quyền xuất báo cáo doanh thu!");
     }
@@ -409,7 +411,7 @@ OperationResult AppController::exportRevenueReportCsv(const std::string& filePat
     std::string target = ExportHelper::ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return OperationResult::Fail("Đường dẫn file báo cáo không hợp lệ!");
 
-    DashboardStatsViewModel stats = getDashboardStats(fromDate, toDate, timelineMode);
+    DashboardStatsViewModel stats = getDashboardStats(fromDate, toDate, timelineMode, topN);
     auto ctx = buildExportContext(this, currentSession, storeSettingsRepo,
                                   buildFilterText("", fromDate, toDate));
     if (!ExportHelper::exportRevenueReportToCsv(target, stats, fromDate, toDate, timelineMode, ctx)) {

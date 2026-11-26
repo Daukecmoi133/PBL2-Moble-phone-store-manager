@@ -3,13 +3,13 @@ using namespace AppControllerHelpers;
 
 // === HÓA ĐƠN ===
 
-std::vector<InvoiceItemViewModel> AppController::getAllInvoices() {
+Vector<InvoiceItemViewModel> AppController::getAllInvoices() {
     if (!currentSession.isAuthenticated || (!currentSession.isAdmin() && !currentSession.isSales()) ||
         invoiceService == nullptr) {
         return {};
     }
     const Vector<Invoice>& invoices = invoiceService->getAll();
-    std::vector<InvoiceItemViewModel> result;
+    Vector<InvoiceItemViewModel> result;
     result.reserve(static_cast<size_t>(invoices.getSize()));
     for (int i = invoices.getSize() - 1; i >= 0; --i) {
         result.push_back(invoiceToViewModel(invoices[i], customerService, employeeService));
@@ -76,7 +76,7 @@ OperationResult AppController::createInvoiceForOrder(const std::string& orderId,
 }
 
 OperationResult AppController::createPosInvoice(const std::string& customerId, const std::string& employeeId,
-                                                const std::vector<CartItemViewModel>& items,
+                                                const Vector<CartItemViewModel>& items,
                                                 const std::string& discountCode, PaymentMethod payMethod,
                                                 double cashGiven, double& outChange, std::string& outInvoiceId) {
     REQUIRE_ADMIN_OR_SALES_ROLE();
@@ -149,7 +149,7 @@ OperationResult AppController::createPosInvoice(const std::string& customerId, c
     std::string idError;
     const std::string idDate = IdGenerator::currentDateKey();
     std::string orderId;
-    std::vector<std::string> orderIds = collectModelIds(orderService->getAllOrders());
+    Vector<std::string> orderIds = collectModelIds(orderService->getAllOrders());
     if (idDate.empty() ||
         !IdGenerator::nextId("ORD", idDate, orderIds, orderId, idError)) {
         return OperationResult::Fail(idError.empty() ? "Không thể xác định ngày để sinh mã đơn hàng." : idError);
@@ -180,7 +180,7 @@ OperationResult AppController::createPosInvoice(const std::string& customerId, c
     }
 
     // 1. Chụp snapshot giá vốn trước khi trừ kho qua PhoneService (AUD-03)
-    std::vector<double> unitCosts;
+    Vector<double> unitCosts;
     unitCosts.reserve(items.size());
     for (const auto& it : items) {
         const Phone* ph = phoneService->getPhoneById(it.phoneId);

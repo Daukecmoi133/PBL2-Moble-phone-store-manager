@@ -1,6 +1,7 @@
 #ifndef STORE_SETTINGS_REPOSITORY_H
 #define STORE_SETTINGS_REPOSITORY_H
 
+#include "../core/AVL.h"
 #include "../utils/FileHelper.h"
 #include "../utils/PathHelper.h"
 #include "../utils/PricingCalculator.h"
@@ -8,25 +9,24 @@
 #include "../utils/TextCodec.h"
 #include "../utils/SchemaHelper.h"
 #include <fstream>
-#include <map>
 #include <string>
 
 class StoreSettingsRepository {
 private:
     std::string filePath;
-    std::map<std::string, std::string> settings;
+    AVL<std::string, std::string> settings;
 
     void initDefaults() {
-        if (settings.find("store_shipping_policy") == settings.end()) {
+        if (!settings.contains("store_shipping_policy")) {
             settings["store_shipping_policy"] = "Miễn phí vận chuyển hỏa tốc toàn quốc & Cho phép đồng kiểm trước khi nhận hàng";
         }
-        if (settings.find("store_return_policy") == settings.end()) {
+        if (!settings.contains("store_return_policy")) {
             settings["store_return_policy"] = "1 đổi 1 trong vòng 30 ngày nếu có lỗi từ nhà sản xuất";
         }
-        if (settings.find("store_warranty_policy") == settings.end()) {
+        if (!settings.contains("store_warranty_policy")) {
             settings["store_warranty_policy"] = "Bảo hành chính hãng 12 tháng tại các trung tâm bảo hành ủy quyền trên toàn quốc";
         }
-        if (settings.find("vat_rate") == settings.end()) {
+        if (!settings.contains("vat_rate")) {
             settings["vat_rate"] = PricingCalculator::formatVatRateDisk(PricingCalculator::DEFAULT_VAT_RATE);
         }
     }
@@ -39,8 +39,8 @@ public:
 
     const std::string& getFilePath() const { return filePath; }
     std::string getResolvedFilePath() const { return PathHelper::resolveDataPath(filePath); }
-    const std::map<std::string, std::string>& getAll() const { return settings; }
-    bool hasKey(const std::string& key) const { return settings.find(key) != settings.end(); }
+    const AVL<std::string, std::string>& getAll() const { return settings; }
+    bool hasKey(const std::string& key) const { return settings.contains(key); }
 
     bool loadFromFile() {
         std::string resolved = PathHelper::resolveDataPath(filePath);
@@ -95,17 +95,17 @@ public:
         std::string resolved = PathHelper::resolveDataPath(filePath);
         return FileHelper::atomicWrite(resolved, [&](std::ofstream& out) {
             out << SchemaHelper::STORE_SETTINGS_HEADER << "\n";
-            for (const auto& kv : settings) {
-                out << TextCodec::escapeField(kv.first) << "|"
-                    << TextCodec::escapeField(kv.second) << "\n";
-            }
+            settings.forEachInOrder([&](const std::string& k, const std::string& v) {
+                out << TextCodec::escapeField(k) << "|"
+                    << TextCodec::escapeField(v) << "\n";
+            });
             return out.good();
         });
     }
 
     std::string get(const std::string& key, const std::string& defaultValue = "") const {
-        auto it = settings.find(key);
-        if (it != settings.end()) return it->second;
+        const std::string* valPtr = settings.search(key);
+        if (valPtr != nullptr) return *valPtr;
         return defaultValue;
     }
 
@@ -114,10 +114,10 @@ public:
     }
 
     double getVatRate() const {
-        auto it = settings.find("vat_rate");
-        if (it != settings.end()) {
+        const std::string* valPtr = settings.search("vat_rate");
+        if (valPtr != nullptr) {
             double parsed = PricingCalculator::DEFAULT_VAT_RATE;
-            if (PricingCalculator::tryParseVatRate(it->second, parsed)) {
+            if (PricingCalculator::tryParseVatRate(*valPtr, parsed)) {
                 return parsed;
             }
         }

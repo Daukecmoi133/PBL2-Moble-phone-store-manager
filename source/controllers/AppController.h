@@ -16,13 +16,13 @@
 #include "../../UI/viewmodels/StatisticsViewModel.h"
 #include "../../UI/viewmodels/SupplierViewModel.h"
 #include "../../UI/viewmodels/WarrantyViewModel.h"
+#include "../core/HashTable.h"
+#include "../core/Vector.h"
 #include "../repositories/ProductDescriptionRepository.h"
 #include "../repositories/ProductMarketingRepository.h"
 #include "../repositories/StoreSettingsRepository.h"
-#include <map>
+#include <chrono>
 #include <string>
-#include <unordered_map>
-#include <vector>
 
 
 // Forward declarations of Core Services
@@ -55,9 +55,19 @@ private:
   ProductMarketingRepository marketingRepo;
   ProductDescriptionRepository descriptionRepo;
   StoreSettingsRepository storeSettingsRepo;
-  std::map<std::string, CartSummaryViewModel> userCarts;
+  HashTable<std::string, CartSummaryViewModel> userCarts;
 
-  std::unordered_map<std::string, int> computeReservedStockMap() const;
+  // Chống dò mật khẩu (Mục J): khóa tạm thời sau 5 lần đăng nhập sai liên tiếp
+  struct LoginThrottleState {
+    int failedCount = 0;
+    std::chrono::steady_clock::time_point lockUntil{};
+  };
+  static constexpr size_t MIN_PASSWORD_LENGTH = 8;
+  static constexpr int MAX_LOGIN_ATTEMPTS = 5;
+  static constexpr int LOGIN_LOCKOUT_SECONDS = 300;
+  HashTable<std::string, LoginThrottleState> loginAttempts;
+
+  HashTable<std::string, int> computeReservedStockMap() const;
   int computeReservedStockForPhone(const std::string &phoneId) const;
 
 public:
@@ -101,16 +111,16 @@ public:
   OperationResult resetSimulatedTimeToNow();
 
   // === SẢN PHẨM ===
-  std::vector<ProductItemViewModel>
+  Vector<ProductItemViewModel>
   getProducts(const ProductFilterRequest &filter = ProductFilterRequest());
   ProductItemViewModel getProductById(const std::string &id);
-  std::vector<ProductItemViewModel> getProductVariants(const std::string &phoneIdOrBaseModel);
+  Vector<ProductItemViewModel> getProductVariants(const std::string &phoneIdOrBaseModel);
   OperationResult addProduct(const ProductItemViewModel &product);
   OperationResult updateProduct(const ProductItemViewModel &product);
   OperationResult deleteProduct(const std::string &id);
   OperationResult updateProductImage(const std::string &productId,
                                      const std::string &imageFilePath);
-  std::vector<ProductReviewViewModel>
+  Vector<ProductReviewViewModel>
   getProductReviews(const std::string &phoneId);
   bool canCustomerReviewProduct(const std::string &customerId, const std::string &phoneId);
   OperationResult addProductReview(const std::string &phoneId, int ratingStars,
@@ -131,12 +141,12 @@ public:
                            std::string &outOrderId);
 
   // === ĐƠN HÀNG ===
-  std::vector<OrderItemViewModel> getAllOrders();
-  std::vector<OrderItemViewModel> filterOrders(const std::string &keyword,
-                                               int statusFilter = -1,
-                                               int paymentFilter = -1,
-                                               int typeFilter = -1);
-  std::vector<OrderItemViewModel>
+  Vector<OrderItemViewModel> getAllOrders();
+  Vector<OrderItemViewModel> filterOrders(const std::string &keyword,
+                                          int statusFilter = -1,
+                                          int paymentFilter = -1,
+                                          int typeFilter = -1);
+  Vector<OrderItemViewModel>
   getCustomerOrders(const std::string &customerId);
   OrderItemViewModel getOrderById(const std::string &orderId);
   OperationResult updateOrderStatus(const std::string &orderId,
@@ -145,21 +155,21 @@ public:
   void autoCompleteDeliveredOrders();
 
   // === HÓA ĐƠN ===
-  std::vector<InvoiceItemViewModel> getAllInvoices();
+  Vector<InvoiceItemViewModel> getAllInvoices();
   InvoiceItemViewModel getInvoiceById(const std::string &invoiceId);
   OperationResult createInvoiceForOrder(const std::string &orderId,
                                         const std::string &employeeId,
                                         PaymentMethod method);
   OperationResult createPosInvoice(const std::string &customerId,
                                    const std::string &employeeId,
-                                   const std::vector<CartItemViewModel> &items,
+                                   const Vector<CartItemViewModel> &items,
                                    const std::string &discountCode,
                                    PaymentMethod payMethod, double cashGiven,
                                    double &outChange,
                                    std::string &outInvoiceId);
 
   // === KHÁCH HÀNG ===
-  std::vector<CustomerItemViewModel>
+  Vector<CustomerItemViewModel>
   getCustomers(const std::string &keyword = "");
   CustomerItemViewModel getCustomerById(const std::string &id);
   OperationResult addCustomer(const CustomerFormRequest &req);
@@ -167,7 +177,7 @@ public:
   OperationResult deleteCustomer(const std::string &id);
 
   // === NHÂN VIÊN ===
-  std::vector<EmployeeItemViewModel>
+  Vector<EmployeeItemViewModel>
   getEmployees(const std::string &keyword = "");
   EmployeeItemViewModel getEmployeeById(const std::string &id);
   OperationResult addEmployee(const EmployeeFormRequest &req);
@@ -175,15 +185,15 @@ public:
   OperationResult deleteEmployee(const std::string &id);
 
   // === KHO & NHÀ CUNG CẤP ===
-  std::vector<ProductItemViewModel> getInventory(bool lowStockOnly = false);
-  std::vector<ProductItemViewModel>
+  Vector<ProductItemViewModel> getInventory(bool lowStockOnly = false);
+  Vector<ProductItemViewModel>
   getProductsBySupplier(const std::string &supplierId);
-  std::vector<SupplierItemViewModel>
+  Vector<SupplierItemViewModel>
   getSuppliers(const std::string &keyword = "");
   OperationResult addSupplier(const SupplierFormRequest &req);
   OperationResult updateSupplier(const SupplierFormRequest &req);
   OperationResult deleteSupplier(const std::string &id);
-  std::vector<GoodsReceiptSummaryViewModel> getGoodsReceipts();
+  Vector<GoodsReceiptSummaryViewModel> getGoodsReceipts();
   OperationResult createGoodsReceipt(const CreateReceiptRequest &req);
 
   // === CẤU HÌNH THUẾ VAT & GIẢM GIÁ ===
@@ -191,7 +201,7 @@ public:
   OperationResult setVatRate(double newRate);
 
   // === MÃ GIẢM GIÁ ===
-  std::vector<DiscountItemViewModel> getDiscounts();
+  Vector<DiscountItemViewModel> getDiscounts();
   OperationResult addDiscount(const DiscountFormRequest &req);
   OperationResult updateDiscount(const DiscountFormRequest &req);
   OperationResult deleteDiscount(const std::string &id);
@@ -203,16 +213,16 @@ public:
                                               double &outDiscount);
 
   // === TÀI KHOẢN & PHÂN QUYỀN ===
-  std::vector<AccountItemViewModel> getAccounts();
+  Vector<AccountItemViewModel> getAccounts();
   OperationResult toggleAccountStatus(const std::string &username);
   OperationResult changeAccountRole(const std::string &username,
                                     RoleType newRole);
 
   // === BẢO HÀNH ===
-  std::vector<WarrantyItemViewModel> getWarranties();
-  std::vector<WarrantyItemViewModel>
+  Vector<WarrantyItemViewModel> getWarranties();
+  Vector<WarrantyItemViewModel>
   getCustomerWarranties(const std::string &customerId);
-  std::vector<WarrantyEligibleItemViewModel>
+  Vector<WarrantyEligibleItemViewModel>
   getEligibleWarrantyItems(const std::string &customerId);
   OperationResult createWarranty(const CreateWarrantyRequest &req);
   OperationResult updateWarrantyStatus(const std::string &id,
@@ -223,7 +233,8 @@ public:
   // fromDate/toDate: DD/MM/YYYY, bao gồm cả hai đầu. Để trống = toàn thời gian.
   DashboardStatsViewModel getDashboardStats(const std::string &fromDate = "",
                                             const std::string &toDate = "",
-                                            int timelineMode = 0);
+                                            int timelineMode = 0,
+                                            int topN = 0);
   OperationResult validateReportRange(const std::string &fromDate,
                                       const std::string &toDate);
 
@@ -259,7 +270,8 @@ public:
   OperationResult exportRevenueReportCsv(const std::string &filePath,
                                          const std::string &fromDate = "",
                                          const std::string &toDate = "",
-                                         int timelineMode = 0);
+                                         int timelineMode = 0,
+                                         int topN = 0);
 
   OperationResult exportInvoiceTxt(const std::string &filePath,
                                    const std::string &invoiceId);

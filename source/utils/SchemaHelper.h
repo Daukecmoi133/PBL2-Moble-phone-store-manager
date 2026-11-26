@@ -1,10 +1,10 @@
 #ifndef SCHEMAHELPER_H
 #define SCHEMAHELPER_H
 
+#include "../core/Vector.h"
 #include <functional>
 #include <iostream>
 #include <string>
-#include <vector>
 
 /**
  * @file SchemaHelper.h
@@ -89,7 +89,7 @@ public:
     static FirstLineKind inspectFirstLine(
         const std::string& firstLine,
         const std::string& expectedV2Header,
-        const std::vector<std::string>& legacyV1Headers,
+        const Vector<std::string>& legacyV1Headers,
         const std::string& filePath,
         const std::function<bool(const std::string&)>& looksLikeDataRow = nullptr) {
         if (firstLine == expectedV2Header) {

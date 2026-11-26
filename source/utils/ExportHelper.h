@@ -15,8 +15,9 @@
 #include "../../UI/viewmodels/StatisticsViewModel.h"
 #include "../../UI/viewmodels/SupplierViewModel.h"
 #include "../../UI/viewmodels/WarrantyViewModel.h"
+#include "../core/Algorithms.h"
+#include "../core/Vector.h"
 
-#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -24,7 +25,6 @@
 #include <iomanip>
 #include <sstream>
 #include <string>
-#include <vector>
 
 /**
  * @file ExportHelper.h
@@ -108,14 +108,16 @@ inline std::string centerUtf8(const std::string& s, size_t width) {
     return std::string(left, ' ') + t + std::string(right, ' ');
 }
 
-inline std::vector<std::string> wrapUtf8(const std::string& text, size_t maxWidth) {
-    std::vector<std::string> lines;
+inline Vector<std::string> wrapUtf8(const std::string& text, size_t maxWidth) {
+    Vector<std::string> lines;
     if (maxWidth == 0) {
         lines.push_back(text);
         return lines;
     }
     std::string clean = text;
-    std::replace(clean.begin(), clean.end(), '\r', ' ');
+    for (char& ch : clean) {
+        if (ch == '\r') ch = ' ';
+    }
     std::istringstream paraStream(clean);
     std::string paragraph;
     while (std::getline(paraStream, paragraph, '\n')) {
@@ -176,7 +178,7 @@ inline std::string formatIntegerDots(long long value) {
         ++cnt;
     }
     if (neg) res.push_back('-');
-    std::reverse(res.begin(), res.end());
+    CoreAlgo::reverseString(res);
     return res;
 }
 
@@ -218,7 +220,7 @@ inline std::string csvEscape(const std::string& field) {
     return out;
 }
 
-inline void writeCsvRow(std::ostream& out, const std::vector<std::string>& cols) {
+inline void writeCsvRow(std::ostream& out, const Vector<std::string>& cols) {
     for (size_t i = 0; i < cols.size(); ++i) {
         if (i > 0) out << ',';
         out << csvEscape(cols[i]);
@@ -283,7 +285,7 @@ inline std::string makeSafeDateToken(const std::string& dateStr) {
 // ============================================================================
 
 inline bool exportCustomersToCsv(const std::string& filePath,
-                                 const std::vector<CustomerItemViewModel>& customers,
+                                 const Vector<CustomerItemViewModel>& customers,
                                  const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;
@@ -308,7 +310,7 @@ inline bool exportCustomersToCsv(const std::string& filePath,
 }
 
 inline bool exportEmployeesToCsv(const std::string& filePath,
-                                 const std::vector<EmployeeItemViewModel>& employees,
+                                 const Vector<EmployeeItemViewModel>& employees,
                                  const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;
@@ -338,7 +340,7 @@ inline bool exportEmployeesToCsv(const std::string& filePath,
 }
 
 inline bool exportProductsToCsv(const std::string& filePath,
-                                const std::vector<ProductItemViewModel>& products,
+                                const Vector<ProductItemViewModel>& products,
                                 const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;
@@ -377,7 +379,7 @@ inline bool exportProductsToCsv(const std::string& filePath,
 }
 
 inline bool exportSuppliersToCsv(const std::string& filePath,
-                                 const std::vector<SupplierItemViewModel>& suppliers,
+                                 const Vector<SupplierItemViewModel>& suppliers,
                                  const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;
@@ -400,7 +402,7 @@ inline bool exportSuppliersToCsv(const std::string& filePath,
 }
 
 inline bool exportDiscountsToCsv(const std::string& filePath,
-                                 const std::vector<DiscountItemViewModel>& discounts,
+                                 const Vector<DiscountItemViewModel>& discounts,
                                  const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;
@@ -428,7 +430,7 @@ inline bool exportDiscountsToCsv(const std::string& filePath,
 }
 
 inline bool exportOrdersToCsv(const std::string& filePath,
-                              const std::vector<OrderItemViewModel>& orders,
+                              const Vector<OrderItemViewModel>& orders,
                               const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;
@@ -473,7 +475,7 @@ inline bool exportOrdersToCsv(const std::string& filePath,
 }
 
 inline bool exportInvoicesToCsv(const std::string& filePath,
-                                const std::vector<InvoiceItemViewModel>& invoices,
+                                const Vector<InvoiceItemViewModel>& invoices,
                                 const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;
@@ -516,7 +518,7 @@ inline bool exportInvoicesToCsv(const std::string& filePath,
 }
 
 inline bool exportGoodsReceiptsToCsv(const std::string& filePath,
-                                     const std::vector<GoodsReceiptSummaryViewModel>& receipts,
+                                     const Vector<GoodsReceiptSummaryViewModel>& receipts,
                                      const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;
@@ -549,7 +551,7 @@ inline bool exportGoodsReceiptsToCsv(const std::string& filePath,
 }
 
 inline bool exportWarrantiesToCsv(const std::string& filePath,
-                                  const std::vector<WarrantyItemViewModel>& warranties,
+                                  const Vector<WarrantyItemViewModel>& warranties,
                                   const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;
@@ -577,7 +579,7 @@ inline bool exportWarrantiesToCsv(const std::string& filePath,
 }
 
 inline bool exportAccountsToCsv(const std::string& filePath,
-                                const std::vector<AccountItemViewModel>& accounts,
+                                const Vector<AccountItemViewModel>& accounts,
                                 const ExportContext& ctx) {
     std::string target = ensureParentDirAndExtension(filePath, ".csv");
     if (target.empty()) return false;

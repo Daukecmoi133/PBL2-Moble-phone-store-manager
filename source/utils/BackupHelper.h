@@ -1,8 +1,8 @@
 #ifndef BACKUPHELPER_H
 #define BACKUPHELPER_H
 
+#include "../core/Vector.h"
 #include <string>
-#include <vector>
 #include <fstream>
 #include <sstream>
 #include <iomanip>
@@ -93,7 +93,7 @@ public:
             // Tạo thư mục backup đích
             fs::create_directories(destPath);
 
-            std::vector<std::pair<std::string, std::string>> checksumEntries;
+            Vector<std::pair<std::string, std::string>> checksumEntries;
             uintmax_t totalBytes = 0;
             int totalFiles = 0;
 

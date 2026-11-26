@@ -5,14 +5,14 @@
 
 // Khởi tạo kiểu dữ liệu cho Tên con người
 struct Name {
-    std::string firstName;
-    std::string middleName;
-    std::string lastName;
+    std::string firstName;  // Tên
+    std::string middleName; // Tên đệm
+    std::string lastName;   // Họ
 
-    Name();
-    Name(std::string first, std::string middle, std::string last);
+    Name(); // Tạo cấu trúc tên rỗng
+    Name(std::string first, std::string middle, std::string last); // Tạo tên từ tên, tên đệm và họ
 
-    std::string getFullName() const;
+    std::string getFullName() const; // Ghép các phần tên không rỗng thành họ tên đầy đủ
 };
 
 // ================= IMPLEMENTATION NAME =================
@@ -43,10 +43,10 @@ inline std::string Name::getFullName() const {
 
 // TÊN ROLE
 enum class RoleType {
-    ADMIN,
-    SALE_EMPLOYEE,
-    WAREHOUSE_EMPLOYEE,
-    CUSTOMER
+    ADMIN,              // Quản trị viên
+    SALE_EMPLOYEE,      // Nhân viên bán hàng
+    WAREHOUSE_EMPLOYEE, // Nhân viên kho
+    CUSTOMER            // Khách hàng
 };
 
 // Trả về tên Role dưới giải nghĩa tiếng Việt
@@ -62,21 +62,21 @@ inline std::string roleTypeToString(RoleType role) {
 
 // TÊN QUYỀN
 enum class Permission {
-    PRODUCT_VIEW, 
-    PRODUCT_CREATE,
-    PRODUCT_UPDATE,
-    PRODUCT_DELETE,
+    PRODUCT_VIEW,   // Xem sản phẩm
+    PRODUCT_CREATE, // Tạo sản phẩm
+    PRODUCT_UPDATE, // Cập nhật sản phẩm
+    PRODUCT_DELETE, // Xóa sản phẩm
 
-    ORDER_VIEW,
-    ORDER_CREATE,
+    ORDER_VIEW,   // Xem đơn hàng
+    ORDER_CREATE, // Tạo đơn hàng
 
-    INVOICE_CREATE,
+    INVOICE_CREATE, // Tạo hóa đơn
 
-    STOCK_VIEW,
-    STOCK_UPDATE,
+    STOCK_VIEW,   // Xem tồn kho
+    STOCK_UPDATE, // Cập nhật tồn kho
 
-    EMPLOYEE_VIEW,
-    EMPLOYEE_CREATE
+    EMPLOYEE_VIEW,   // Xem nhân viên
+    EMPLOYEE_CREATE  // Tạo nhân viên
 };
 
 // TÊN TRẠNG THÁI ĐƠN HÀNG 

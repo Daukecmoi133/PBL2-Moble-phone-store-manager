@@ -58,38 +58,38 @@ bool Queue<T>::pop() {
 
 template <typename T>
 T& Queue<T>::front() {
-    // Hàm trả về phần tử đầu hàng đợi - cho phép sửa
+    // Hàm trả về phần tử đầu hàng đợi - O(1) qua con trỏ head
     if (list.isEmpty()) {
         throw std::runtime_error("Queue is empty");
     }
-    return list.get(0);
+    return list.getHead()->data;
 }
 
 template <typename T>
 const T& Queue<T>::front() const {
-    // Hàm trả về phần tử đầu hàng đợi - không cho phép sửa
+    // Hàm trả về phần tử đầu hàng đợi chỉ đọc - O(1) qua con trỏ head
     if (list.isEmpty()) {
         throw std::runtime_error("Queue is empty");
     }
-    return list.get(0);
+    return list.getHead()->data;
 }
 
 template <typename T>
 T& Queue<T>::back() {
-    // Hàm trả về phần tử cuối hàng đợi - cho phép sửa
+    // Hàm trả về phần tử cuối hàng đợi - O(1) qua con trỏ tail
     if (list.isEmpty()) {
         throw std::runtime_error("Queue is empty");
     }
-    return list.get(list.getSize() - 1);
+    return list.getTail()->data;
 }
 
 template <typename T>
 const T& Queue<T>::back() const {
-    // Hàm trả về phần tử cuối hàng đợi - không cho phép sửa
+    // Hàm trả về phần tử cuối hàng đợi chỉ đọc - O(1) qua con trỏ tail
     if (list.isEmpty()) {
         throw std::runtime_error("Queue is empty");
     }
-    return list.get(list.getSize() - 1);
+    return list.getTail()->data;
 }
 
 template <typename T>

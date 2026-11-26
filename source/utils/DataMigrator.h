@@ -1,6 +1,7 @@
 #ifndef DATAMIGRATOR_H
 #define DATAMIGRATOR_H
 
+#include "../core/HashTable.h"
 #include "../core/Vector.h"
 #include "../repositories/CustomerRepository.h"
 #include "../repositories/DiscountRepository.h"
@@ -30,9 +31,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <unordered_map>
 #include <utility>
-#include <vector>
 
 /**
  * @file DataMigrator.h
@@ -66,7 +65,7 @@ public:
         bool migrated = false;
         int versionBefore = 1;
         int versionAfter = 1;
-        std::vector<FileCountReport> fileReports;
+        Vector<FileCountReport> fileReports;
         std::string errorMessage;
     };
 
@@ -93,8 +92,8 @@ private:
         return root + "/" + rel;
     }
 
-    static std::vector<std::pair<std::string, std::string>> readRawStoreSettings(const std::string& path) {
-        std::vector<std::pair<std::string, std::string>> pairs;
+    static Vector<std::pair<std::string, std::string>> readRawStoreSettings(const std::string& path) {
+        Vector<std::pair<std::string, std::string>> pairs;
         std::ifstream file(path);
         if (!file.is_open()) return pairs;
 
@@ -144,7 +143,7 @@ private:
 
     static bool writeRawStoreSettings(
         const std::string& path,
-        const std::vector<std::pair<std::string, std::string>>& pairs) {
+        const Vector<std::pair<std::string, std::string>>& pairs) {
         return FileHelper::atomicWrite(path, [&](std::ofstream& out) {
             out << SchemaHelper::STORE_SETTINGS_HEADER << "\n";
             for (const auto& kv : pairs) {
@@ -155,8 +154,8 @@ private:
         });
     }
 
-    static std::vector<std::pair<std::string, std::string>> readSupplierProducts(const std::string& path) {
-        std::vector<std::pair<std::string, std::string>> pairs;
+    static Vector<std::pair<std::string, std::string>> readSupplierProducts(const std::string& path) {
+        Vector<std::pair<std::string, std::string>> pairs;
         std::ifstream mf(path);
         if (!mf.is_open()) return pairs;
 
@@ -196,7 +195,7 @@ private:
 
     static bool writeSupplierProducts(
         const std::string& path,
-        const std::vector<std::pair<std::string, std::string>>& pairs) {
+        const Vector<std::pair<std::string, std::string>>& pairs) {
         return FileHelper::atomicWrite(path, [&](std::ofstream& out) {
             out << SchemaHelper::SUPPLIER_PRODUCTS_HEADER << "\n";
             for (const auto& p : pairs) {
@@ -207,8 +206,8 @@ private:
         });
     }
 
-    static std::vector<std::string> readRawLinesClean(const std::string& path) {
-        std::vector<std::string> lines;
+    static Vector<std::string> readRawLinesClean(const std::string& path) {
+        Vector<std::string> lines;
         std::ifstream in(path);
         if (!in.is_open()) return lines;
         std::string line;
@@ -223,7 +222,7 @@ private:
         return lines;
     }
 
-    static bool writeRawLinesClean(const std::string& path, const std::vector<std::string>& lines) {
+    static bool writeRawLinesClean(const std::string& path, const Vector<std::string>& lines) {
         return FileHelper::atomicWrite(path, [&](std::ofstream& out) {
             for (const auto& l : lines) {
                 out << l << "\n";
@@ -262,10 +261,10 @@ private:
         return count;
     }
 
-    static std::vector<FileCountReport> collectCurrentCounts(const std::string& dataRoot) {
+    static Vector<FileCountReport> collectCurrentCounts(const std::string& dataRoot) {
         namespace fs = std::filesystem;
         std::error_code ec;
-        std::vector<FileCountReport> reports;
+        Vector<FileCountReport> reports;
 
         auto add = [&](const std::string& rel, int count, const std::string& note = "") {
             FileCountReport r;
@@ -413,8 +412,8 @@ public:
         if (hasMkt) mktRepo.loadFromFile();
 
         const bool hasReviews = fs::exists(joinPath(dataRoot, "Device/ProductReviews.txt"), ec);
-        std::vector<ProductReviewViewModel> reviews =
-            hasReviews ? ReviewManager::loadAllReviews() : std::vector<ProductReviewViewModel>{};
+        Vector<ProductReviewViewModel> reviews =
+            hasReviews ? ReviewManager::loadAllReviews() : Vector<ProductReviewViewModel>{};
 
         StockReceiptRepository stockRepo;
         const bool hasStock = fs::exists(joinPath(dataRoot, "Device/StockReceipts.txt"), ec);
@@ -423,7 +422,7 @@ public:
         const std::string supProdPath = joinPath(dataRoot, "Device/SupplierProducts.txt");
         const bool hasSupProd = fs::exists(supProdPath, ec);
         auto supProdPairs = hasSupProd ? readSupplierProducts(supProdPath)
-                                       : std::vector<std::pair<std::string, std::string>>{};
+                                       : Vector<std::pair<std::string, std::string>>{};
 
         DiscountRepository discRepo;
         const bool hasDisc = fs::exists(joinPath(dataRoot, "PAY/Discount.txt"), ec);
@@ -474,8 +473,9 @@ public:
         }
 
         // Backfill giá vốn snapshot unitCost vào các dòng Order/Invoice cũ (nếu chưa có)
-        std::unordered_map<std::string, double> importPriceByPhone;
+        HashTable<std::string, double> importPriceByPhone;
         const Vector<Phone>& allPhones = phoneRepo.getAll();
+        importPriceByPhone.reserve(allPhones.getSize() + 16);
         for (int i = 0; i < allPhones.getSize(); ++i) {
             importPriceByPhone[allPhones[i].getID()] = allPhones[i].getImportPrice();
         }
@@ -484,9 +484,9 @@ public:
             Vector<OrderDetail>& dets = loadedOrders[oi].getDetails();
             for (int di = 0; di < dets.getSize(); ++di) {
                 if (!dets[di].hasUnitCost()) {
-                    auto it = importPriceByPhone.find(dets[di].getPhoneId());
-                    if (it != importPriceByPhone.end()) {
-                        dets[di].setUnitCost(it->second);
+                    const double* costPtr = importPriceByPhone.find(dets[di].getPhoneId());
+                    if (costPtr != nullptr) {
+                        dets[di].setUnitCost(*costPtr);
                     }
                 }
             }
@@ -496,9 +496,9 @@ public:
             Vector<OrderDetail>& dets = loadedInvoices[ii].getDetails();
             for (int di = 0; di < dets.getSize(); ++di) {
                 if (!dets[di].hasUnitCost()) {
-                    auto it = importPriceByPhone.find(dets[di].getPhoneId());
-                    if (it != importPriceByPhone.end()) {
-                        dets[di].setUnitCost(it->second);
+                    const double* costPtr = importPriceByPhone.find(dets[di].getPhoneId());
+                    if (costPtr != nullptr) {
+                        dets[di].setUnitCost(*costPtr);
                     }
                 }
             }
@@ -506,7 +506,7 @@ public:
 
         const std::string idCounterPath = joinPath(dataRoot, "system/id_counters.txt");
         const bool hasCounters = fs::exists(idCounterPath, ec);
-        auto idCounters = hasCounters ? readRawLinesClean(idCounterPath) : std::vector<std::string>{};
+        auto idCounters = hasCounters ? readRawLinesClean(idCounterPath) : Vector<std::string>{};
 
         const std::string rtPath = joinPath(dataRoot, "realTime.txt");
         const bool hasRt = fs::exists(rtPath, ec);
@@ -517,7 +517,7 @@ public:
         const bool hasWar = fs::exists(joinPath(dataRoot, "warranty/Warranties.txt"), ec);
         if (hasWar) warRepo.loadFromFile();
 
-        std::vector<FileCountReport> beforeReports = collectCurrentCounts(dataRoot);
+        Vector<FileCountReport> beforeReports = collectCurrentCounts(dataRoot);
 
         // 2. Mở 1 FileTransaction duy nhất bao trùm toàn bộ file tham gia di trú
         FileTransaction tx;
@@ -583,9 +583,9 @@ public:
         }
 
         // 4. Đọc lại từ đĩa và đối chiếu số bản ghi TRƯỚC == SAU trên TỪNG FILE
-        std::vector<FileCountReport> afterReports = collectCurrentCounts(dataRoot);
+        Vector<FileCountReport> afterReports = collectCurrentCounts(dataRoot);
         bool countsOk = (beforeReports.size() == afterReports.size());
-        std::vector<FileCountReport> mergedReports;
+        Vector<FileCountReport> mergedReports;
         for (size_t i = 0; i < beforeReports.size() && i < afterReports.size(); ++i) {
             FileCountReport rep = beforeReports[i];
             rep.afterCount = afterReports[i].afterCount;

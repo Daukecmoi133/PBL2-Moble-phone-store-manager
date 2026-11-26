@@ -2,7 +2,7 @@
 #define INVOICE_VIEWMODEL_H
 
 #include <string>
-#include <vector>
+#include "../../source/core/Vector.h"
 #include "OrderViewModel.h"
 #include "../../source/models/Common.h"
 
@@ -25,7 +25,7 @@ struct InvoiceItemViewModel {
     double vatAmount;
     bool isLegacyNoVat;
     double total;
-    std::vector<OrderDetailItemViewModel> details;
+    Vector<OrderDetailItemViewModel> details;
 
     InvoiceItemViewModel()
         : paymentMethod(PaymentMethod::CASH), subtotal(0.0),

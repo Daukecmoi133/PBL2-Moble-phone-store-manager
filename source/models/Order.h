@@ -12,109 +12,109 @@
 
 class ShippingInfo {
 private:
-    std::string receiverName;
-    std::string phoneNumber;
-    std::string address;
+    std::string receiverName; // Tên người nhận hàng
+    std::string phoneNumber;  // Số điện thoại liên hệ của người nhận
+    std::string address;      // Địa chỉ giao hàng
 
 public:
-    ShippingInfo();
-    ShippingInfo(std::string name, std::string phone, std::string addr);
+    ShippingInfo(); // Tạo thông tin giao hàng rỗng
+    ShippingInfo(std::string name, std::string phone, std::string addr); // Tạo thông tin người nhận và địa chỉ giao hàng
 
-    std::string getReceiverName() const;
-    std::string getPhoneNumber() const;
-    std::string getAddress() const;
+    std::string getReceiverName() const; // Lấy tên người nhận
+    std::string getPhoneNumber() const; // Lấy số điện thoại người nhận
+    std::string getAddress() const; // Lấy địa chỉ giao hàng
 
-    void setReceiverName(const std::string& name);
-    void setPhoneNumber(const std::string& phone);
-    void setAddress(const std::string& addr);
+    void setReceiverName(const std::string& name); // Cập nhật tên người nhận
+    void setPhoneNumber(const std::string& phone); // Cập nhật số điện thoại người nhận
+    void setAddress(const std::string& addr); // Cập nhật địa chỉ giao hàng
 };
 
 class OrderDetail {
 private:
-    std::string phoneId;
-    std::string phoneName;
-    int quantity;
-    double unitPrice;
+    std::string phoneId;   // Mã điện thoại trong đơn hàng
+    std::string phoneName; // Tên điện thoại được lưu tại thời điểm đặt hàng
+    int quantity;          // Số lượng điện thoại đặt mua
+    double unitPrice;      // Đơn giá bán tại thời điểm đặt hàng
     double unitCost; // Giá vốn snapshot tại thời điểm bán (-1 nếu chưa ghi nhận ở bản ghi cũ)
 
 public:
-    OrderDetail();
-    OrderDetail(std::string id, std::string name, int qty, double price, double cost = -1.0);
+    OrderDetail(); // Tạo chi tiết đơn hàng rỗng
+    OrderDetail(std::string id, std::string name, int qty, double price, double cost = -1.0); // Tạo chi tiết từ sản phẩm, số lượng, giá bán và giá vốn
 
-    std::string getPhoneId() const;
-    std::string getPhoneName() const;
-    int getQuantity() const;
-    double getUnitPrice() const;
-    double getUnitCost() const;
-    bool hasUnitCost() const;
+    std::string getPhoneId() const; // Lấy mã điện thoại
+    std::string getPhoneName() const; // Lấy tên điện thoại đã lưu
+    int getQuantity() const; // Lấy số lượng đặt mua
+    double getUnitPrice() const; // Lấy đơn giá bán
+    double getUnitCost() const; // Lấy giá vốn đã lưu, -1 nếu dữ liệu cũ chưa có
+    bool hasUnitCost() const; // Kiểm tra chi tiết đã có giá vốn hợp lệ
 
-    void setQuantity(int q);
-    void setUnitPrice(double p);
-    void setUnitCost(double c);
+    void setQuantity(int q); // Cập nhật số lượng
+    void setUnitPrice(double p); // Cập nhật đơn giá bán
+    void setUnitCost(double c); // Cập nhật giá vốn
 
-    double getSubtotal() const;
-    double getTotalCost() const;
+    double getSubtotal() const; // Tính thành tiền bán của chi tiết
+    double getTotalCost() const; // Tính tổng giá vốn của chi tiết
 };
 
 class Order {
 private:
-    std::string id;
-    std::string customerId;
-    DeliveryMethod deliveryMethod;
-    PaymentMethod paymentMethod;
-    Vector<OrderDetail> details;
-    ShippingInfo shippingInfo;
-    OrderStatus status;
-    DateTime orderTime;
-    double discountAmount;
-    std::string discountCode;
-    double vatRate;
-    double vatAmount;
-    bool vatApplied;
+    std::string id;                  // Mã đơn hàng
+    std::string customerId;          // Mã khách hàng đặt hàng
+    DeliveryMethod deliveryMethod;   // Hình thức nhận hàng
+    PaymentMethod paymentMethod;     // Phương thức thanh toán
+    Vector<OrderDetail> details;     // Danh sách sản phẩm và số lượng đặt
+    ShippingInfo shippingInfo;       // Thông tin người nhận và giao hàng
+    OrderStatus status;              // Trạng thái xử lý đơn hàng
+    DateTime orderTime;              // Thời điểm tạo đơn hàng
+    double discountAmount;           // Số tiền giảm giá áp dụng
+    std::string discountCode;        // Mã giảm giá được sử dụng
+    double vatRate;                  // Thuế suất VAT
+    double vatAmount;                // Tiền VAT được tính
+    bool vatApplied;                 // Cho biết đơn hàng có ghi nhận VAT hay thuộc dữ liệu cũ
 
 public:
-    Order();
+    Order(); // Tạo đơn hàng mặc định đang chờ xử lý
     Order(std::string id, std::string customerId, DeliveryMethod deliv, 
-          PaymentMethod pay, ShippingInfo ship, std::string discCode = "");
+          PaymentMethod pay, ShippingInfo ship, std::string discCode = ""); // Tạo đơn hàng với hình thức giao và thanh toán
 
-    std::string getID() const;
-    std::string getCustomerId() const;
-    DeliveryMethod getDeliveryMethod() const;
-    PaymentMethod getPaymentMethod() const;
-    const Vector<OrderDetail>& getDetails() const;
-    Vector<OrderDetail>& getDetails();
-    ShippingInfo getShippingInfo() const;
-    OrderStatus getStatus() const;
-    DateTime getOrderTime() const;
-    double getDiscountAmount() const;
-    std::string getDiscountCode() const;
-    double getVatRate() const;
-    double getVatAmount() const;
-    bool isVatApplied() const;
-    bool isLegacyNoVat() const;
+    std::string getID() const; // Lấy mã đơn hàng
+    std::string getCustomerId() const; // Lấy mã khách hàng đặt hàng
+    DeliveryMethod getDeliveryMethod() const; // Lấy hình thức nhận hàng
+    PaymentMethod getPaymentMethod() const; // Lấy phương thức thanh toán
+    const Vector<OrderDetail>& getDetails() const; // Lấy danh sách chi tiết chỉ đọc
+    Vector<OrderDetail>& getDetails(); // Lấy danh sách chi tiết để chỉnh sửa
+    ShippingInfo getShippingInfo() const; // Lấy thông tin giao hàng
+    OrderStatus getStatus() const; // Lấy trạng thái hiện tại của đơn
+    DateTime getOrderTime() const; // Lấy thời điểm đặt hàng
+    double getDiscountAmount() const; // Lấy số tiền giảm giá
+    std::string getDiscountCode() const; // Lấy mã giảm giá đã áp dụng
+    double getVatRate() const; // Lấy thuế suất VAT
+    double getVatAmount() const; // Lấy số tiền VAT
+    bool isVatApplied() const; // Kiểm tra đơn hàng có áp dụng VAT
+    bool isLegacyNoVat() const; // Kiểm tra đơn hàng thuộc dữ liệu cũ không lưu VAT
 
-    void setID(const std::string& orderId);
-    void setCustomerId(const std::string& custId);
-    void setStatus(OrderStatus s);
-    void setDiscountAmount(double d);
-    void setDiscountCode(const std::string& code);
-    void setOrderTime(const DateTime& dt);
-    void setVat(double rate, double amount, bool applied = true);
-    void setDeliveryMethod(DeliveryMethod m);
-    void setPaymentMethod(PaymentMethod p);
-    void setShippingInfo(const ShippingInfo& s);
+    void setID(const std::string& orderId); // Cập nhật mã đơn hàng
+    void setCustomerId(const std::string& custId); // Gán khách hàng đặt đơn
+    void setStatus(OrderStatus s); // Cập nhật trạng thái xử lý đơn
+    void setDiscountAmount(double d); // Cập nhật số tiền giảm giá
+    void setDiscountCode(const std::string& code); // Gán mã giảm giá
+    void setOrderTime(const DateTime& dt); // Cập nhật thời điểm đặt hàng
+    void setVat(double rate, double amount, bool applied = true); // Gán thuế suất, tiền VAT và trạng thái áp dụng
+    void setDeliveryMethod(DeliveryMethod m); // Cập nhật hình thức nhận hàng
+    void setPaymentMethod(PaymentMethod p); // Cập nhật phương thức thanh toán
+    void setShippingInfo(const ShippingInfo& s); // Cập nhật thông tin giao hàng
 
-    void addDetail(const OrderDetail& detail);
-    double calculateSubtotal() const;
-    double calculateNetRevenue() const;
-    double calculateTotal() const;
-    PricingBreakdown getPricingBreakdown() const;
-    void confirm();
-    void cancel();
+    void addDetail(const OrderDetail& detail); // Thêm sản phẩm vào đơn hàng
+    double calculateSubtotal() const; // Tính tổng tiền hàng trước giảm giá và VAT
+    double calculateNetRevenue() const; // Tính doanh thu sau giảm giá, chưa gồm VAT
+    double calculateTotal() const; // Tính tổng tiền khách cần thanh toán
+    PricingBreakdown getPricingBreakdown() const; // Lấy bảng phân rã tiền hàng, giảm giá và VAT
+    void confirm(); // Chuyển đơn hàng sang trạng thái đã xác nhận
+    void cancel(); // Hủy đơn hàng
 
     // Format v3: id|customerId|deliveryMethod|paymentMethod|status|orderTime|discountAmount|receiverName|phone|address|details|discountCode|vatRate|vatAmount
-    std::string toFileString() const;
-    static Order fromFileLine(const std::string& line);
+    std::string toFileString() const; // Chuyển đơn hàng thành dòng dữ liệu lưu tệp
+    static Order fromFileLine(const std::string& line); // Phân tích một dòng dữ liệu thành đơn hàng
 };
 
 // ================= IMPLEMENTATION SHIPPINGINFO =================

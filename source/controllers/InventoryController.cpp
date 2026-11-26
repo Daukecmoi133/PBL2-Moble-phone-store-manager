@@ -3,15 +3,15 @@ using namespace AppControllerHelpers;
 
 // === KHO & NHÀ CUNG CẤP ===
 
-std::vector<ProductItemViewModel> AppController::getInventory(bool lowStockOnly) {
+Vector<ProductItemViewModel> AppController::getInventory(bool lowStockOnly) {
     if (!currentSession.isAuthenticated ||
         !(currentSession.isAdmin() || currentSession.isWarehouse())) {
         return {};
     }
-    std::vector<ProductItemViewModel> all = getProducts();
+    Vector<ProductItemViewModel> all = getProducts();
     if (!lowStockOnly) return all;
 
-    std::vector<ProductItemViewModel> lowStock;
+    Vector<ProductItemViewModel> lowStock;
     for (const auto& p : all) {
         if (p.status == StockDisplayStatus::LOW_STOCK || p.status == StockDisplayStatus::OUT_OF_STOCK) {
             lowStock.push_back(p);
@@ -20,14 +20,14 @@ std::vector<ProductItemViewModel> AppController::getInventory(bool lowStockOnly)
     return lowStock;
 }
 
-std::vector<ProductItemViewModel> AppController::getProductsBySupplier(const std::string& supplierId) {
+Vector<ProductItemViewModel> AppController::getProductsBySupplier(const std::string& supplierId) {
     if (!currentSession.isAuthenticated ||
         !(currentSession.isAdmin() || currentSession.isWarehouse())) {
         return {};
     }
     if (supplierService == nullptr) return {};
-    std::vector<ProductItemViewModel> all = getProducts();
-    std::vector<ProductItemViewModel> filtered;
+    Vector<ProductItemViewModel> all = getProducts();
+    Vector<ProductItemViewModel> filtered;
     for (const auto& p : all) {
         if (supplierService->isProductSuppliedBy(supplierId, p.id)) {
             filtered.push_back(p);
@@ -36,12 +36,12 @@ std::vector<ProductItemViewModel> AppController::getProductsBySupplier(const std
     return filtered;
 }
 
-std::vector<SupplierItemViewModel> AppController::getSuppliers(const std::string& keyword) {
+Vector<SupplierItemViewModel> AppController::getSuppliers(const std::string& keyword) {
     if (!currentSession.isAuthenticated ||
         !(currentSession.isAdmin() || currentSession.isWarehouse())) {
         return {};
     }
-    std::vector<SupplierItemViewModel> result;
+    Vector<SupplierItemViewModel> result;
     if (supplierService == nullptr) return result;
     const Vector<Supplier>& suppliers = supplierService->getAllSuppliers();
     for (int i = 0; i < suppliers.getSize(); ++i) {
@@ -131,12 +131,12 @@ OperationResult AppController::deleteSupplier(const std::string& id) {
     return OperationResult::Ok("Đã xóa nhà cung cấp '" + name + "'!");
 }
 
-std::vector<GoodsReceiptSummaryViewModel> AppController::getGoodsReceipts() {
+Vector<GoodsReceiptSummaryViewModel> AppController::getGoodsReceipts() {
     if (!currentSession.isAuthenticated ||
         !(currentSession.isAdmin() || currentSession.isWarehouse())) {
         return {};
     }
-    std::vector<GoodsReceiptSummaryViewModel> result;
+    Vector<GoodsReceiptSummaryViewModel> result;
     if (supplierService == nullptr) return result;
     const Vector<ImportReceipt>& receipts = supplierService->getAllReceipts();
     result.reserve(static_cast<size_t>(receipts.getSize()));

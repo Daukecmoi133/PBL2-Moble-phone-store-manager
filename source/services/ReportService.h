@@ -3,6 +3,11 @@
 #ifndef REPORTSERVICE_H
 #define REPORTSERVICE_H
 
+#include "../core/AVL.h"
+#include "../core/Algorithms.h"
+#include "../core/BinaryHeap.h"
+#include "../core/HashSet.h"
+#include "../core/HashTable.h"
 #include "../core/Vector.h"
 #include "../models/Invoice.h"
 #include "../models/Order.h"
@@ -13,14 +18,9 @@
 #include "../utils/AppClock.h"
 #include "../utils/DateTime.h"
 #include "../utils/PricingCalculator.h"
-#include <algorithm>
 #include <cstdio>
 #include <iostream>
-#include <map>
 #include <string>
-#include <unordered_map>
-#include <unordered_set>
-#include <vector>
 
 // Cấu trúc lưu kết quả báo cáo sản phẩm bán chạy (API tương thích)
 struct ProductSalesReport {
@@ -62,9 +62,10 @@ struct FinancialSummary {
     double totalCost = 0.0;          // Tổng giá vốn hàng bán (COGS)
     double totalProfit = 0.0;        // totalNetRevenue - totalCost
     int invoiceCount = 0;
-    std::vector<FinancialTimelineEntry> timeline;
-    std::vector<FinancialBrandEntry> brands;
-    std::vector<FinancialProductEntry> topProducts;
+    int totalSoldProductCount = 0;   // Tổng số mã sản phẩm phát sinh bán hàng trong kỳ
+    Vector<FinancialTimelineEntry> timeline;
+    Vector<FinancialBrandEntry> brands;
+    Vector<FinancialProductEntry> topProducts;
 };
 
 // ReportService: Chỉ đọc dữ liệu, không thay đổi bất kỳ dữ liệu nào.
@@ -102,9 +103,12 @@ public:
                   const PhoneRepository& pRepo);
 
     // Nguồn sự thật tài chính duy nhất (E1) tổng hợp từ Invoices.txt
+    // topN > 0: dùng Min-Heap kích thước K lấy Top-K trong O(M log K)
+    // topN <= 0: dùng Max-Heap sắp xếp và trả về toàn bộ sản phẩm bán chạy
     FinancialSummary computeFinancialSummary(const std::string& fromDate = "",
                                              const std::string& toDate = "",
-                                             int timelineMode = 0) const;
+                                             int timelineMode = 0,
+                                             int topN = 0) const;
 
     // ==== BÁO CÁO DOANH THU ====
 
@@ -146,7 +150,8 @@ inline ReportService::ReportService(const OrderRepository& oRepo,
 
 inline FinancialSummary ReportService::computeFinancialSummary(const std::string& fromDate,
                                                                const std::string& toDate,
-                                                               int timelineMode) const {
+                                                               int timelineMode,
+                                                               int topN) const {
     FinancialSummary summary;
 
     const bool hasFrom = !fromDate.empty();
@@ -168,24 +173,25 @@ inline FinancialSummary ReportService::computeFinancialSummary(const std::string
     };
 
     // Loại trừ hóa đơn gắn với đơn hàng đã hủy (nếu có)
-    std::unordered_set<std::string> cancelledOrderIds;
+    HashSet<std::string> cancelledOrderIds;
     const Vector<Order>& orders = orderRepo.getAllOrders();
+    cancelledOrderIds.reserve(orders.getSize() / 4 + 16);
     for (int i = 0; i < orders.getSize(); ++i) {
         if (orders[i].getStatus() == OrderStatus::CANCELLED && !orders[i].getID().empty()) {
             cancelledOrderIds.insert(orders[i].getID());
         }
     }
 
-    std::unordered_map<std::string, const Phone*> phoneById;
+    HashTable<std::string, const Phone*> phoneById;
     const Vector<Phone>& phones = phoneRepo.getAll();
-    phoneById.reserve(static_cast<size_t>(phones.getSize()) + 16);
+    phoneById.reserve(phones.getSize() + 16);
     for (int i = 0; i < phones.getSize(); ++i) {
         phoneById[phones[i].getID()] = &phones[i];
     }
 
-    std::map<long long, FinancialTimelineEntry> timelineMap;
-    std::map<std::string, FinancialBrandEntry> brandMap;
-    std::map<std::string, FinancialProductEntry> productMap;
+    AVL<long long, FinancialTimelineEntry> timelineMap;
+    HashTable<std::string, FinancialBrandEntry> brandMap;
+    HashTable<std::string, FinancialProductEntry> productMap;
     double totalBrandSales = 0.0;
 
     const Vector<Invoice>& invoices = invoiceRepo.getAll();
@@ -209,19 +215,19 @@ inline FinancialSummary ReportService::computeFinancialSummary(const std::string
         summary.totalGrossRevenue += invGross;
 
         const Vector<OrderDetail>& details = inv.getDetails();
-        std::vector<double> lineGross;
+        Vector<double> lineGross;
         lineGross.reserve(static_cast<size_t>(details.getSize()));
         for (int idx = 0; idx < details.getSize(); ++idx) {
             lineGross.push_back(details[idx].getSubtotal());
         }
-        const std::vector<double> allocatedNets =
+        const Vector<double> allocatedNets =
             PricingCalculator::allocateLineAmounts(lineGross, invNet);
 
         double invCost = 0.0;
         for (int idx = 0; idx < details.getSize(); ++idx) {
             const OrderDetail& d = details[idx];
-            auto pIt = phoneById.find(d.getPhoneId());
-            const Phone* phonePtr = (pIt != phoneById.end()) ? pIt->second : nullptr;
+            const Phone* const* pPtr = phoneById.find(d.getPhoneId());
+            const Phone* phonePtr = (pPtr != nullptr) ? *pPtr : nullptr;
 
             // AUD-03: Ưu tiên dùng unitCost snapshot tại thời điểm bán; chỉ fallback importPrice nếu thiếu
             const double unitCost = d.hasUnitCost()
@@ -268,35 +274,40 @@ inline FinancialSummary ReportService::computeFinancialSummary(const std::string
 
     summary.totalProfit = summary.totalNetRevenue - summary.totalCost;
 
-    summary.timeline.reserve(timelineMap.size());
-    for (const auto& kv : timelineMap) {
-        summary.timeline.push_back(kv.second);
-    }
+    summary.timeline = timelineMap.toSortedVector();
 
-    summary.brands.reserve(brandMap.size());
-    for (auto& kv : brandMap) {
-        kv.second.percentage = (totalBrandSales > 0.0)
-                                   ? (kv.second.revenue * 100.0 / totalBrandSales)
-                                   : 0.0;
-        summary.brands.push_back(kv.second);
-    }
-    std::sort(summary.brands.begin(), summary.brands.end(),
-              [](const FinancialBrandEntry& a, const FinancialBrandEntry& b) {
-                  return a.revenue > b.revenue;
-              });
+    Vector<FinancialBrandEntry> allBrands;
+    allBrands.reserve(brandMap.size());
+    brandMap.forEach([&](const std::string&, const FinancialBrandEntry& entry) {
+        FinancialBrandEntry b = entry;
+        b.percentage = (totalBrandSales > 0.0)
+                           ? (b.revenue * 100.0 / totalBrandSales)
+                           : 0.0;
+        allBrands.push_back(b);
+    });
+    auto brandHigher = [](const FinancialBrandEntry& a, const FinancialBrandEntry& b) {
+        if (a.revenue != b.revenue) return a.revenue > b.revenue;
+        return a.brand < b.brand;
+    };
+    summary.brands = selectTopK(allBrands, 0, brandHigher);
 
-    summary.topProducts.reserve(productMap.size());
-    for (auto& kv : productMap) {
-        if (kv.second.soldQuantity > 0) {
-            kv.second.profit = kv.second.revenue - kv.second.cost;
-            summary.topProducts.push_back(kv.second);
+    Vector<FinancialProductEntry> soldProducts;
+    soldProducts.reserve(productMap.size());
+    productMap.forEach([&](const std::string&, const FinancialProductEntry& entry) {
+        if (entry.soldQuantity > 0) {
+            FinancialProductEntry p = entry;
+            p.profit = p.revenue - p.cost;
+            soldProducts.push_back(p);
         }
-    }
-    std::sort(summary.topProducts.begin(), summary.topProducts.end(),
-              [](const FinancialProductEntry& a, const FinancialProductEntry& b) {
-                  if (a.soldQuantity != b.soldQuantity) return a.soldQuantity > b.soldQuantity;
-                  return a.revenue > b.revenue;
-              });
+    });
+    summary.totalSoldProductCount = soldProducts.getSize();
+
+    auto productBetter = [](const FinancialProductEntry& a, const FinancialProductEntry& b) {
+        if (a.soldQuantity != b.soldQuantity) return a.soldQuantity > b.soldQuantity;
+        if (a.revenue != b.revenue) return a.revenue > b.revenue;
+        return a.phoneId < b.phoneId;
+    };
+    summary.topProducts = selectTopK(soldProducts, topN, productBetter);
 
     return summary;
 }
@@ -333,11 +344,11 @@ inline Vector<Order> ReportService::getOrdersByPeriod(const DateTime& from, cons
 }
 
 inline Vector<ProductSalesReport> ReportService::getBestSellingProducts(int topN) const {
-    FinancialSummary summary = computeFinancialSummary();
     Vector<ProductSalesReport> result;
     if (topN <= 0) return result;
-    const size_t limit = std::min(static_cast<size_t>(topN), summary.topProducts.size());
-    for (size_t i = 0; i < limit; ++i) {
+    FinancialSummary summary = computeFinancialSummary("", "", 0, topN);
+    const int limit = CoreAlgo::minVal(topN, summary.topProducts.getSize());
+    for (int i = 0; i < limit; ++i) {
         ProductSalesReport r;
         r.phoneId = summary.topProducts[i].phoneId;
         r.phoneName = summary.topProducts[i].phoneName;

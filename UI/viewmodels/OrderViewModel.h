@@ -2,7 +2,7 @@
 #define ORDER_VIEWMODEL_H
 
 #include <string>
-#include <vector>
+#include "../../source/core/Vector.h"
 #include "../../source/models/Common.h"
 
 /**
@@ -66,7 +66,7 @@ struct OrderItemViewModel {
     std::string receiverName;
     std::string receiverPhone;
     std::string deliveryAddress;
-    std::vector<OrderDetailItemViewModel> details;
+    Vector<OrderDetailItemViewModel> details;
 
     OrderItemViewModel()
         : status(OrderStatus::PENDING), deliveryMethod(DeliveryMethod::PICKUP),

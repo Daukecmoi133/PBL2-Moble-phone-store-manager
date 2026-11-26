@@ -3,7 +3,6 @@
 
 #include <iostream>
 #include <string>
-#include <vector>
 #include "../models/Customer.h"
 #include "../core/Vector.h"
 #include "../core/HashTable.h"
@@ -146,6 +145,7 @@ inline bool CustomerService::setPasswordCredential(const std::string& customerId
         errorMessage = "Lỗi khi lưu thông tin xác thực vào cơ sở dữ liệu!";
         return false;
     }
+    rebuildIndices();
     return true;
 }
 
@@ -163,13 +163,14 @@ inline bool CustomerService::setAccountActive(const std::string& customerId, boo
         errorMessage = "Lỗi khi lưu trạng thái tài khoản vào cơ sở dữ liệu!";
         return false;
     }
+    rebuildIndices();
     return true;
 }
 
 inline bool CustomerService::migrateLegacyCredentials(int& migratedCount, std::string& errorMessage) {
     migratedCount = 0;
     Vector<Customer>& list = repo.getAll();
-    std::vector<std::pair<int, std::string>> changed; // (vị trí, giá trị plaintext cũ) để hoàn nguyên nếu lỗi
+    Vector<std::pair<int, std::string>> changed; // (vị trí, giá trị plaintext cũ) để hoàn nguyên nếu lỗi
 
     for (int i = 0; i < list.getSize(); ++i) {
         Account& acc = list[i].getAccount();
@@ -191,6 +192,7 @@ inline bool CustomerService::migrateLegacyCredentials(int& migratedCount, std::s
         errorMessage = "Lỗi khi lưu mật khẩu đã băm của khách hàng vào cơ sở dữ liệu!";
         return false;
     }
+    rebuildIndices();
     migratedCount = static_cast<int>(changed.size());
     return true;
 }
@@ -227,7 +229,7 @@ inline Customer* CustomerService::getCustomerById(const std::string& id) {
 inline bool CustomerService::registerCustomer(const Customer& cust, std::string& errorMessage) {
     Customer registered = cust;
     if (registered.getID().empty()) {
-        std::vector<std::string> existingIds;
+        Vector<std::string> existingIds;
         const Vector<Customer>& customers = repo.getAll();
         for (int i = 0; i < customers.getSize(); ++i) {
             existingIds.push_back(customers[i].getID());
@@ -242,7 +244,7 @@ inline bool CustomerService::registerCustomer(const Customer& cust, std::string&
     }
 
     if (registered.getAccount().getID().empty()) {
-        std::vector<std::string> accountIds;
+        Vector<std::string> accountIds;
         const Vector<Customer>& customers = repo.getAll();
         for (int i = 0; i < customers.getSize(); ++i) {
             accountIds.push_back(customers[i].getAccount().getID());

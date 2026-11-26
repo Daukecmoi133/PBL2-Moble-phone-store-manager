@@ -3,15 +3,13 @@
 
 #include <iostream>
 #include <string>
-#include <vector>
 #include <chrono>
 #include <climits>
 #include <filesystem>
-#include <algorithm>
 #include "../models/Phone.h"
 #include "../core/Vector.h"
 #include "../core/HashTable.h"
-#include "../core/BST.h"
+#include "../core/AVL.h"
 #include "../repositories/PhoneRepository.h"
 #include "../repositories/ProductImageRepository.h"
 #include "../utils/IdGenerator.h"
@@ -20,7 +18,7 @@
 #include "../utils/FileHelper.h"
 #include "Check.h"
 
-// FIX LỖI: Key tổ hợp (Composite Key) cho BST để hỗ trợ nhiều sản phẩm có cùng giá bán
+// FIX LỖI: Key tổ hợp (Composite Key) cho AVL để hỗ trợ nhiều sản phẩm có cùng giá bán
 struct PhonePriceKey {
     double price;
     std::string id;
@@ -42,12 +40,12 @@ struct PhonePriceKey {
 };
 
 // Tầng Service: Chịu trách nhiệm toàn bộ nghiệp vụ xử lý dữ liệu sản phẩm,
-// cài đặt và vận hành các cấu trúc dữ liệu giải thuật (HashTable O(1), BST O(log N)).
+// cài đặt và vận hành các cấu trúc dữ liệu giải thuật (HashTable O(1), AVL O(log N)).
 class PhoneService {
 private:
     PhoneRepository& repo;
     HashTable<std::string, Phone> idTable;        // Bảng băm để tìm kiếm theo ID với O(1)
-    BST<PhonePriceKey, Phone> priceTree;          // FIX LỖI: Cây BST dùng PhonePriceKey để không mất sản phẩm trùng giá
+    AVL<PhonePriceKey, Phone> priceTree;          // FIX LỖI: Cây AVL dùng PhonePriceKey để không mất sản phẩm trùng giá
     ReferenceChecker* refChecker;                 // FIX LỖI: Ràng buộc toàn vẹn tham chiếu trước khi xóa
     ProductImageRepository* imgRepo;              // Quản lý ánh xạ ảnh sản phẩm (BUG-HIGH-05)
 
@@ -59,7 +57,7 @@ public:
     ProductImageRepository* getProductImageRepository() { return imgRepo; }
     const ProductImageRepository* getProductImageRepository() const { return imgRepo; }
 
-    // Tái cấu trúc các chỉ mục DSA (HashTable, BST) từ dữ liệu kho
+    // Tái cấu trúc các chỉ mục DSA (HashTable, AVL) từ dữ liệu kho
     void rebuildIndices();
     void reload() { repo.loadFromFile(); rebuildIndices(); }
     PhoneRepository& getRepository() { return repo; }
@@ -70,7 +68,7 @@ public:
     // Tra cứu O(1) qua bảng băm
     Phone* getPhoneById(const std::string& id);
 
-    // Lọc theo khoảng giá O(log N) qua cây nhị phân BST
+    // Lọc theo khoảng giá O(log N) qua cây nhị phân cân bằng AVL
     Vector<Phone> filterByPriceRange(double minPrice, double maxPrice) const;
 
     // Tìm kiếm theo tên sản phẩm (không phân biệt hoa thường)
@@ -168,8 +166,7 @@ inline bool PhoneService::updateProductImage(const std::string& productId, const
     }
 
     // 3. Kiểm tra định dạng phần mở rộng (.png, .jpg, .jpeg, .webp)
-    std::string ext = srcP.extension().string();
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
+    std::string ext = StringHelper::toLower(srcP.extension().string());
     if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".webp") {
         errorMessage = "Định dạng file không được hỗ trợ (" + ext + ")! Chỉ chấp nhận .png, .jpg, .jpeg, .webp.";
         return false;
@@ -242,7 +239,7 @@ inline void PhoneService::rebuildIndices() {
     const Vector<Phone>& list = repo.getAll();
     for (int i = 0; i < list.getSize(); ++i) {
         idTable.insert(list[i].getID(), list[i]);
-        // FIX LỖI: Chèn vào BST với Composite Key (price, id)
+        // FIX LỖI: Chèn vào AVL với Composite Key (price, id)
         priceTree.insert(PhonePriceKey{list[i].getSellingPrice(), list[i].getID()}, list[i]);
     }
 }
@@ -288,7 +285,7 @@ inline Vector<Phone> PhoneService::searchByBrand(const std::string& brand) const
 inline bool PhoneService::addPhone(const Phone& phone, std::string& errorMessage) {
     Phone newPhone = phone;
     if (newPhone.getID().empty()) {
-        std::vector<std::string> existingIds;
+        Vector<std::string> existingIds;
         const Vector<Phone>& phones = repo.getAll();
         for (int i = 0; i < phones.getSize(); ++i) {
             existingIds.push_back(phones[i].getID());
@@ -336,7 +333,8 @@ inline bool PhoneService::addPhone(const Phone& phone) {
 }
 
 inline bool PhoneService::updatePhone(const Phone& phone, std::string& errorMessage) {
-    if (!idTable.contains(phone.getID())) {
+    Phone* oldPhone = idTable.find(phone.getID());
+    if (oldPhone == nullptr) {
         errorMessage = "Không tìm thấy sản phẩm có mã [" + phone.getID() + "] để cập nhật!";
         return false;
     }
@@ -349,12 +347,16 @@ inline bool PhoneService::updatePhone(const Phone& phone, std::string& errorMess
         return false;
     }
 
+    const double oldPrice = oldPhone->getSellingPrice();
     if (!repo.updatePhone(phone)) {
         errorMessage = "Lỗi khi cập nhật sản phẩm vào cơ sở dữ liệu!";
         return false;
     }
 
-    rebuildIndices();
+    // Cập nhật tăng dần O(log N) trên AVL và O(1) trên HashTable thay vì dựng lại toàn bộ
+    priceTree.remove(PhonePriceKey{oldPrice, phone.getID()});
+    priceTree.insert(PhonePriceKey{phone.getSellingPrice(), phone.getID()}, phone);
+    idTable.insert(phone.getID(), phone);
     return true;
 }
 
@@ -364,7 +366,8 @@ inline bool PhoneService::updatePhone(const Phone& phone) {
 }
 
 inline bool PhoneService::deletePhone(const std::string& id, std::string& errorMessage) {
-    if (!idTable.contains(id)) {
+    Phone* oldPhone = idTable.find(id);
+    if (oldPhone == nullptr) {
         errorMessage = "Không tìm thấy sản phẩm có mã [" + id + "] để xóa!";
         return false;
     }
@@ -375,12 +378,15 @@ inline bool PhoneService::deletePhone(const std::string& id, std::string& errorM
         return false;
     }
 
+    const double oldPrice = oldPhone->getSellingPrice();
     if (!repo.deletePhone(id)) {
         errorMessage = "Lỗi khi xóa sản phẩm khỏi cơ sở dữ liệu!";
         return false;
     }
 
-    rebuildIndices();
+    // Xóa tăng dần O(log N) trên AVL và O(1) trên HashTable
+    priceTree.remove(PhonePriceKey{oldPrice, id});
+    idTable.remove(id);
     return true;
 }
 
@@ -414,16 +420,18 @@ inline bool PhoneService::updateStock(const std::string& id, int quantityDelta, 
         return false;
     }
 
-    int oldQty = p->getQuantity();
-    p->setQuantity(static_cast<int>(newQtyLong));
-    // FIX LỖI: Kiểm tra kết quả ghi đĩa của repository, rollback nếu lưu thất bại
-    if (!repo.updatePhone(*p)) {
-        p->setQuantity(oldQty); // Rollback RAM
+    Phone updated = *p;
+    updated.setQuantity(static_cast<int>(newQtyLong));
+    if (!repo.updatePhone(updated)) {
         errorMessage = "Lỗi khi cập nhật số lượng tồn kho vào cơ sở dữ liệu!";
         return false;
     }
 
-    rebuildIndices();
+    // Cập nhật tăng dần O(1) trên HashTable và O(log N) trên nút AVL hiện có
+    *p = updated;
+    if (Phone* treeNode = priceTree.search(PhonePriceKey{updated.getSellingPrice(), id})) {
+        *treeNode = updated;
+    }
     return true;
 }
 
@@ -457,21 +465,22 @@ inline bool PhoneService::receiveStockWithCost(const std::string& id,
         return false;
     }
 
-    int oldQty = p->getQuantity();
-    double oldImportPrice = p->getImportPrice();
-    p->setQuantity(static_cast<int>(newQtyLong));
+    Phone updated = *p;
+    updated.setQuantity(static_cast<int>(newQtyLong));
     if (newImportPrice > 0.0) {
-        p->setImportPrice(newImportPrice);
+        updated.setImportPrice(newImportPrice);
     }
 
-    if (!repo.updatePhone(*p)) {
-        p->setQuantity(oldQty);
-        p->setImportPrice(oldImportPrice);
+    if (!repo.updatePhone(updated)) {
         errorMessage = "Lỗi khi cập nhật tồn kho và giá nhập vào cơ sở dữ liệu!";
         return false;
     }
 
-    rebuildIndices();
+    // Cập nhật tăng dần O(1) trên HashTable và O(log N) trên nút AVL hiện có
+    *p = updated;
+    if (Phone* treeNode = priceTree.search(PhonePriceKey{updated.getSellingPrice(), id})) {
+        *treeNode = updated;
+    }
     return true;
 }
 

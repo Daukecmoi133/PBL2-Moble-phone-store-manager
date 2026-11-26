@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
-#include <vector>
+#include "../core/Vector.h"
 
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
@@ -56,7 +56,7 @@ inline int hexValue(char c) {
     return -1;
 }
 
-inline bool fromHex(const std::string& text, std::vector<unsigned char>& out) {
+inline bool fromHex(const std::string& text, Vector<unsigned char>& out) {
     if (text.empty() || text.size() % 2 != 0) return false;
     out.clear();
     out.reserve(text.size() / 2);
@@ -71,8 +71,8 @@ inline bool fromHex(const std::string& text, std::vector<unsigned char>& out) {
 
 struct Parsed {
     long iterations = 0;
-    std::vector<unsigned char> salt;
-    std::vector<unsigned char> hash;
+    Vector<unsigned char> salt;
+    Vector<unsigned char> hash;
 };
 
 // Phân tích "pbkdf2-sha256$iter$salthex$hashhex"; false nếu không đúng định dạng
@@ -99,7 +99,7 @@ inline bool parse(const std::string& stored, Parsed& out) {
     return out.salt.size() >= 8 && out.hash.size() == kHashBytes;
 }
 
-inline bool derive(const std::string& password, const std::vector<unsigned char>& salt,
+inline bool derive(const std::string& password, const Vector<unsigned char>& salt,
                    long iterations, unsigned char* out, std::size_t outLength) {
     return PKCS5_PBKDF2_HMAC(password.data(), static_cast<int>(password.size()),
                              salt.data(), static_cast<int>(salt.size()),
@@ -120,7 +120,7 @@ inline bool isHashed(const std::string& stored) {
 inline std::string hash(const std::string& password) {
     if (password.empty()) return "";
 
-    std::vector<unsigned char> salt(kSaltBytes);
+    Vector<unsigned char> salt(kSaltBytes, 0);
     if (RAND_bytes(salt.data(), static_cast<int>(salt.size())) != 1) return "";
 
     unsigned char derived[kHashBytes];

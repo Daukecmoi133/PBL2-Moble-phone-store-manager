@@ -2,7 +2,6 @@
 #define ACCOUNT_VIEWMODEL_H
 
 #include <string>
-#include <vector>
 #include "../../source/models/Common.h"
 
 // ViewModel hiển thị một tài khoản người dùng

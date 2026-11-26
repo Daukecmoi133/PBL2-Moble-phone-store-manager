@@ -49,7 +49,7 @@ public:
 
     std::string getRole() const override; // Ghi đè phương thức trả về tên chức danh Admin
     RoleType getRoleType() const override; // Ghi đè phương thức trả về mã RoleType::ADMIN
-    Employee* clone() const override;
+    Employee* clone() const override; // Tạo bản sao đa hình của quản trị viên
 };
 
 // Role SALESEMPLOYEE - Nhân viên bán hàng (kế thừa từ Employee)
@@ -61,7 +61,7 @@ public:
 
     std::string getRole() const override; // Ghi đè phương thức trả về tên chức danh Nhân viên bán hàng
     RoleType getRoleType() const override; // Ghi đè phương thức trả về mã RoleType::SALE_EMPLOYEE
-    Employee* clone() const override;
+    Employee* clone() const override; // Tạo bản sao đa hình của nhân viên bán hàng
 };
 
 // Role WAREHOUSEEMPLOYEE - Nhân viên kho (kế thừa từ Employee)
@@ -73,7 +73,7 @@ public:
 
     std::string getRole() const override; // Ghi đè phương thức trả về tên chức danh Nhân viên kho
     RoleType getRoleType() const override; // Ghi đè phương thức trả về mã RoleType::WAREHOUSE_EMPLOYEE
-    Employee* clone() const override;
+    Employee* clone() const override; // Tạo bản sao đa hình của nhân viên kho
 };
 
 // ================= IMPLEMENTATION =================

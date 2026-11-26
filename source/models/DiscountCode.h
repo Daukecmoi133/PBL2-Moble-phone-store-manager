@@ -3,7 +3,6 @@
 #define DISCOUNTCODE_H
 
 #include <string>
-#include <algorithm>
 #include <cmath>
 #include <sstream>
 #include "Common.h"
@@ -26,29 +25,29 @@ private:
     int usedCount;                  // Số lượt đã dùng
 
 public:
-    DiscountCode();
+    DiscountCode(); // Tạo mã giảm giá với giá trị và số lượt dùng mặc định
     DiscountCode(std::string code, DiscountType type, double value,
                  DateTime start, DateTime end, double minOrder = 0.0, 
-                 double maxDiscount = 0.0, int maxUsage = 100, int usedCount = 0);
+                 double maxDiscount = 0.0, int maxUsage = 100, int usedCount = 0); // Tạo mã giảm giá cùng điều kiện áp dụng
 
-    std::string getCode() const;
-    DiscountType getType() const;
-    double getValue() const;
-    DateTime getStartDate() const;
-    DateTime getEndDate() const;
-    double getMinOrderValue() const;
-    double getMaxDiscountValue() const;
-    int getMaxUsage() const;
-    int getUsedCount() const;
+    std::string getCode() const; // Lấy mã giảm giá
+    DiscountType getType() const; // Lấy kiểu giảm theo phần trăm hoặc số tiền
+    double getValue() const; // Lấy giá trị giảm
+    DateTime getStartDate() const; // Lấy thời điểm bắt đầu hiệu lực
+    DateTime getEndDate() const; // Lấy thời điểm hết hiệu lực
+    double getMinOrderValue() const; // Lấy giá trị đơn hàng tối thiểu
+    double getMaxDiscountValue() const; // Lấy mức giảm tối đa
+    int getMaxUsage() const; // Lấy giới hạn số lượt sử dụng
+    int getUsedCount() const; // Lấy số lượt đã sử dụng
 
-    void setCode(const std::string& c);
-    void setUsedCount(int u);
+    void setCode(const std::string& c); // Cập nhật mã giảm giá
+    void setUsedCount(int u); // Cập nhật số lượt đã sử dụng
 
-    bool isValid(const DateTime& currentTime = AppClock::now()) const;
-    bool isApplicable(double orderValue, const DateTime& currentTime = AppClock::now()) const;
-    double calculateDiscount(double orderValue, const DateTime& currentTime = AppClock::now()) const;
-    void increaseUsage();
-    void decreaseUsage();
+    bool isValid(const DateTime& currentTime = AppClock::now()) const; // Kiểm tra mã còn hạn và chưa hết lượt dùng
+    bool isApplicable(double orderValue, const DateTime& currentTime = AppClock::now()) const; // Kiểm tra mã có áp dụng được cho giá trị đơn hàng
+    double calculateDiscount(double orderValue, const DateTime& currentTime = AppClock::now()) const; // Tính số tiền giảm nếu mã áp dụng được
+    void increaseUsage(); // Ghi nhận một lượt sử dụng thành công
+    void decreaseUsage(); // Hoàn lại một lượt sử dụng, không giảm dưới 0
 
     // Ghi thành 1 dòng chuẩn Discount.txt
     std::string toFileString() const;

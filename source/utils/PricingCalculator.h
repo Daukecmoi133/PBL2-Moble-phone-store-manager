@@ -1,13 +1,13 @@
 #ifndef PRICING_CALCULATOR_H
 #define PRICING_CALCULATOR_H
 
+#include "../core/Algorithms.h"
+#include "../core/Vector.h"
 #include "../models/Common.h"
 #include "StringHelper.h"
-#include <algorithm>
 #include <cmath>
 #include <sstream>
 #include <string>
-#include <vector>
 
 /**
  * @file PricingCalculator.h
@@ -41,7 +41,7 @@ public:
         if (std::isnan(rate) || std::isinf(rate) || rate < 0.0) {
             return 0.0;
         }
-        return std::min(rate, 1.0);
+        return CoreAlgo::minVal(rate, 1.0);
     }
 
     static bool tryParseVatRate(const std::string& raw, double& outRate) {
@@ -132,9 +132,9 @@ public:
         PricingBreakdown pb;
         const double cleanSub = (subtotal > 0.0) ? subtotal : 0.0;
         const long long subInt = std::llround(cleanSub);
-        const double clampedDiscRaw = std::clamp(rawDiscount, 0.0, cleanSub);
+        const double clampedDiscRaw = CoreAlgo::clampVal(rawDiscount, 0.0, cleanSub);
         const double rate = sanitizeVatRate(vatRate);
-        const double taxableRaw = std::max(0.0, cleanSub - clampedDiscRaw);
+        const double taxableRaw = CoreAlgo::maxVal(0.0, cleanSub - clampedDiscRaw);
 
         // Làm tròn MỘT lần ở kết quả tổng cuối bằng std::llround
         const long long grandTotalInt = std::llround(taxableRaw * (1.0 + rate));
@@ -145,16 +145,16 @@ public:
 
         if (rate <= 0.0) {
             taxableInt = grandTotalInt;
-            discInt = std::max(0LL, subInt - taxableInt);
+            discInt = CoreAlgo::maxVal(0LL, subInt - taxableInt);
             vatInt = 0;
         } else {
-            discInt = std::clamp(std::llround(clampedDiscRaw), 0LL, subInt);
-            taxableInt = std::max(0LL, subInt - discInt);
+            discInt = CoreAlgo::clampVal(std::llround(clampedDiscRaw), 0LL, subInt);
+            taxableInt = CoreAlgo::maxVal(0LL, subInt - discInt);
             vatInt = grandTotalInt - taxableInt;
             if (vatInt < 0) {
                 vatInt = 0;
                 taxableInt = grandTotalInt;
-                discInt = std::max(0LL, subInt - taxableInt);
+                discInt = CoreAlgo::maxVal(0LL, subInt - taxableInt);
             }
         }
 
@@ -189,10 +189,10 @@ public:
                                        double storedVatAmount,
                                        bool vatApplied) {
         PricingBreakdown pb;
-        const long long subInt = std::llround(std::max(0.0, subtotal));
-        const long long discInt = std::clamp(std::llround(std::max(0.0, storedDiscount)), 0LL, subInt);
-        const long long taxableInt = std::max(0LL, subInt - discInt);
-        const long long vatInt = vatApplied ? std::max(0LL, std::llround(storedVatAmount)) : 0LL;
+        const long long subInt = std::llround(CoreAlgo::maxVal(0.0, subtotal));
+        const long long discInt = CoreAlgo::clampVal(std::llround(CoreAlgo::maxVal(0.0, storedDiscount)), 0LL, subInt);
+        const long long taxableInt = CoreAlgo::maxVal(0LL, subInt - discInt);
+        const long long vatInt = vatApplied ? CoreAlgo::maxVal(0LL, std::llround(storedVatAmount)) : 0LL;
 
         pb.subtotal = static_cast<double>(subInt);
         pb.discountAmount = static_cast<double>(discInt);
@@ -205,15 +205,15 @@ public:
     }
 
     static double computeNetRevenue(double subtotal, double discountAmount) {
-        const long long subInt = std::llround(std::max(0.0, subtotal));
-        const long long discInt = std::clamp(std::llround(std::max(0.0, discountAmount)), 0LL, subInt);
-        return static_cast<double>(std::max(0LL, subInt - discInt));
+        const long long subInt = std::llround(CoreAlgo::maxVal(0.0, subtotal));
+        const long long discInt = CoreAlgo::clampVal(std::llround(CoreAlgo::maxVal(0.0, discountAmount)), 0LL, subInt);
+        return static_cast<double>(CoreAlgo::maxVal(0LL, subInt - discInt));
     }
 
-    static std::vector<double> allocateLineAmounts(const std::vector<double>& lineGrossAmounts,
-                                                   double targetNetTotal) {
+    static Vector<double> allocateLineAmounts(const Vector<double>& lineGrossAmounts,
+                                              double targetNetTotal) {
         const size_t n = lineGrossAmounts.size();
-        std::vector<double> result(n, 0.0);
+        Vector<double> result(n, 0.0);
         if (n == 0) return result;
 
         double grossSum = 0.0;

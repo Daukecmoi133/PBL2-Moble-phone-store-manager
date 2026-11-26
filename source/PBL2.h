@@ -13,7 +13,10 @@
 
 
 // ================= CẤU TRÚC DỮ LIỆU TỰ VIẾT (DSA) =================
-#include "core/BST.h"
+#include "core/AVL.h"
+#include "core/Algorithms.h"
+#include "core/BinaryHeap.h"
+#include "core/HashSet.h"
 #include "core/HashTable.h"
 #include "core/LinkedList.h"
 #include "core/Queue.h"

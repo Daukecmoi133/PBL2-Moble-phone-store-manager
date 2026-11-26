@@ -4,6 +4,7 @@
 #include <gtk/gtk.h>
 #include <string>
 #include <functional>
+#include "../../source/core/Vector.h"
 #include "../../source/models/Common.h"
 #include "../viewmodels/OrderViewModel.h"
 #include "../viewmodels/ProductViewModel.h"
@@ -124,7 +125,7 @@ GtkWidget* createRankBadge(const std::string& membershipTier);
 /// @brief Gắn hiển thị badge màu ngữ nghĩa đồng bộ cho từng mục trong GtkDropDown lọc
 /// @param badgeClasses CSS class badge tương ứng từng index (vd: "badge-paid", "rank-gold"); chuỗi rỗng "" hiển thị chữ thường trung tính
 void applyFilterDropdownBadges(GtkWidget* dropDown,
-                               const std::vector<std::string>& badgeClasses);
+                               const Vector<std::string>& badgeClasses);
 
 // === TIỆN ÍCH BẢNG DỮ LIỆU CHUẨN DOANH NGHIỆP ===
 struct TableColumnSpec {
@@ -135,10 +136,10 @@ struct TableColumnSpec {
 };
 
 /// @brief Tạo hàng tiêu đề bảng chuẩn (in đậm, nền xám nhạt, cố định chiều rộng)
-GtkWidget* createTableHeaderRow(const std::vector<TableColumnSpec>& columns);
+GtkWidget* createTableHeaderRow(const Vector<TableColumnSpec>& columns);
 
 /// @brief Tạo khung bảng (.table-container) với thanh tiêu đề cố định đứng yên ở trên và vùng dữ liệu cuộn dọc độc lập bên dưới
-GtkWidget* createScrollableTableContainer(const std::vector<TableColumnSpec>& columns,
+GtkWidget* createScrollableTableContainer(const Vector<TableColumnSpec>& columns,
                                           GtkWidget** outBodyListBox,
                                           int minBodyHeight = 360,
                                           int maxBodyHeight = -1);
@@ -223,12 +224,12 @@ GtkWidget* createCachedThumbnail(const std::string& imageUrl, int pixelSize = 48
 std::string formatCompactVND(double amount);
 
 /// @brief Tạo widget Biểu đồ Cột đôi Doanh thu & Bảng số liệu chi tiết (kèm nút Trái/Phải đổi chu kỳ Ngày-Tháng-Năm)
-GtkWidget* createRevenueBarChart(const std::vector<TimelineStatPoint>& points,
+GtkWidget* createRevenueBarChart(const Vector<TimelineStatPoint>& points,
                                  int timelineMode = 0,
                                  std::function<void(int)> onModeChanged = nullptr);
 
 /// @brief Tạo widget Thẻ Cơ cấu Doanh thu theo Thương hiệu / Nguyên liệu dạng Biểu đồ Tròn (Pie/Donut Chart)
-GtkWidget* createBrandDistributionCard(const std::vector<BrandShareStatItem>& brands);
+GtkWidget* createBrandDistributionCard(const Vector<BrandShareStatItem>& brands);
 
 /// @brief Tạo thanh tỷ lệ trạng thái đơn hàng (Order Pipeline Segmented Bar) cho Admin Dashboard chuẩn DESIGN.md T17
 GtkWidget* createOrderStatusPipelineBar(int completed, int shipping, int pending, int cancelled);

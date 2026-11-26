@@ -1,6 +1,8 @@
 #ifndef TRANSACTION_COORDINATOR_H
 #define TRANSACTION_COORDINATOR_H
 
+#include "../core/Stack.h"
+#include "../core/Vector.h"
 #include "FileHelper.h"
 #include "StringHelper.h"
 #include <filesystem>
@@ -9,7 +11,6 @@
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <vector>
 
 
 /**
@@ -39,8 +40,8 @@ public:
   };
 
 private:
-  std::vector<ParticipantRecord> participants;
-  std::vector<std::function<void()>> rollbackCallbacks;
+  Vector<ParticipantRecord> participants;
+  Stack<std::function<void()>> rollbackCallbacks;
   std::string manifestPath = "";
   bool active = false;
   bool committed = false;
@@ -124,7 +125,7 @@ public:
   }
 
   // Đăng ký callback hoàn nguyên RAM (ví dụ: reload lại repository)
-  void onRollback(std::function<void()> cb) { rollbackCallbacks.push_back(cb); }
+  void onRollback(std::function<void()> cb) { rollbackCallbacks.push(cb); }
 
   // Bắt đầu giao dịch: tạo bản sao lưu an toàn .tx_bak và ghi manifest
   bool begin() {
@@ -264,10 +265,11 @@ public:
     }
 
     // Thực thi các callback rollback RAM theo thứ tự ngược lại (LIFO)
-    for (auto it = rollbackCallbacks.rbegin(); it != rollbackCallbacks.rend();
-         ++it) {
+    while (!rollbackCallbacks.isEmpty()) {
+      std::function<void()> cb = std::move(rollbackCallbacks.top());
+      rollbackCallbacks.pop();
       try {
-        (*it)();
+        cb();
       } catch (const std::exception &e) {
         std::cerr << "[FileTransaction Ngoại lệ Rollback] " << e.what()
                   << std::endl;
@@ -293,7 +295,7 @@ public:
       return;
 
     // 1. Quét tìm tất cả các file .tx_manifest
-    std::vector<std::string> manifestFiles;
+    Vector<std::string> manifestFiles;
     std::string rootManifest = searchDirectory + "/.tx_manifest";
     if (std::filesystem::exists(rootManifest, ec)) {
       manifestFiles.push_back(rootManifest);
@@ -327,7 +329,7 @@ public:
 
       std::string line;
       std::string status = "UNKNOWN";
-      std::vector<ParticipantRecord> records;
+      Vector<ParticipantRecord> records;
       bool firstLine = true;
 
       while (std::getline(in, line)) {
@@ -345,7 +347,7 @@ public:
         } else if (line.rfind("PARTICIPANT|", 0) == 0) {
           std::stringstream ss(line);
           std::string token;
-          std::vector<std::string> parts;
+          Vector<std::string> parts;
           while (std::getline(ss, token, '|')) {
             parts.push_back(token);
           }

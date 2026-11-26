@@ -1,6 +1,8 @@
 #ifndef PRODUCT_MARKETING_REPOSITORY_H
 #define PRODUCT_MARKETING_REPOSITORY_H
 
+#include "../core/HashTable.h"
+#include "../core/Vector.h"
 #include "../utils/FileHelper.h"
 #include "../utils/PathHelper.h"
 #include "../utils/StringHelper.h"
@@ -9,8 +11,6 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <unordered_map>
-#include <vector>
 
 struct ProductMarketingRecord {
     std::string productId;
@@ -19,7 +19,7 @@ struct ProductMarketingRecord {
     std::string saleEnd;
     bool installmentEnabled = false;
     std::string installmentNote;
-    std::vector<std::string> colors;
+    Vector<std::string> colors;
     int warrantyMonths = 12;
     int returnDays = 30;
 
@@ -85,8 +85,8 @@ struct ProductMarketingRecord {
 class ProductMarketingRepository {
 private:
     std::string filePath;
-    std::vector<ProductMarketingRecord> records;
-    std::unordered_map<std::string, size_t> indexByProductId;
+    Vector<ProductMarketingRecord> records;
+    HashTable<std::string, size_t> indexByProductId;
 
     void rebuildIndex() {
         indexByProductId.clear();
@@ -101,7 +101,7 @@ public:
 
     const std::string& getFilePath() const { return filePath; }
     std::string getResolvedFilePath() const { return PathHelper::resolveDataPath(filePath); }
-    const std::vector<ProductMarketingRecord>& getAll() const { return records; }
+    const Vector<ProductMarketingRecord>& getAll() const { return records; }
 
     bool loadFromFile() {
         records.clear();
@@ -138,9 +138,9 @@ public:
 
             ProductMarketingRecord rec;
             if (ProductMarketingRecord::fromFileLine(line, rec)) {
-                auto it = indexByProductId.find(rec.productId);
-                if (it != indexByProductId.end()) {
-                    records[it->second] = rec;
+                const size_t* idxPtr = indexByProductId.find(rec.productId);
+                if (idxPtr != nullptr && *idxPtr < records.size()) {
+                    records[*idxPtr] = rec;
                 } else {
                     indexByProductId[rec.productId] = records.size();
                     records.push_back(rec);
@@ -162,17 +162,17 @@ public:
     }
 
     const ProductMarketingRecord* findByProductId(const std::string& productId) const {
-        auto it = indexByProductId.find(productId);
-        if (it != indexByProductId.end() && it->second < records.size()) {
-            return &records[it->second];
+        const size_t* idxPtr = indexByProductId.find(productId);
+        if (idxPtr != nullptr && *idxPtr < records.size()) {
+            return &records[*idxPtr];
         }
         return nullptr;
     }
 
     ProductMarketingRecord getByProductId(const std::string& productId) const {
-        auto it = indexByProductId.find(productId);
-        if (it != indexByProductId.end() && it->second < records.size()) {
-            return records[it->second];
+        const size_t* idxPtr = indexByProductId.find(productId);
+        if (idxPtr != nullptr && *idxPtr < records.size()) {
+            return records[*idxPtr];
         }
         ProductMarketingRecord def;
         def.productId = productId;
@@ -180,9 +180,9 @@ public:
     }
 
     void setByProductId(const ProductMarketingRecord& record) {
-        auto it = indexByProductId.find(record.productId);
-        if (it != indexByProductId.end() && it->second < records.size()) {
-            records[it->second] = record;
+        const size_t* idxPtr = indexByProductId.find(record.productId);
+        if (idxPtr != nullptr && *idxPtr < records.size()) {
+            records[*idxPtr] = record;
             return;
         }
         indexByProductId[record.productId] = records.size();
@@ -190,11 +190,11 @@ public:
     }
 
     void removeByProductId(const std::string& productId) {
-        auto it = indexByProductId.find(productId);
-        if (it == indexByProductId.end() || it->second >= records.size()) {
+        const size_t* idxPtr = indexByProductId.find(productId);
+        if (idxPtr == nullptr || *idxPtr >= records.size()) {
             return;
         }
-        records.erase(records.begin() + static_cast<std::ptrdiff_t>(it->second));
+        records.removeAt(static_cast<int>(*idxPtr));
         rebuildIndex();
     }
 };

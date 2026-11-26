@@ -12,22 +12,20 @@ private:
     Account account;    // Tài khoản đăng nhập
 
 public:
-    Customer();
+    Customer(); // Tạo khách hàng mới với điểm tích lũy bằng 0
     Customer(std::string id, Name name, std::string phone, std::string email, 
-             std::string address, std::string username, std::string password, int points = 0);
+             std::string address, std::string username, std::string password, int points = 0); // Tạo khách hàng cùng thông tin cá nhân và đăng nhập
 
-    int getPoints() const;
-    void setPoints(int p);
-    void addPoints(int p);
-    bool deductPoints(int p);
+    int getPoints() const; // Lấy số điểm tích lũy
+    void setPoints(int p); // Gán số điểm tích lũy
+    void addPoints(int p); // Cộng thêm điểm dương vào số dư
+    bool deductPoints(int p); // Trừ điểm nếu số dư đủ, trả về kết quả
 
-    Account& getAccount();
-    const Account& getAccount() const;
-    void setAccount(const Account& acc);
+    Account& getAccount(); // Lấy tài khoản để có thể chỉnh sửa
+    const Account& getAccount() const; // Lấy tài khoản chỉ đọc
+    void setAccount(const Account& acc); // Gán tài khoản cho khách hàng
 
     // Định dạng lưu file Customers.txt
-    // Format: id|firstName|middleName|lastName|phoneNumber|email|username|passwordHash|points|address|accountId|active
-    // passwordHash: chuỗi PBKDF2 (pbkdf2-sha256$...). active: 1/0 (thiếu cột = 1, tương thích file cũ).
     std::string toFileString() const;
 
     // Đọc và phân tích một dòng từ Customers.txt

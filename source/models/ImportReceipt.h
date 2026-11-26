@@ -11,30 +11,30 @@
 
 class ImportReceipt {
 private:
-    std::string id;
-    std::string supplierId;
-    std::string employeeId;
-    Vector<OrderDetail> details;
-    DateTime importTime;
+    std::string id;                   // Mã phiếu nhập hàng
+    std::string supplierId;           // Mã nhà cung cấp
+    std::string employeeId;           // Mã nhân viên lập phiếu
+    Vector<OrderDetail> details;      // Danh sách sản phẩm và số lượng nhập
+    DateTime importTime;              // Thời điểm lập phiếu nhập
 
 public:
-    ImportReceipt();
-    ImportReceipt(std::string id, std::string supId, std::string empId);
+    ImportReceipt(); // Tạo phiếu nhập rỗng với thời điểm hiện tại
+    ImportReceipt(std::string id, std::string supId, std::string empId); // Tạo phiếu nhập gắn với nhà cung cấp và nhân viên
 
-    std::string getID() const;
-    std::string getSupplierId() const;
-    std::string getEmployeeId() const;
-    const Vector<OrderDetail>& getDetails() const;
-    DateTime getImportTime() const;
+    std::string getID() const; // Lấy mã phiếu nhập
+    std::string getSupplierId() const; // Lấy mã nhà cung cấp
+    std::string getEmployeeId() const; // Lấy mã nhân viên lập phiếu
+    const Vector<OrderDetail>& getDetails() const; // Lấy danh sách chi tiết nhập hàng chỉ đọc
+    DateTime getImportTime() const; // Lấy thời điểm nhập hàng
 
-    void setID(const std::string& receiptId);
-    void setSupplierId(const std::string& supId);
-    void setEmployeeId(const std::string& empId);
-    void setImportTime(const DateTime& dt);
+    void setID(const std::string& receiptId); // Cập nhật mã phiếu nhập
+    void setSupplierId(const std::string& supId); // Cập nhật nhà cung cấp
+    void setEmployeeId(const std::string& empId); // Cập nhật nhân viên lập phiếu
+    void setImportTime(const DateTime& dt); // Cập nhật thời điểm nhập
 
-    void addDetail(const OrderDetail& detail);
-    double calculateTotal() const;
-    std::string toFileString() const;
+    void addDetail(const OrderDetail& detail); // Thêm một dòng sản phẩm vào phiếu
+    double calculateTotal() const; // Tính tổng tiền nhập hàng
+    std::string toFileString() const; // Chuyển phiếu nhập thành một dòng để lưu tệp
 
     // Đọc và phân tích một dòng từ StockReceipts.txt
     static ImportReceipt fromFileLine(const std::string& line);

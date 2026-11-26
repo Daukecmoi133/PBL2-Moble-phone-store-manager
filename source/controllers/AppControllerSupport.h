@@ -16,9 +16,12 @@
 #include "../utils/PathHelper.h"
 #include "../utils/PricingCalculator.h"
 #include "../utils/TransactionCoordinator.h"
+#include "../core/Algorithms.h"
+#include "../core/HashSet.h"
+#include "../core/HashTable.h"
+#include "../core/Vector.h"
 #include "../utils/Utf8Helper.h"
 #include "AppController.h"
-#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -134,8 +137,8 @@ inline int calculateCivilDayDiff(const DateTime &fromDate,
   } while (0)
 
 template <typename Records>
-inline std::vector<std::string> collectIds(const Records &records) {
-  std::vector<std::string> ids;
+inline Vector<std::string> collectIds(const Records &records) {
+  Vector<std::string> ids;
   ids.reserve(records.size());
   for (const auto &record : records)
     ids.push_back(record.id);
@@ -143,8 +146,8 @@ inline std::vector<std::string> collectIds(const Records &records) {
 }
 
 template <typename Vec>
-inline std::vector<std::string> collectModelIds(const Vec &records) {
-  std::vector<std::string> ids;
+inline Vector<std::string> collectModelIds(const Vec &records) {
+  Vector<std::string> ids;
   ids.reserve(static_cast<size_t>(records.getSize()));
   for (int i = 0; i < records.getSize(); ++i) {
     ids.push_back(records[i].getID());
@@ -153,8 +156,8 @@ inline std::vector<std::string> collectModelIds(const Vec &records) {
 }
 
 template <typename PtrVec>
-inline std::vector<std::string> collectPtrIds(const PtrVec &records) {
-  std::vector<std::string> ids;
+inline Vector<std::string> collectPtrIds(const PtrVec &records) {
+  Vector<std::string> ids;
   ids.reserve(static_cast<size_t>(records.getSize()));
   for (int i = 0; i < records.getSize(); ++i) {
     if (records[i] != nullptr) {
@@ -164,10 +167,10 @@ inline std::vector<std::string> collectPtrIds(const PtrVec &records) {
   return ids;
 }
 
-inline std::vector<std::string>
+inline Vector<std::string>
 collectAllAccountIds(const EmployeeService *empService,
                      const CustomerService *custService) {
-  std::vector<std::string> ids;
+  Vector<std::string> ids;
   if (empService != nullptr) {
     const Vector<Employee *> &emps = empService->getAllEmployees();
     for (int i = 0; i < emps.getSize(); ++i) {
@@ -189,9 +192,9 @@ collectAllAccountIds(const EmployeeService *empService,
 
 // ==== Các hàm chuyển đổi Model <-> ViewModel ====
 
-inline std::vector<std::pair<std::string, std::string>>
+inline Vector<std::pair<std::string, std::string>>
 parseDetailedSpecs(const std::string &raw) {
-  std::vector<std::pair<std::string, std::string>> result;
+  Vector<std::pair<std::string, std::string>> result;
   std::istringstream stream(raw);
   std::string line;
   while (std::getline(stream, line)) {
@@ -217,7 +220,7 @@ parseDetailedSpecs(const std::string &raw) {
 }
 
 inline std::string serializeDetailedSpecs(
-    const std::vector<std::pair<std::string, std::string>> &specs) {
+    const Vector<std::pair<std::string, std::string>> &specs) {
   std::ostringstream ss;
   for (const auto &kv : specs) {
     ss << kv.first << ":" << kv.second << "\n";

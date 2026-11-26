@@ -2,18 +2,18 @@
 #define REVIEW_MANAGER_H
 
 #include "../../UI/viewmodels/ReviewViewModel.h"
+#include "../core/Algorithms.h"
+#include "../core/Vector.h"
 #include "DateTime.h"
 #include "FileHelper.h"
 #include "PathHelper.h"
 #include "SchemaHelper.h"
 #include "StringHelper.h"
 #include "TextCodec.h"
-#include <algorithm>
 #include <ctime>
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <vector>
 
 /**
  * @file ReviewManager.h
@@ -40,8 +40,8 @@ public:
     return resolved;
   }
 
-  static std::vector<ProductReviewViewModel> loadAllReviews() {
-    std::vector<ProductReviewViewModel> list;
+  static Vector<ProductReviewViewModel> loadAllReviews() {
+    Vector<ProductReviewViewModel> list;
     std::string path = getFilePath();
     std::ifstream file(path);
     if (!file.is_open()) {
@@ -98,7 +98,7 @@ public:
     return list;
   }
 
-  static bool saveAllReviews(const std::vector<ProductReviewViewModel> &all) {
+  static bool saveAllReviews(const Vector<ProductReviewViewModel> &all) {
     std::string path = getFilePath();
     return FileHelper::atomicWrite(path, [&](std::ofstream &file) {
       file << SchemaHelper::PRODUCT_REVIEWS_HEADER << "\n";
@@ -115,30 +115,30 @@ public:
     });
   }
 
-  static std::vector<ProductReviewViewModel>
+  static Vector<ProductReviewViewModel>
   getReviewsForProduct(const std::string &phoneId) {
-    std::vector<ProductReviewViewModel> all = loadAllReviews();
-    std::vector<ProductReviewViewModel> res;
+    Vector<ProductReviewViewModel> all = loadAllReviews();
+    Vector<ProductReviewViewModel> res;
     for (const auto &r : all) {
       if (r.phoneId == phoneId) {
         res.push_back(r);
       }
     }
     // Đảo ngược để bài mới nhất lên đầu
-    std::reverse(res.begin(), res.end());
+    CoreAlgo::reverse(res);
     return res;
   }
 
-  static std::vector<ProductReviewViewModel>
+  static Vector<ProductReviewViewModel>
   getReviewsForCustomer(const std::string &customerId) {
-    std::vector<ProductReviewViewModel> all = loadAllReviews();
-    std::vector<ProductReviewViewModel> res;
+    Vector<ProductReviewViewModel> all = loadAllReviews();
+    Vector<ProductReviewViewModel> res;
     for (const auto &r : all) {
       if (r.customerId == customerId) {
         res.push_back(r);
       }
     }
-    std::reverse(res.begin(), res.end());
+    CoreAlgo::reverse(res);
     return res;
   }
 
@@ -146,7 +146,7 @@ public:
                                          const std::string &customerId) {
     if (phoneId.empty() || customerId.empty())
       return false;
-    std::vector<ProductReviewViewModel> all = loadAllReviews();
+    Vector<ProductReviewViewModel> all = loadAllReviews();
     for (const auto &r : all) {
       if (r.phoneId == phoneId && r.customerId == customerId) {
         return true;
@@ -159,7 +159,7 @@ public:
   getCustomerReview(const std::string &phoneId, const std::string &customerId) {
     if (phoneId.empty() || customerId.empty())
       return ProductReviewViewModel();
-    std::vector<ProductReviewViewModel> all = loadAllReviews();
+    Vector<ProductReviewViewModel> all = loadAllReviews();
     for (const auto &r : all) {
       if (r.phoneId == phoneId && r.customerId == customerId) {
         return r;
@@ -169,7 +169,7 @@ public:
   }
 
   static bool upsertReview(const ProductReviewViewModel &review) {
-    std::vector<ProductReviewViewModel> all = loadAllReviews();
+    Vector<ProductReviewViewModel> all = loadAllReviews();
     bool found = false;
     for (auto &r : all) {
       if (r.phoneId == review.phoneId && r.customerId == review.customerId) {

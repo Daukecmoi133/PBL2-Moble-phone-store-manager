@@ -3,8 +3,8 @@
 
 #include <gtk/gtk.h>
 #include <string>
-#include <vector>
 #include <functional>
+#include "../../source/core/Vector.h"
 #include "../viewmodels/ProductViewModel.h"
 
 class AppController;

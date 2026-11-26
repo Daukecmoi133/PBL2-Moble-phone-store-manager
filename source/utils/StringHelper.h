@@ -1,7 +1,6 @@
 #ifndef STRINGHELPER_H
 #define STRINGHELPER_H
 
-#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdint>

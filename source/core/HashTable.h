@@ -1,9 +1,11 @@
 #ifndef HASHTABLE_H
 #define HASHTABLE_H
 
+#include "Vector.h"
 #include <iostream>
-#include <string>
 #include <stdexcept>
+#include <string>
+#include <utility>
 
 // Hàm băm mặc định cho int và std::string - overloading
 template <typename K>
@@ -46,106 +48,216 @@ private:
 
     HashNode** table;
     int capacity;
-    int size;
+    int nodeCount;
     Hash hasher;
 
-    int hashIndex(const K& key) const; 
-    void rehash(); 
+    int hashIndex(const K& key) const;
+    void rehash(int targetCapacity = 0);
 
 public:
-    HashTable(int initCapacity = 17); // Hàm dựng 
+    HashTable(int initCapacity = 17); // Hàm dựng
+    HashTable(const HashTable& other); // Hàm sao chép sâu
+    HashTable(HashTable&& other) noexcept; // Hàm di chuyển vùng nhớ
     ~HashTable(); // Hàm hủy
 
-    // Không cho phép copy nông để tránh lỗi dangling pointer - con trỏ trỏ về dữ liệu không tồn tại / hợp lệ gây giá trị rác / crash chương trình
-    HashTable(const HashTable&) = delete;
-    HashTable& operator=(const HashTable&) = delete;
+    HashTable& operator=(const HashTable& other); // Toán tử gán sao chép sâu
+    HashTable& operator=(HashTable&& other) noexcept; // Toán tử gán di chuyển
 
-    void insert(const K& key, const V& value); // Hàm insert đúng tiêu chuẩn tên gọi
-    V* find(const K& key); // Hàm find đúng tiêu chuẩn tên gọi -  sử dụng chạy tuần tự - Hàm cho phép sửa HashTable
-    const V* find(const K& key) const; // Hàm find đúng tiêu chuẩn tên gọi -  sử dụng chạy tuần tự - // Hàm không cho phép sử HashTabe
-    bool contains(const K& key) const; // Hàm có chức năng kiểm tra sự tồn tại của key
-    bool remove(const K& key); // Hàm có chức năng xóa Node ra khỏi HashTable
-    void clear();  // Hàm có chức năng giải phóng toàn bộ HashTable -> trả về 1 HashTable rỗng
+    void reserve(int expectedCount); // Cấp phát trước bucket theo số lượng phần tử dự kiến
+    void insert(const K& key, const V& value); // Hàm chèn hoặc cập nhật giá trị theo khóa
+    V& getOrInsert(const K& key, const V& defaultValue = V()); // Trả về tham chiếu tới value, tự tạo nếu chưa có
+    V& operator[](const K& key); // Toán tử truy xuất/chèn theo khóa
 
-    int getSize() const; // Hàm có chức năng trả về số lượng Node hiện tại có trong HashTable
-    int getCapacity() const;  // Hàm có chức năng trả về sức chứa của HashTable
-    bool isEmpty() const;  // Hàm trả về HashTable có rỗng hay không
+    V* find(const K& key); // Tìm kiếm theo key - cho phép sửa value
+    const V* find(const K& key) const; // Tìm kiếm theo key - chỉ đọc
+    bool contains(const K& key) const; // Kiểm tra sự tồn tại của key
+    bool remove(const K& key); // Xóa Node theo key khỏi HashTable
+    void clear(); // Giải phóng toàn bộ HashTable
+
+    template <typename Func>
+    void forEach(Func fn) const; // Duyệt toàn bộ (key, value) chỉ đọc
+    template <typename Func>
+    void forEachMutable(Func fn); // Duyệt toàn bộ (key, value) cho phép sửa value
+
+    Vector<K> keys() const; // Trả về danh sách các key
+    Vector<V> values() const; // Trả về danh sách các value
+
+    int getSize() const; // Trả về số lượng Node hiện có trong HashTable
+    size_t size() const; // Tương thích size_t
+    int getCapacity() const; // Trả về sức chứa (số bucket) của HashTable
+    bool isEmpty() const; // Kiểm tra bảng băm có rỗng không
+    bool empty() const;
 };
 
 // ================= IMPLEMENTATION HASHTABLE =================
 
 template <typename K, typename V, typename Hash>
-HashTable<K, V, Hash>::HashNode::HashNode(const K& k, const V& v) // Hàm tạo Node mới
+HashTable<K, V, Hash>::HashNode::HashNode(const K& k, const V& v)
     : key(k), value(v), next(nullptr) {}
 
 template <typename K, typename V, typename Hash>
-int HashTable<K, V, Hash>::hashIndex(const K& key) const { 
-    // Hàm lấy vị trí của key trong HashTable
-    return static_cast<int>(hasher(key) % capacity);
+int HashTable<K, V, Hash>::hashIndex(const K& key) const {
+    if (capacity <= 0) return 0;
+    return static_cast<int>(hasher(key) % static_cast<unsigned long>(capacity));
 }
 
 template <typename K, typename V, typename Hash>
-void HashTable<K, V, Hash>::rehash() {
-    // Hàm có chức năng thay đổi kích thức HashTable
-    int oldCapacity = capacity;
-    HashNode** oldTable = table;
+void HashTable<K, V, Hash>::rehash(int targetCapacity) {
+    int newCap = targetCapacity > 0 ? targetCapacity : (capacity > 0 ? capacity * 2 + 1 : 17);
+    if (table != nullptr && newCap <= capacity) return;
 
-    capacity = capacity * 2 + 1;
-    table = new HashNode*[capacity]();
-    size = 0;
-
-    for (int i = 0; i < oldCapacity; ++i) {
-        HashNode* curr = oldTable[i];
-        while (curr != nullptr) {
-            insert(curr->key, curr->value);
-            HashNode* temp = curr;
-            curr = curr->next;
-            delete temp;
+    HashNode** newTable = new HashNode*[newCap]();
+    if (table != nullptr) {
+        for (int i = 0; i < capacity; ++i) {
+            HashNode* curr = table[i];
+            while (curr != nullptr) {
+                HashNode* nextNode = curr->next;
+                int newIdx = static_cast<int>(hasher(curr->key) % static_cast<unsigned long>(newCap));
+                curr->next = newTable[newIdx];
+                newTable[newIdx] = curr;
+                curr = nextNode;
+            }
         }
+        delete[] table;
     }
-    delete[] oldTable;
+    table = newTable;
+    capacity = newCap;
 }
 
 template <typename K, typename V, typename Hash>
-HashTable<K, V, Hash>::HashTable(int initCapacity) 
-    : capacity(initCapacity > 0 ? initCapacity : 17), size(0) {
+HashTable<K, V, Hash>::HashTable(int initCapacity)
+    : capacity(initCapacity > 0 ? initCapacity : 17), nodeCount(0) {
     table = new HashNode*[capacity]();
+}
+
+template <typename K, typename V, typename Hash>
+HashTable<K, V, Hash>::HashTable(const HashTable& other)
+    : table(nullptr),
+      capacity(other.capacity > 0 ? other.capacity : 17),
+      nodeCount(0),
+      hasher(other.hasher) {
+    table = new HashNode*[capacity]();
+    other.forEach([this](const K& k, const V& v) {
+        insert(k, v);
+    });
+}
+
+template <typename K, typename V, typename Hash>
+HashTable<K, V, Hash>::HashTable(HashTable&& other) noexcept
+    : table(other.table),
+      capacity(other.capacity),
+      nodeCount(other.nodeCount),
+      hasher(std::move(other.hasher)) {
+    other.table = nullptr;
+    other.capacity = 0;
+    other.nodeCount = 0;
 }
 
 template <typename K, typename V, typename Hash>
 HashTable<K, V, Hash>::~HashTable() {
     clear();
     delete[] table;
+    table = nullptr;
+    capacity = 0;
+}
+
+template <typename K, typename V, typename Hash>
+HashTable<K, V, Hash>& HashTable<K, V, Hash>::operator=(const HashTable& other) {
+    if (this != &other) {
+        HashTable tmp(other);
+        *this = std::move(tmp);
+    }
+    return *this;
+}
+
+template <typename K, typename V, typename Hash>
+HashTable<K, V, Hash>& HashTable<K, V, Hash>::operator=(HashTable&& other) noexcept {
+    if (this != &other) {
+        clear();
+        delete[] table;
+        table = other.table;
+        capacity = other.capacity;
+        nodeCount = other.nodeCount;
+        hasher = std::move(other.hasher);
+
+        other.table = nullptr;
+        other.capacity = 0;
+        other.nodeCount = 0;
+    }
+    return *this;
+}
+
+template <typename K, typename V, typename Hash>
+void HashTable<K, V, Hash>::reserve(int expectedCount) {
+    if (expectedCount <= 0) return;
+    int needed = static_cast<int>(static_cast<double>(expectedCount) / 0.75) + 1;
+    if (table == nullptr || needed > capacity) {
+        rehash(needed | 1);
+    }
 }
 
 template <typename K, typename V, typename Hash>
 void HashTable<K, V, Hash>::insert(const K& key, const V& value) {
-    if (static_cast<double>(size + 1) / capacity > 0.75) {
-        // LoadFactor = 0.75 là ngưỡng an toàn đảm bảo về tốc độ truy xuất - bộ nhớ 
-        rehash();
+    if (table == nullptr || capacity <= 0) {
+        rehash(17);
     }
 
     int index = hashIndex(key);
     HashNode* curr = table[index];
-
     while (curr != nullptr) {
         if (curr->key == key) {
-            // Cập nhật nếu đã tồn tại
-            curr->value = value; 
+            curr->value = value;
             return;
         }
         curr = curr->next;
     }
 
+    if (static_cast<double>(nodeCount + 1) / capacity > 0.75) {
+        rehash(capacity * 2 + 1);
+        index = hashIndex(key);
+    }
+
     HashNode* newNode = new HashNode(key, value);
     newNode->next = table[index];
     table[index] = newNode;
-    ++size;
+    ++nodeCount;
+}
+
+template <typename K, typename V, typename Hash>
+V& HashTable<K, V, Hash>::getOrInsert(const K& key, const V& defaultValue) {
+    if (table == nullptr || capacity <= 0) {
+        rehash(17);
+    }
+
+    int index = hashIndex(key);
+    HashNode* curr = table[index];
+    while (curr != nullptr) {
+        if (curr->key == key) {
+            return curr->value;
+        }
+        curr = curr->next;
+    }
+
+    if (static_cast<double>(nodeCount + 1) / capacity > 0.75) {
+        rehash(capacity * 2 + 1);
+        index = hashIndex(key);
+    }
+
+    HashNode* newNode = new HashNode(key, defaultValue);
+    newNode->next = table[index];
+    table[index] = newNode;
+    ++nodeCount;
+    return newNode->value;
+}
+
+template <typename K, typename V, typename Hash>
+V& HashTable<K, V, Hash>::operator[](const K& key) {
+    return getOrInsert(key, V());
 }
 
 template <typename K, typename V, typename Hash>
 V* HashTable<K, V, Hash>::find(const K& key) {
-    // Hàm tìm kiếm theo key - cho phép sửa value của phần tử tìm thấy
+    if (table == nullptr || capacity <= 0) return nullptr;
     int index = hashIndex(key);
     HashNode* curr = table[index];
 
@@ -155,12 +267,12 @@ V* HashTable<K, V, Hash>::find(const K& key) {
         }
         curr = curr->next;
     }
-    return nullptr; // Không tìm thấy
+    return nullptr;
 }
 
 template <typename K, typename V, typename Hash>
 const V* HashTable<K, V, Hash>::find(const K& key) const {
-    // Hàm tìm kiếm theo key - không cho phép sửa value (chỉ đọc)
+    if (table == nullptr || capacity <= 0) return nullptr;
     int index = hashIndex(key);
     HashNode* curr = table[index];
 
@@ -170,18 +282,17 @@ const V* HashTable<K, V, Hash>::find(const K& key) const {
         }
         curr = curr->next;
     }
-    return nullptr; // Không tìm thấy
+    return nullptr;
 }
 
 template <typename K, typename V, typename Hash>
 bool HashTable<K, V, Hash>::contains(const K& key) const {
-    // Hàm kiểm tra sự tồn tại của key trong bảng băm
     return find(key) != nullptr;
 }
 
 template <typename K, typename V, typename Hash>
 bool HashTable<K, V, Hash>::remove(const K& key) {
-    // Hàm xóa phần tử theo key khỏi bảng băm
+    if (table == nullptr || capacity <= 0) return false;
     int index = hashIndex(key);
     HashNode* curr = table[index];
     HashNode* prev = nullptr;
@@ -189,53 +300,103 @@ bool HashTable<K, V, Hash>::remove(const K& key) {
     while (curr != nullptr) {
         if (curr->key == key) {
             if (prev == nullptr) {
-                // Xóa node đầu của danh sách liên kết tại bucket
                 table[index] = curr->next;
             } else {
-                // Bỏ qua node hiện tại
                 prev->next = curr->next;
             }
             delete curr;
-            --size;
+            --nodeCount;
             return true;
         }
         prev = curr;
         curr = curr->next;
     }
-    return false; // Không tìm thấy key để xóa
+    return false;
 }
 
 template <typename K, typename V, typename Hash>
 void HashTable<K, V, Hash>::clear() {
-    // Hàm giải phóng toàn bộ các Node và dọn sạch bảng băm
+    if (table != nullptr) {
+        for (int i = 0; i < capacity; ++i) {
+            HashNode* curr = table[i];
+            while (curr != nullptr) {
+                HashNode* temp = curr;
+                curr = curr->next;
+                delete temp;
+            }
+            table[i] = nullptr;
+        }
+    }
+    nodeCount = 0;
+}
+
+template <typename K, typename V, typename Hash>
+template <typename Func>
+void HashTable<K, V, Hash>::forEach(Func fn) const {
+    if (table == nullptr || capacity <= 0) return;
     for (int i = 0; i < capacity; ++i) {
         HashNode* curr = table[i];
         while (curr != nullptr) {
-            HashNode* temp = curr;
+            fn(curr->key, curr->value);
             curr = curr->next;
-            delete temp;
         }
-        table[i] = nullptr;
     }
-    size = 0;
+}
+
+template <typename K, typename V, typename Hash>
+template <typename Func>
+void HashTable<K, V, Hash>::forEachMutable(Func fn) {
+    if (table == nullptr || capacity <= 0) return;
+    for (int i = 0; i < capacity; ++i) {
+        HashNode* curr = table[i];
+        while (curr != nullptr) {
+            fn(curr->key, curr->value);
+            curr = curr->next;
+        }
+    }
+}
+
+template <typename K, typename V, typename Hash>
+Vector<K> HashTable<K, V, Hash>::keys() const {
+    Vector<K> result(nodeCount > 0 ? nodeCount : 8);
+    forEach([&](const K& k, const V&) {
+        result.push_back(k);
+    });
+    return result;
+}
+
+template <typename K, typename V, typename Hash>
+Vector<V> HashTable<K, V, Hash>::values() const {
+    Vector<V> result(nodeCount > 0 ? nodeCount : 8);
+    forEach([&](const K&, const V& v) {
+        result.push_back(v);
+    });
+    return result;
 }
 
 template <typename K, typename V, typename Hash>
 int HashTable<K, V, Hash>::getSize() const {
-    // Hàm trả về số lượng Node hiện có trong bảng băm
-    return size;
+    return nodeCount;
+}
+
+template <typename K, typename V, typename Hash>
+size_t HashTable<K, V, Hash>::size() const {
+    return static_cast<size_t>(nodeCount);
 }
 
 template <typename K, typename V, typename Hash>
 int HashTable<K, V, Hash>::getCapacity() const {
-    // Hàm trả về sức chứa hiện tại của bảng băm
     return capacity;
 }
 
 template <typename K, typename V, typename Hash>
 bool HashTable<K, V, Hash>::isEmpty() const {
-    // Hàm kiểm tra bảng băm có rỗng không
-    return size == 0;
+    return nodeCount == 0;
+}
+
+template <typename K, typename V, typename Hash>
+bool HashTable<K, V, Hash>::empty() const {
+    return nodeCount == 0;
 }
 
 #endif // HASHTABLE_H

@@ -2,7 +2,7 @@
 #define PRODUCT_VIEWMODEL_H
 
 #include <string>
-#include <vector>
+#include "../../source/core/Vector.h"
 #include "../../source/utils/AppClock.h"
 #include "../../source/utils/DateTime.h"
 
@@ -60,7 +60,7 @@ struct ProductItemViewModel {
   std::string saleEnd;             // Ngày kết thúc sale (dd/MM/yyyy)
   bool installmentEnabled;         // Có hỗ trợ trả góp 0% không
   std::string installmentNote;     // Ghi chú trả góp
-  std::vector<std::string> colors; // Danh sách màu sắc thực tế
+  Vector<std::string> colors;      // Danh sách màu sắc thực tế
   int warrantyMonths;              // Thời hạn bảo hành chính hãng (tháng)
   int returnDays;                  // Thời hạn đổi trả (ngày)
 
@@ -68,17 +68,17 @@ struct ProductItemViewModel {
   std::string baseModel; // Dòng máy gốc (vd: "iPhone 15 Pro Max")
   std::string color;     // Màu sắc cụ thể của Phone này
   std::string capacity;  // Dung lượng cụ thể của Phone này
-  std::vector<std::string> availableCapacities; // Danh sách dung lượng hỗ trợ
+  Vector<std::string> availableCapacities; // Danh sách dung lượng hỗ trợ
 
   // Mô tả chi tiết & Điểm nổi bật
   std::string shortHighlights;
   std::string description;
 
   // Bảng thông số chi tiết (cặp Nhãn - Giá trị)
-  std::vector<std::pair<std::string, std::string>> detailedSpecs;
+  Vector<std::pair<std::string, std::string>> detailedSpecs;
 
   // Thư viện ảnh đầy đủ của sản phẩm
-  std::vector<ProductImageItem> images;
+  Vector<ProductImageItem> images;
 
   ProductItemViewModel()
       : importPrice(0.0), sellingPrice(0.0), actualStock(0), reservedStock(0),

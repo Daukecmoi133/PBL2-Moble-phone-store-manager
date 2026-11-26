@@ -1,14 +1,28 @@
 phoneId|customerId|customerName|ratingStars|comment|reviewTime
-PHN-000102|CUS-000001|Nguyễn Văn B|5|Máy dùng cực mượt mà, khung titan nhẹ hơn hẳn bản 14 Pro Max. Pin dùng thoải mái cả ngày dài!|15/09/2026 14:30
-PHN-000102|CUS-000002|Trần Thị Mai|5|Camera zoom quang 5x rất ấn tượng, chụp đêm sắc nét. Cửa hàng tư vấn nhiệt tình, đóng seal nguyên vẹn.|16/09/2026 11:20
-PHN-000103|CUS-000003|Lê Hoàng Nam|5|Màn hình phẳng chống chói cực tốt ngoài trời, bút S-Pen tiện ghi chú công việc. Rất hài lòng!|17/09/2026 09:45
-PHN-000101|CUS-000001|Nguyễn Văn B|5|Thiết kế mỏng nhẹ, pin 7000mAh trâu bất ngờ. Sạc 45W cũng khá nhanh. Trong tầm giá 14 triệu quá ổn.|18/09/2026 16:15
-PHN-000104|CUS-000002|Trần Thị Mai|5|Cụm camera Leica chụp ảnh màu sắc nghệ thuật xuất sắc. HyperOS mượt, phụ kiện tặng kèm đầy đủ.|20/09/2026 17:05
-PHN-000105|CUS-000003|Lê Hoàng Nam|4|Thiết kế nhỏ gọn, cầm 1 tay rất tiện. Màn hình sáng đẹp, iOS ổn định mượt mà.|21/09/2026 10:10
-PHN-000101|CUS-000001|Nguyen Van B|5|Máy tuyệt vời, màn hình rất đẹp!|11/11/2026 22:05
-PHN-000101|CUS-000001|Nguyen Van B|5|Máy tuyệt vời, màn hình rất đẹp!|11/11/2026 22:06
-PHN-000101|CUS-000001|Nguyen Van B|5|Máy tuyệt vời, màn hình rất đẹp!|11/11/2026 22:06
-PHN-000101|CUS-000001|Nguyen Van B|5|Máy tuyệt vời, màn hình rất đẹp!|11/11/2026 22:07
-PHN-000101|CUS-000001|Nguyen Van B|5|Máy tuyệt vời, màn hình rất đẹp!|11/11/2026 22:07
-PHN-000101|CUS-000001|Nguyen Van B|5|Máy tuyệt vời, màn hình rất đẹp!|11/11/2026 22:08
-PHN-000107|CUS-000001|Nguyen Van B|5|tuyet zoi|11/11/2026 23:36
+PHN-000102|CUS-000001|Nguyễn Văn B|5|Máy dùng cực mượt mà, khung titan nhẹ hơn hẳn bản 14 Pro Max. Pin dùng thoải mái cả ngày dài!|15/09/2026 14:30:00
+PHN-000102|CUS-000002|Trần Thị Mai|5|Camera zoom quang 5x rất ấn tượng, chụp đêm sắc nét. Cửa hàng tư vấn nhiệt tình, đóng seal nguyên vẹn.|16/09/2026 11:20:00
+PHN-000103|CUS-000003|Lê Hoàng Nam|5|Màn hình phẳng chống chói cực tốt ngoài trời, bút S-Pen tiện ghi chú công việc. Rất hài lòng!|17/09/2026 09:45:00
+PHN-000101|CUS-000001|Nguyễn Văn B|5|Thiết kế mỏng nhẹ, pin 7000mAh trâu bất ngờ. Sạc nhanh SuperVOOC 80W rất tiện. Trong tầm giá 14 triệu quá ổn.|18/09/2026 16:15:00
+PHN-000104|CUS-000002|Trần Thị Mai|5|Cụm camera Leica chụp ảnh màu sắc nghệ thuật xuất sắc. HyperOS mượt, phụ kiện tặng kèm đầy đủ.|20/09/2026 17:05:00
+PHN-000105|CUS-000003|Lê Hoàng Nam|4|Thiết kế nhỏ gọn, cầm 1 tay rất tiện. Màn hình sáng đẹp, iOS ổn định mượt mà.|21/09/2026 10:10:00
+PHN-000107|CUS-000001|Nguyễn Văn B|5|Máy tuyệt vời, cầm chắc tay, camera đỉnh cao!|11/11/2026 23:36:00
+PHN-000120|CUS-000004|Phan Gia Bảo|5|Máy thiết kế rất đẹp và cầm chắc tay. Màn hình 120Hz siêu mượt, nhân viên cửa hàng tư vấn nhiệt tình!|04/10/2026 19:40:01
+PHN-000139|CUS-000005|Đỗ Thị Thanh Trúc|5|Hiệu năng cực kỳ ổn định, mở ứng dụng nhanh, chơi game mát máy. Đóng gói nguyên seal đầy đủ phụ kiện.|03/10/2026 23:32:17
+PHN-000117|CUS-000006|Lý Minh Khôi|5|Camera chụp thiếu sáng xuất sắc, màu sắc chân thực. Pin dùng thoải mái cả ngày dài không lo hết.|06/10/2026 19:41:57
+PHN-000152|CUS-000007|Ngô Thị Bích Ngọc|4|Máy chính hãng VN/A bảo hành đầy đủ, giao hàng nhanh. Điểm trừ nhẹ là phụ kiện kèm hộp hơi tối giản.|08/10/2026 00:19:43
+PHN-000112|CUS-000010|Đinh Xuân Trường|5|Rất ưng ý với mức giá này tại cửa hàng, có hỗ trợ trả góp 0% nhanh gọn. Sẽ tiếp tục ủng hộ!|10/10/2026 13:28:14
+PHN-000135|CUS-000011|Dương Ngọc Khánh Huyền|5|Màn hình sáng rõ kể cả dưới trời nắng gắt, loa kép nghe nhạc hay, nhận máy đúng hẹn.|13/10/2026 16:37:12
+PHN-000132|CUS-000012|Tạ Quang Dũng|5|Máy thiết kế rất đẹp và cầm chắc tay. Màn hình 120Hz siêu mượt, nhân viên cửa hàng tư vấn nhiệt tình!|14/10/2026 21:45:20
+PHN-000141|CUS-000013|Trịnh Thị Phương Thảo|5|Hiệu năng cực kỳ ổn định, mở ứng dụng nhanh, chơi game mát máy. Đóng gói nguyên seal đầy đủ phụ kiện.|15/10/2026 21:26:29
+PHN-000114|CUS-000015|Cao Thị Hồng Nhung|5|Camera chụp thiếu sáng xuất sắc, màu sắc chân thực. Pin dùng thoải mái cả ngày dài không lo hết.|18/10/2026 17:00:06
+PHN-000145|CUS-000016|Lương Văn Hải|4|Máy chính hãng VN/A bảo hành đầy đủ, giao hàng nhanh. Điểm trừ nhẹ là phụ kiện kèm hộp hơi tối giản.|19/10/2026 16:25:05
+PHN-000101|CUS-000019|Hà Thị Cẩm Tiên|5|Rất ưng ý với mức giá này tại cửa hàng, có hỗ trợ trả góp 0% nhanh gọn. Sẽ tiếp tục ủng hộ!|22/10/2026 17:51:17
+PHN-000161|CUS-000021|Quách Thị Bảo Trâm|5|Màn hình sáng rõ kể cả dưới trời nắng gắt, loa kép nghe nhạc hay, nhận máy đúng hẹn.|25/10/2026 19:03:32
+PHN-000118|CUS-000023|Lâm Thị Kiều Oanh|5|Máy thiết kế rất đẹp và cầm chắc tay. Màn hình 120Hz siêu mượt, nhân viên cửa hàng tư vấn nhiệt tình!|27/10/2026 13:09:03
+PHN-000139|CUS-000024|Thái Hữu Nghĩa|5|Hiệu năng cực kỳ ổn định, mở ứng dụng nhanh, chơi game mát máy. Đóng gói nguyên seal đầy đủ phụ kiện.|29/10/2026 15:05:50
+PHN-000166|CUS-000026|La Thành Công|5|Camera chụp thiếu sáng xuất sắc, màu sắc chân thực. Pin dùng thoải mái cả ngày dài không lo hết.|01/11/2026 19:05:00
+PHN-000133|CUS-000027|Phùng Thị Tú Anh|4|Máy chính hãng VN/A bảo hành đầy đủ, giao hàng nhanh. Điểm trừ nhẹ là phụ kiện kèm hộp hơi tối giản.|02/11/2026 15:45:28
+PHN-000140|CUS-000028|Mạc Đình Khang|5|Rất ưng ý với mức giá này tại cửa hàng, có hỗ trợ trả góp 0% nhanh gọn. Sẽ tiếp tục ủng hộ!|05/11/2026 14:33:21
+PHN-000144|CUS-000029|Từ Ngọc Minh Thư|5|Màn hình sáng rõ kể cả dưới trời nắng gắt, loa kép nghe nhạc hay, nhận máy đúng hẹn.|07/11/2026 20:59:50
+PHN-000150|CUS-000032|Chu Anh Quân|5|Máy thiết kế rất đẹp và cầm chắc tay. Màn hình 120Hz siêu mượt, nhân viên cửa hàng tư vấn nhiệt tình!|10/11/2026 22:22:36
+PHN-000119|CUS-000033|Khổng Thị Thùy Dương|5|Hiệu năng cực kỳ ổn định, mở ứng dụng nhanh, chơi game mát máy. Đóng gói nguyên seal đầy đủ phụ kiện.|10/11/2026 19:50:41

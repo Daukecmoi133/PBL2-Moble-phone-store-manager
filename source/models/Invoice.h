@@ -13,56 +13,56 @@
 
 class Invoice {
 private:
-    std::string id;
-    std::string orderId;
-    std::string customerId;
-    std::string employeeId;
-    PaymentMethod paymentMethod;
-    Vector<OrderDetail> details;
-    DateTime createTime;
-    double discountAmount;
-    std::string discountCode;
-    double vatRate;
-    double vatAmount;
-    bool vatApplied;
+    std::string id;                   // Mã hóa đơn
+    std::string orderId;              // Mã đơn hàng được lập hóa đơn
+    std::string customerId;           // Mã khách hàng
+    std::string employeeId;           // Mã nhân viên lập hóa đơn
+    PaymentMethod paymentMethod;      // Phương thức thanh toán
+    Vector<OrderDetail> details;      // Danh sách sản phẩm trên hóa đơn
+    DateTime createTime;              // Thời điểm tạo hóa đơn
+    double discountAmount;            // Số tiền giảm giá áp dụng
+    std::string discountCode;         // Mã giảm giá đã sử dụng
+    double vatRate;                   // Thuế suất VAT
+    double vatAmount;                 // Tiền VAT được tính
+    bool vatApplied;                  // Cho biết hóa đơn có ghi nhận VAT hay thuộc dữ liệu cũ
 
 public:
-    Invoice();
+    Invoice(); // Tạo hóa đơn mặc định chưa có chi tiết
     Invoice(std::string id, std::string orderId, std::string custId, 
             std::string empId, PaymentMethod pay, const Vector<OrderDetail>& dets, 
-            double discount = 0.0, std::string discCode = "");
+            double discount = 0.0, std::string discCode = ""); // Tạo hóa đơn từ đơn hàng và thông tin thanh toán
 
-    std::string getID() const;
-    std::string getOrderId() const;
-    std::string getCustomerId() const;
-    std::string getEmployeeId() const;
-    PaymentMethod getPaymentMethod() const;
-    const Vector<OrderDetail>& getDetails() const;
-    Vector<OrderDetail>& getDetails();
-    DateTime getCreateTime() const;
-    double getDiscountAmount() const;
-    std::string getDiscountCode() const;
-    double getVatRate() const;
-    double getVatAmount() const;
-    bool isVatApplied() const;
-    bool isLegacyNoVat() const;
+    std::string getID() const; // Lấy mã hóa đơn
+    std::string getOrderId() const; // Lấy mã đơn hàng liên quan
+    std::string getCustomerId() const; // Lấy mã khách hàng
+    std::string getEmployeeId() const; // Lấy mã nhân viên lập hóa đơn
+    PaymentMethod getPaymentMethod() const; // Lấy phương thức thanh toán
+    const Vector<OrderDetail>& getDetails() const; // Lấy danh sách chi tiết chỉ đọc
+    Vector<OrderDetail>& getDetails(); // Lấy danh sách chi tiết để chỉnh sửa
+    DateTime getCreateTime() const; // Lấy thời điểm tạo hóa đơn
+    double getDiscountAmount() const; // Lấy số tiền giảm giá
+    std::string getDiscountCode() const; // Lấy mã giảm giá đã áp dụng
+    double getVatRate() const; // Lấy thuế suất VAT
+    double getVatAmount() const; // Lấy số tiền VAT
+    bool isVatApplied() const; // Kiểm tra hóa đơn có áp dụng VAT
+    bool isLegacyNoVat() const; // Kiểm tra hóa đơn thuộc dữ liệu cũ không lưu VAT
 
-    void setID(const std::string& invoiceId);
-    void setOrderId(const std::string& ordId);
-    void setCustomerId(const std::string& custId);
-    void setEmployeeId(const std::string& empId);
-    void setPaymentMethod(PaymentMethod pay);
-    void setCreateTime(const DateTime& dt);
-    void setDiscountAmount(double d);
-    void setDiscountCode(const std::string& code);
-    void setVat(double rate, double amount, bool applied = true);
+    void setID(const std::string& invoiceId); // Cập nhật mã hóa đơn
+    void setOrderId(const std::string& ordId); // Gán đơn hàng liên quan
+    void setCustomerId(const std::string& custId); // Gán khách hàng
+    void setEmployeeId(const std::string& empId); // Gán nhân viên lập hóa đơn
+    void setPaymentMethod(PaymentMethod pay); // Cập nhật phương thức thanh toán
+    void setCreateTime(const DateTime& dt); // Cập nhật thời điểm tạo hóa đơn
+    void setDiscountAmount(double d); // Cập nhật số tiền giảm giá
+    void setDiscountCode(const std::string& code); // Gán mã giảm giá đã áp dụng
+    void setVat(double rate, double amount, bool applied = true); // Gán thuế suất, tiền VAT và trạng thái áp dụng
 
-    void addDetail(const OrderDetail& d);
-    double calculateSubtotal() const;
-    double calculateNetRevenue() const;
-    PricingBreakdown getPricingBreakdown() const;
-    double calculateTotal() const;
-    std::string toFileString() const;
+    void addDetail(const OrderDetail& d); // Thêm sản phẩm vào hóa đơn
+    double calculateSubtotal() const; // Tính tổng tiền hàng trước giảm giá và VAT
+    double calculateNetRevenue() const; // Tính doanh thu sau giảm giá, chưa gồm VAT
+    PricingBreakdown getPricingBreakdown() const; // Lấy bảng phân rã tiền hàng, giảm giá và VAT
+    double calculateTotal() const; // Tính tổng tiền khách cần thanh toán
+    std::string toFileString() const; // Chuyển hóa đơn thành dòng dữ liệu lưu tệp
 
     // Đọc và phân tích một dòng từ Invoices.txt (tương thích ngược v1/v2/v3)
     static Invoice fromFileLine(const std::string& line);

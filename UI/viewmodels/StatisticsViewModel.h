@@ -2,7 +2,7 @@
 #define STATISTICS_VIEWMODEL_H
 
 #include <string>
-#include <vector>
+#include "../../source/core/Vector.h"
 
 // Dòng sản phẩm bán chạy trong báo cáo
 struct TopProductStatItem {
@@ -55,9 +55,10 @@ struct DashboardStatsViewModel {
     int totalEmployees;        // Tổng số nhân viên
     double totalInventoryValue;// Giá trị tồn kho ước tính (nhập)
     double estimatedProfit;    // Lợi nhuận ước tính (doanh thu thuần - giá vốn snapshot)
-    std::vector<TopProductStatItem> topProducts;
-    std::vector<TimelineStatPoint> timelineStats;   // Thống kê theo dòng thời gian (biểu đồ cột)
-    std::vector<BrandShareStatItem> brandStats;     // Thống kê theo thương hiệu (cơ cấu hãng)
+    int totalSoldProductCount; // Tổng số mã sản phẩm phát sinh bán hàng trong kỳ
+    Vector<TopProductStatItem> topProducts;
+    Vector<TimelineStatPoint> timelineStats;   // Thống kê theo dòng thời gian (biểu đồ cột)
+    Vector<BrandShareStatItem> brandStats;     // Thống kê theo thương hiệu (cơ cấu hãng)
 
     DashboardStatsViewModel()
         : totalRevenue(0.0), totalVat(0.0), totalGrossRevenue(0.0),
@@ -65,7 +66,7 @@ struct DashboardStatsViewModel {
           pendingOrders(0), shippingOrders(0), cancelledOrders(0),
           totalProducts(0), totalStockQuantity(0), lowStockCount(0),
           totalCustomers(0), totalEmployees(0), totalInventoryValue(0.0),
-          estimatedProfit(0.0) {}
+          estimatedProfit(0.0), totalSoldProductCount(0) {}
 };
 
 #endif // STATISTICS_VIEWMODEL_H

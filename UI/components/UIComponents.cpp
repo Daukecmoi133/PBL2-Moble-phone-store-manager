@@ -19,13 +19,14 @@
 
 #include "UIComponents.h"
 #include "../../source/controllers/AppController.h"
+#include "../../source/core/Algorithms.h"
+#include "../../source/core/HashTable.h"
 #include "../../source/utils/DateTime.h"
 #include "../../source/utils/PathHelper.h"
 #include "../screens/LoginScreen.h"
 #include "../screens/MainShellWindow.h"
 #include "../styles/AppCss.h"
 #include "../mock/RealTimeManager.h"
-#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -34,7 +35,6 @@
 #include <gdk/gdkkeysyms.h>
 #include <iomanip>
 #include <sstream>
-#include <unordered_map>
 
 namespace UIComponents {
 
@@ -902,7 +902,7 @@ GtkWidget *createWarrantyStatusBadge(WarrantyStatus status) {
   }
 }
 
-GtkWidget *createTableHeaderRow(const std::vector<TableColumnSpec> &columns) {
+GtkWidget *createTableHeaderRow(const Vector<TableColumnSpec> &columns) {
   GtkWidget *row =
       gtk_box_new(GTK_ORIENTATION_HORIZONTAL, DesignTokens::TABLE_CELL_SPACING);
   gtk_widget_add_css_class(row, "table-header");
@@ -929,7 +929,7 @@ GtkWidget *createTableHeaderRow(const std::vector<TableColumnSpec> &columns) {
 }
 
 GtkWidget *
-createScrollableTableContainer(const std::vector<TableColumnSpec> &columns,
+createScrollableTableContainer(const Vector<TableColumnSpec> &columns,
                                GtkWidget **outBodyListBox, int minBodyHeight,
                                int maxBodyHeight) {
   GtkWidget *tableContainer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -1430,7 +1430,7 @@ void setupPhoneInput(GtkWidget *entryWidget) {
           in_change = true;
           int pos = gtk_editable_get_position(ed);
           gtk_editable_set_text(ed, digits.c_str());
-          gtk_editable_set_position(ed, std::min(pos, (int)digits.length()));
+          gtk_editable_set_position(ed, CoreAlgo::minVal(pos, (int)digits.length()));
           in_change = false;
         }
       }),
@@ -1609,17 +1609,17 @@ void setButtonCursor(GtkWidget *btn) {
 }
 
 GtkWidget *createCachedThumbnail(const std::string &imageUrl, int pixelSize) {
-  static std::unordered_map<std::string, GdkTexture *> s_thumbCache;
+  static HashTable<std::string, GdkTexture *> s_thumbCache;
   if (pixelSize <= 0)
     pixelSize = 48;
 
   if (!imageUrl.empty()) {
     std::string resolvedImg = PathHelper::resolveDataPath(imageUrl);
     std::string cacheKey = resolvedImg + "#" + std::to_string(pixelSize);
-    auto it = s_thumbCache.find(cacheKey);
-    if (it != s_thumbCache.end() && it->second != nullptr) {
+    GdkTexture **texPtr = s_thumbCache.find(cacheKey);
+    if (texPtr != nullptr && *texPtr != nullptr) {
       GtkWidget *img =
-          gtk_image_new_from_paintable(GDK_PAINTABLE(it->second));
+          gtk_image_new_from_paintable(GDK_PAINTABLE(*texPtr));
       gtk_image_set_pixel_size(GTK_IMAGE(img), pixelSize);
       return img;
     }
@@ -1686,7 +1686,7 @@ std::string formatCompactVND(double amount) {
 static double s_revenueChartZoom = 1.0;
 
 struct RevenueChartViewState {
-  std::vector<TimelineStatPoint> points;
+  Vector<TimelineStatPoint> points;
   double zoom = 1.0;
   double dragStartAdjValue = 0.0;
   GtkWidget *drawingArea = nullptr;
@@ -1730,7 +1730,7 @@ static void applyRevenueChartZoom(RevenueChartViewState *st, double newZoom) {
   gtk_widget_queue_draw(st->drawingArea);
 }
 
-GtkWidget* createRevenueBarChart(const std::vector<TimelineStatPoint>& points,
+GtkWidget* createRevenueBarChart(const Vector<TimelineStatPoint>& points,
                                  int timelineMode,
                                  std::function<void(int)> onModeChanged) {
   GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, DesignTokens::SPACE_MD);
@@ -1949,7 +1949,7 @@ GtkWidget* createRevenueBarChart(const std::vector<TimelineStatPoint>& points,
         auto *st = static_cast<const RevenueChartViewState *>(userData);
         const auto *pts = st ? &st->points : nullptr;
         double zoom = st ? st->zoom : 1.0;
-        double fontScale = std::clamp(zoom, 0.80, 1.65);
+        double fontScale = CoreAlgo::clampVal(zoom, 0.80, 1.65);
 
         const double padLeft = 68.0 * fontScale;
         const double padRight = 28.0 * fontScale;
@@ -2049,8 +2049,8 @@ GtkWidget* createRevenueBarChart(const std::vector<TimelineStatPoint>& points,
           const auto &pt = (*pts)[i];
           double centerX = padLeft + (i + 0.5) * slotW;
 
-          double maxGroupW = std::min(72.0 * zoom, slotW * 0.75);
-          double colSpacing = std::max(3.0, 5.0 * fontScale);
+          double maxGroupW = CoreAlgo::minVal(72.0 * zoom, slotW * 0.75);
+          double colSpacing = CoreAlgo::maxVal(3.0, 5.0 * fontScale);
           double barW = (maxGroupW - colSpacing) * 0.5;
           if (barW < 4.0) barW = 4.0;
 
@@ -2067,7 +2067,7 @@ GtkWidget* createRevenueBarChart(const std::vector<TimelineStatPoint>& points,
           drawTopRoundedRect(cr, revX, revY, barW, revH, 3.0 * fontScale);
 
           // Cột Lợi nhuận (#15803D)
-          double profH = (std::max(0.0, pt.profit) / roundedMax) * plotH;
+          double profH = (CoreAlgo::maxVal(0.0, pt.profit) / roundedMax) * plotH;
           if (profH > plotH) profH = plotH;
           if (profH < 2.0 && pt.profit > 0) profH = 2.0;
           double profX = revX + barW + colSpacing;
@@ -2108,7 +2108,7 @@ GtkWidget* createRevenueBarChart(const std::vector<TimelineStatPoint>& points,
   GtkWidget *tableCard = gtk_box_new(GTK_ORIENTATION_VERTICAL, DesignTokens::SPACE_SM);
   gtk_widget_add_css_class(tableCard, "table-container");
 
-  std::vector<TableColumnSpec> timelineCols = {
+  Vector<TableColumnSpec> timelineCols = {
       {"Mốc thời gian", 150, 0.0f, true},
       {"Số đơn hoàn tất", 110, 1.0f, false},
       {"Doanh thu", 160, 1.0f, false},
@@ -2166,7 +2166,7 @@ static void resolveBrandColor(const std::string &brand, double &r, double &g, do
   }
 }
 
-GtkWidget* createBrandDistributionCard(const std::vector<BrandShareStatItem>& brands) {
+GtkWidget* createBrandDistributionCard(const Vector<BrandShareStatItem>& brands) {
   GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, DesignTokens::SPACE_MD);
   gtk_widget_add_css_class(card, "card");
   gtk_widget_add_css_class(card, "brand-dist-card");
@@ -2197,16 +2197,16 @@ GtkWidget* createBrandDistributionCard(const std::vector<BrandShareStatItem>& br
   gtk_widget_set_hexpand(pieArea, FALSE);
   gtk_widget_set_valign(pieArea, GTK_ALIGN_CENTER);
 
-  auto *brandCopy = new std::vector<BrandShareStatItem>(brands);
+  auto *brandCopy = new Vector<BrandShareStatItem>(brands);
   gtk_drawing_area_set_draw_func(
       GTK_DRAWING_AREA(pieArea),
       +[](GtkDrawingArea *, cairo_t *cr, int width, int height, gpointer data) {
-        auto *bList = static_cast<const std::vector<BrandShareStatItem> *>(data);
+        auto *bList = static_cast<const Vector<BrandShareStatItem> *>(data);
         if (!bList || bList->empty() || width <= 10 || height <= 10) return;
 
         double cx = width * 0.5;
         double cy = height * 0.5;
-        double radius = std::min(cx, cy) - 15.0;
+        double radius = CoreAlgo::minVal(cx, cy) - 15.0;
         if (radius < 20.0) radius = 20.0;
         double innerRadius = radius * 0.52; // Donut style hiện đại
 
@@ -2292,7 +2292,7 @@ GtkWidget* createBrandDistributionCard(const std::vector<BrandShareStatItem>& br
         g_object_unref(layout);
       },
       brandCopy,
-      [](gpointer d) { delete static_cast<std::vector<BrandShareStatItem> *>(d); });
+      [](gpointer d) { delete static_cast<Vector<BrandShareStatItem> *>(d); });
   gtk_box_append(GTK_BOX(bodyBox), pieArea);
 
   // 2. Cột chú thích nằm bên cạnh biểu đồ tròn
@@ -2317,7 +2317,7 @@ GtkWidget* createBrandDistributionCard(const std::vector<BrandShareStatItem>& br
         GTK_DRAWING_AREA(dot),
         +[](GtkDrawingArea *, cairo_t *cr, int w, int h, gpointer d) {
           auto *c = static_cast<const DotColor *>(d);
-          cairo_arc(cr, w * 0.5, h * 0.5, std::min(w, h) * 0.45, 0, 2 * G_PI);
+          cairo_arc(cr, w * 0.5, h * 0.5, CoreAlgo::minVal(w, h) * 0.45, 0, 2 * G_PI);
           cairo_set_source_rgb(cr, c->r, c->g, c->b);
           cairo_fill(cr);
         },
@@ -2744,8 +2744,8 @@ GtkWidget* createDualRangeSlider(
   DualSliderState *state = new DualSliderState();
   state->minLimit = minLimit;
   state->maxLimit = maxLimit;
-  state->currentMin = std::clamp(initialMin, minLimit, maxLimit);
-  state->currentMax = std::clamp(initialMax, state->currentMin, maxLimit);
+  state->currentMin = CoreAlgo::clampVal(initialMin, minLimit, maxLimit);
+  state->currentMax = CoreAlgo::clampVal(initialMax, state->currentMin, maxLimit);
   state->step = step > 0.0 ? step : 100000.0;
   state->onRangeChanged = onRangeChanged;
 
@@ -2839,8 +2839,8 @@ GtkWidget* createDualRangeSlider(
   if (outSetRangeFn) {
     *outSetRangeFn = [state](double newMin, double newMax) {
       if (!state) return;
-      state->currentMin = std::clamp(newMin, state->minLimit, state->maxLimit);
-      state->currentMax = std::clamp(newMax, state->currentMin, state->maxLimit);
+      state->currentMin = CoreAlgo::clampVal(newMin, state->minLimit, state->maxLimit);
+      state->currentMax = CoreAlgo::clampVal(newMax, state->currentMin, state->maxLimit);
       updateEntryMinText(state);
       updateEntryMaxText(state);
       if (state->drawingArea) gtk_widget_queue_draw(state->drawingArea);
@@ -3160,16 +3160,16 @@ GtkWidget* createExportButton(const std::string& label,
 }
 
 void applyFilterDropdownBadges(GtkWidget *dropDown,
-                               const std::vector<std::string> &badgeClasses) {
+                               const Vector<std::string> &badgeClasses) {
   if (!dropDown || !GTK_IS_DROP_DOWN(dropDown))
     return;
 
   auto makeFactory = [&badgeClasses](bool isListPopup) -> GtkListItemFactory * {
     GtkListItemFactory *factory = gtk_signal_list_item_factory_new();
-    auto *classesCopy = new std::vector<std::string>(badgeClasses);
+    auto *classesCopy = new Vector<std::string>(badgeClasses);
     g_object_set_data_full(
         G_OBJECT(factory), "dropdown_badge_classes", classesCopy,
-        [](gpointer d) { delete static_cast<std::vector<std::string> *>(d); });
+        [](gpointer d) { delete static_cast<Vector<std::string> *>(d); });
 
     g_signal_connect(
         factory, "setup",
@@ -3204,7 +3204,7 @@ void applyFilterDropdownBadges(GtkWidget *dropDown,
           if (!lbl || !GTK_IS_LABEL(lbl))
             return;
 
-          auto *classes = static_cast<std::vector<std::string> *>(
+          auto *classes = static_cast<Vector<std::string> *>(
               g_object_get_data(G_OBJECT(f), "dropdown_badge_classes"));
           GtkStringObject *strObj =
               GTK_STRING_OBJECT(gtk_list_item_get_item(item));

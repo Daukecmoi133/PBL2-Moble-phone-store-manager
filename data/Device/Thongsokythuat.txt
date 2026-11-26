@@ -1,128 +1,1800 @@
 PHN-000101|
--Thông tin hàng hóa:
-                Xuất xứ:Trung Quốc
-                Thời điểm ra mắt:12/07/2026
-                Thời gian bảo hành chính hãng:12 tháng
-- Thiết kế & Trong lượng:
-                Kích thước:158.16 x 4.93 x 8.58mm
-                Trọng lượng sản phẩm:197g
-                Chất liệu:  
-                            + Khung máy:Nhựa
-                            + Mặt lưng máy:Thủy tinh hữu cơ
-- Bộ xử lí(CPU):
-                Phiên bản CPU:Dimensity 7300-Enegy 5G
-                Loại CPU:Octa-Core
-                Số nhân:8
-                Tốc độ tối đa:2.5 GHz
-- Ram:          
-                Ram:8 GB
-- Màn hình:
-                Kích thước màn hình:6.57 inch
-                Công nghệ màn hình:AMOLED
-                Chuẩn màn hình:FHD+
-                Độ phân giải:1080 x 2372 Pixels
-                Tần số quét:120 Hz
-                Chất liệu mặt lưng:Kính cường lực AGC DT Stat D+
-                Loại cảm ứng:Điện dung đa điểm
-                Độ sáng 1400 nits
-- Chip đồ họa(GPU):
-                Chip đồ họa:Arm Mali-G615
-- Lưu trữ:
-                Dung lượng(ROM):256 GB
-                Thẻ nhớ ngoài:MicroSD
-- Camera sau:
-                Số camera sau:Triple rear camera
-                Camera 1:Wide
-                Resolution:50.0 MP
-                Aperture:ƒ/1.8
-                Resolution:8.0 MP
-                Aperture:ƒ/2.2
-                Resolution:50.0 MP
-                Aperture:ƒ/2.8
-                Quay phim camera sau:1080p@30fps / 720p@30fps
-                Tính năng:
-                            +Xóa phông
-                            +Trôi nhanh thời gian (Time Lapse)
-                            +Siêu cận (Macro)
-                            +HDR
-                            +Ban đêm (Night Mode)
-- Camera Selfie:
-                Số Camera Selfie:Single selfie camera
-                Resolution camera 1:50.0 MP
-                Aperture:ƒ/2.0
-                Quay phim camera selfie:1080p@30fps
-                Tính năng:
-                            +Xóa phông
-                            +Trôi nhanh thời gian (Time lapse)
-                            +HDR
-                            +Ban đêm (Night Mode)
-
-- Cảm biến:
-                Cảm biến vân tay
-                Cảm biến tiệm cận
-                Cảm biến ánh sáng
-                Cảm biến gia tốc kế
-
-- Bảo mật:
-                Bảo mật:Mở khoá vân tay cạnh viền
-- Giao tiếp và kết nối:
-                Số khe SIM:2
-                Thẻ SIM:2 Nano SIM
-                Hỗ trợ mạng:5G
-
-                Cổng giao tiếp:
-                            +Cổng sạc: Type C
-                Wifi:
-                            +Wifi 6
-                            +Dual-band (2.4 GHz/ 5 GHz)
-                            +802.11 a/b/g/n/ac/ax
-
-                GPS:
-                            +GPS
-                            +GLONASS
-                            +GALILEO
-                            +BDS
-                Bluetooth:v5.4
-                Kết nối khác:NFC
--Thông tin pin & sạc:
-                Loại PIN:Lithium polymer
-                Dung lượng pin:7000 mAh
-                Củ sạc kèm máy:SuperVOOC 80W
-                Thông tin thêm:Sạc pin nhanh
--Phụ kiện trong hộp:
-                Phụ kiện trong hộp:
-                            +Cáp
-                            +Củ sạc
-                            +Ốp lưng
-                            +Que lấy SIM
-                            +Sách HDSD
-PHN-000102|
-Tên thương mại: iPhone 15 Pro Max 256GB
-Thương hiệu: Apple
-Hệ điều hành theo catalog: iOS 17
-Thông số theo catalog: 6.7 inch OLED, 8GB RAM, 256GB, A17 Pro, 4422mAh
-PHN-000103|
-Tên thương mại: Samsung Galaxy S24 Ultra 256GB
-Thương hiệu: Samsung
-Hệ điều hành theo catalog: Android 14 - One UI 6.1
-Thông số theo catalog: 6.8 inch AMOLED, 12GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh
-PHN-000104|
-Tên thương mại: Xiaomi 14 Ultra 512GB
-Thương hiệu: Xiaomi
-Hệ điều hành theo catalog: Android 14 - HyperOS
-Thông số theo catalog: 6.73 inch AMOLED, 16GB RAM, 512GB, Snapdragon 8 Gen 3, 5000mAh
-PHN-000105|
-Tên thương mại: iPhone 13 128GB
-Thương hiệu: Apple
-Hệ điều hành theo catalog: iOS 15
-Thông số theo catalog: 6.1 inch OLED, 4GB RAM, 128GB, A15 Bionic, 3227mAh
-PHN-000106|
-Tên thương mại:Samsung Galaxy A55 5G 128GB
-Thương hiệu:Samsung
-Hệ điều hành theo catalog:Android 14 - One UI 6.1
-Thông số theo catalog:6.6 inch AMOLED, 8GB RAM, 128GB, Exynos 1480, 5000mAh
-PHN-000107|
-Tên thương mại:Oppo Find X7 Ultra 256GB
+Tên thương mại:Oppo Reno 16F 5G 256GB - Trắng
 Thương hiệu:Oppo
-Hệ điều hành theo catalog:Android 14 - ColorOS 14
-Thông số theo catalog:6.82 inch AMOLED, 16GB RAM, 256GB, Snapdragon 8 Gen 3, 5000mAh
+Hệ điều hành:Android 16 - ColorOS 16
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:25/06/2026
+Kích thước:158.16 x 74.93 x 8.44 mm
+Trọng lượng:195 g
+Màn hình:6.57 inch AMOLED, 1B màu, 1400 nits (HBM)
+Độ phân giải:1080 x 2372 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Kính cường lực AGC DT-Star D+
+Vi xử lý (CPU):MediaTek Dimensity 7300-Energy 5G (4 nm), 8 nhân 2.5 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC2
+RAM:8 GB
+Thẻ nhớ ngoài:microSDXC
+Camera sau:50 MP (chính, f/1.8, OIS) + 50 MP (tele 3.5x, f/2.8, OIS) + 8 MP (góc siêu rộng, f/2.2)
+Camera trước:50 MP (f/2.0, góc rộng)
+Dung lượng pin:7000 mAh (Lithium Polymer)
+Công nghệ sạc:Sạc siêu nhanh SuperVOOC 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Mở khóa vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB Type-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Trắng
+PHN-000102|
+Tên thương mại:iPhone 15 Pro Max 256GB - Titan Tự Nhiên
+Thương hiệu:Apple
+Hệ điều hành:iOS 17
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:12/09/2023
+Kích thước:159.9 x 76.7 x 8.3 mm
+Trọng lượng:221 g
+Màn hình:6.7 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1290 x 2796 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield, khung Titan cấp 5
+Vi xử lý (CPU):Apple A17 Pro (3 nm), 6 nhân (3.78 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP (chính, f/1.8, OIS) + 12 MP (tiềm vọng 5x, f/2.8, OIS) + 12 MP (góc siêu rộng, f/2.2)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4422 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 15W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6E, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Titan Tự Nhiên
+PHN-000103|
+Tên thương mại:Samsung Galaxy S24 Ultra 256GB - Xám Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:17/01/2024
+Kích thước:162.3 x 79.0 x 8.6 mm
+Trọng lượng:232 g
+Màn hình:6.8 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Armor, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Gen 3 for Galaxy (4 nm), 8 nhân
+Chip đồ họa (GPU):Qualcomm Adreno 750 (1 GHz)
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x, OIS) + 12 MP (siêu rộng)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Xám Titan
+PHN-000104|
+Tên thương mại:Xiaomi 14 Ultra 512GB - Đen
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 14 - HyperOS
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:22/02/2024
+Kích thước:161.4 x 75.3 x 9.2 mm
+Trọng lượng:219.8 g
+Màn hình:6.73 inch LTPO AMOLED, 68 tỷ màu, 3000 nits
+Độ phân giải:1440 x 3200 Pixels (2K+)
+Tần số quét:120 Hz
+Mặt kính:Xiaomi Shield Glass, lưng da thuần chay
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Gen 3 (4 nm), 8 nhân 3.3 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 750
+RAM:16 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:4 camera Leica 50 MP (Chính 1 inch f/1.63-f/4.0 + Tele 3.2x + Tiềm vọng 5x + Siêu rộng)
+Camera trước:32 MP (f/2.0)
+Dung lượng pin:5000 mAh (Bản Quốc tế)
+Công nghệ sạc:Sạc nhanh có dây 90W, không dây 80W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 7, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Đen
+PHN-000105|
+Tên thương mại:iPhone 13 128GB - Xanh Midnight
+Thương hiệu:Apple
+Hệ điều hành:iOS 15
+Xuất xứ:Trung Quốc (Thiết kế tại California)
+Thời điểm ra mắt:14/09/2021
+Kích thước:146.7 x 71.5 x 7.7 mm
+Trọng lượng:174 g
+Màn hình:6.1 inch Super Retina XDR OLED, 1200 nits (peak)
+Độ phân giải:1170 x 2532 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield, khung nhôm
+Vi xử lý (CPU):Apple A15 Bionic (5 nm), 6 nhân 3.23 GHz
+Chip đồ họa (GPU):Apple GPU 4 nhân
+RAM:4 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:12 MP (chính, f/1.6, sensor-shift OIS) + 12 MP (góc siêu rộng, f/2.4)
+Camera trước:12 MP (f/2.2) + SL 3D Face ID
+Dung lượng pin:3240 mAh
+Công nghệ sạc:Sạc nhanh 20W, MagSafe 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.0, NFC, Lightning
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Xanh Midnight
+PHN-000106|
+Tên thương mại:Samsung Galaxy A55 5G 128GB - Xanh Iceblue
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:11/03/2024
+Kích thước:161.1 x 77.4 x 8.2 mm
+Trọng lượng:213 g
+Màn hình:6.6 inch Super AMOLED, 1000 nits (HBM)
+Độ phân giải:1080 x 2340 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus+, khung nhôm
+Vi xử lý (CPU):Samsung Exynos 1480 (4 nm), 8 nhân 2.75 GHz
+Chip đồ họa (GPU):Samsung Xclipse 530
+RAM:8 GB
+Thẻ nhớ ngoài:microSDXC (chung khe SIM)
+Camera sau:50 MP (chính, f/1.8, OIS) + 12 MP (siêu rộng, f/2.2) + 5 MP (macro)
+Camera trước:32 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 25W có dây
+Kháng nước & bụi:Chuẩn IP67
+Bảo mật:Vân tay quang học dưới màn hình & Knox Vault
+Kết nối:5G, 2 Nano SIM / eSIM, Wi-Fi 6, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Xanh Iceblue
+PHN-000107|
+Tên thương mại:Oppo Find X7 Ultra 256GB - Nâu Da
+Thương hiệu:Oppo
+Hệ điều hành:Android 14 - ColorOS 14
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:08/01/2024
+Kích thước:164.3 x 76.2 x 9.5 mm
+Trọng lượng:221 g
+Màn hình:6.82 inch LTPO AMOLED, 1B màu, 4500 nits (peak)
+Độ phân giải:1440 x 3168 Pixels (2K+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus 2, lưng kính kết hợp da
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Gen 3 (4 nm), 8 nhân 3.3 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 750
+RAM:16 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:4 camera Hasselblad 50 MP (Chính 1 inch + Tele 3x + Tiềm vọng 6x + Siêu rộng)
+Camera trước:32 MP (f/2.4)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh có dây 100W SuperVOOC, không dây 50W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Nâu Da
+PHN-000108|
+Tên thương mại:Oppo Reno 16F 5G 256GB - Tím
+Thương hiệu:Oppo
+Hệ điều hành:Android 16 - ColorOS 16
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:25/06/2026
+Kích thước:158.16 x 74.93 x 8.44 mm
+Trọng lượng:195 g
+Màn hình:6.57 inch AMOLED, 1B màu, 1400 nits (HBM)
+Độ phân giải:1080 x 2372 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Kính cường lực AGC DT-Star D+
+Vi xử lý (CPU):MediaTek Dimensity 7300-Energy 5G (4 nm), 8 nhân 2.5 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC2
+RAM:8 GB
+Thẻ nhớ ngoài:microSDXC
+Camera sau:50 MP (chính, f/1.8, OIS) + 50 MP (tele 3.5x, f/2.8, OIS) + 8 MP (góc siêu rộng, f/2.2)
+Camera trước:50 MP (f/2.0, góc rộng)
+Dung lượng pin:7000 mAh (Lithium Polymer)
+Công nghệ sạc:Sạc siêu nhanh SuperVOOC 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Mở khóa vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB Type-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Tím
+PHN-000109|
+Tên thương mại:Oppo Reno 16F 5G 128GB - Trắng
+Thương hiệu:Oppo
+Hệ điều hành:Android 16 - ColorOS 16
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:25/06/2026
+Kích thước:158.16 x 74.93 x 8.44 mm
+Trọng lượng:195 g
+Màn hình:6.57 inch AMOLED, 1B màu, 1400 nits (HBM)
+Độ phân giải:1080 x 2372 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Kính cường lực AGC DT-Star D+
+Vi xử lý (CPU):MediaTek Dimensity 7300-Energy 5G (4 nm), 8 nhân 2.5 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC2
+RAM:8 GB
+Thẻ nhớ ngoài:microSDXC
+Camera sau:50 MP (chính, f/1.8, OIS) + 50 MP (tele 3.5x, f/2.8, OIS) + 8 MP (góc siêu rộng, f/2.2)
+Camera trước:50 MP (f/2.0, góc rộng)
+Dung lượng pin:7000 mAh (Lithium Polymer)
+Công nghệ sạc:Sạc siêu nhanh SuperVOOC 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Mở khóa vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB Type-C
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Trắng
+PHN-000110|
+Tên thương mại:Oppo Reno 16F 5G 128GB - Tím
+Thương hiệu:Oppo
+Hệ điều hành:Android 16 - ColorOS 16
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:25/06/2026
+Kích thước:158.16 x 74.93 x 8.44 mm
+Trọng lượng:195 g
+Màn hình:6.57 inch AMOLED, 1B màu, 1400 nits (HBM)
+Độ phân giải:1080 x 2372 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Kính cường lực AGC DT-Star D+
+Vi xử lý (CPU):MediaTek Dimensity 7300-Energy 5G (4 nm), 8 nhân 2.5 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC2
+RAM:8 GB
+Thẻ nhớ ngoài:microSDXC
+Camera sau:50 MP (chính, f/1.8, OIS) + 50 MP (tele 3.5x, f/2.8, OIS) + 8 MP (góc siêu rộng, f/2.2)
+Camera trước:50 MP (f/2.0, góc rộng)
+Dung lượng pin:7000 mAh (Lithium Polymer)
+Công nghệ sạc:Sạc siêu nhanh SuperVOOC 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Mở khóa vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB Type-C
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Tím
+PHN-000111|
+Tên thương mại:iPhone 15 Pro Max 256GB - Titan Xanh
+Thương hiệu:Apple
+Hệ điều hành:iOS 17
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:12/09/2023
+Kích thước:159.9 x 76.7 x 8.3 mm
+Trọng lượng:221 g
+Màn hình:6.7 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1290 x 2796 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield, khung Titan cấp 5
+Vi xử lý (CPU):Apple A17 Pro (3 nm), 6 nhân (3.78 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP (chính, f/1.8, OIS) + 12 MP (tiềm vọng 5x, f/2.8, OIS) + 12 MP (góc siêu rộng, f/2.2)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4422 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 15W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6E, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Titan Xanh
+PHN-000112|
+Tên thương mại:iPhone 15 Pro Max 256GB - Titan Đen
+Thương hiệu:Apple
+Hệ điều hành:iOS 17
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:12/09/2023
+Kích thước:159.9 x 76.7 x 8.3 mm
+Trọng lượng:221 g
+Màn hình:6.7 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1290 x 2796 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield, khung Titan cấp 5
+Vi xử lý (CPU):Apple A17 Pro (3 nm), 6 nhân (3.78 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP (chính, f/1.8, OIS) + 12 MP (tiềm vọng 5x, f/2.8, OIS) + 12 MP (góc siêu rộng, f/2.2)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4422 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 15W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6E, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Titan Đen
+PHN-000113|
+Tên thương mại:iPhone 15 Pro Max 256GB - Titan Trắng
+Thương hiệu:Apple
+Hệ điều hành:iOS 17
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:12/09/2023
+Kích thước:159.9 x 76.7 x 8.3 mm
+Trọng lượng:221 g
+Màn hình:6.7 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1290 x 2796 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield, khung Titan cấp 5
+Vi xử lý (CPU):Apple A17 Pro (3 nm), 6 nhân (3.78 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP (chính, f/1.8, OIS) + 12 MP (tiềm vọng 5x, f/2.8, OIS) + 12 MP (góc siêu rộng, f/2.2)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4422 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 15W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6E, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Titan Trắng
+PHN-000114|
+Tên thương mại:iPhone 15 Pro Max 512GB - Titan Tự Nhiên
+Thương hiệu:Apple
+Hệ điều hành:iOS 17
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:12/09/2023
+Kích thước:159.9 x 76.7 x 8.3 mm
+Trọng lượng:221 g
+Màn hình:6.7 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1290 x 2796 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield, khung Titan cấp 5
+Vi xử lý (CPU):Apple A17 Pro (3 nm), 6 nhân (3.78 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP (chính, f/1.8, OIS) + 12 MP (tiềm vọng 5x, f/2.8, OIS) + 12 MP (góc siêu rộng, f/2.2)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4422 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 15W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6E, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Titan Tự Nhiên
+PHN-000115|
+Tên thương mại:iPhone 15 Pro Max 512GB - Titan Xanh
+Thương hiệu:Apple
+Hệ điều hành:iOS 17
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:12/09/2023
+Kích thước:159.9 x 76.7 x 8.3 mm
+Trọng lượng:221 g
+Màn hình:6.7 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1290 x 2796 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield, khung Titan cấp 5
+Vi xử lý (CPU):Apple A17 Pro (3 nm), 6 nhân (3.78 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP (chính, f/1.8, OIS) + 12 MP (tiềm vọng 5x, f/2.8, OIS) + 12 MP (góc siêu rộng, f/2.2)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4422 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 15W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6E, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Titan Xanh
+PHN-000116|
+Tên thương mại:iPhone 15 Pro Max 512GB - Titan Đen
+Thương hiệu:Apple
+Hệ điều hành:iOS 17
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:12/09/2023
+Kích thước:159.9 x 76.7 x 8.3 mm
+Trọng lượng:221 g
+Màn hình:6.7 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1290 x 2796 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield, khung Titan cấp 5
+Vi xử lý (CPU):Apple A17 Pro (3 nm), 6 nhân (3.78 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP (chính, f/1.8, OIS) + 12 MP (tiềm vọng 5x, f/2.8, OIS) + 12 MP (góc siêu rộng, f/2.2)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4422 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 15W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6E, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Titan Đen
+PHN-000117|
+Tên thương mại:iPhone 15 Pro Max 1TB - Titan Tự Nhiên
+Thương hiệu:Apple
+Hệ điều hành:iOS 17
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:12/09/2023
+Kích thước:159.9 x 76.7 x 8.3 mm
+Trọng lượng:221 g
+Màn hình:6.7 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1290 x 2796 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield, khung Titan cấp 5
+Vi xử lý (CPU):Apple A17 Pro (3 nm), 6 nhân (3.78 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP (chính, f/1.8, OIS) + 12 MP (tiềm vọng 5x, f/2.8, OIS) + 12 MP (góc siêu rộng, f/2.2)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4422 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 15W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6E, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):1TB
+Màu sắc:Titan Tự Nhiên
+PHN-000118|
+Tên thương mại:iPhone 15 Pro Max 1TB - Titan Đen
+Thương hiệu:Apple
+Hệ điều hành:iOS 17
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:12/09/2023
+Kích thước:159.9 x 76.7 x 8.3 mm
+Trọng lượng:221 g
+Màn hình:6.7 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1290 x 2796 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield, khung Titan cấp 5
+Vi xử lý (CPU):Apple A17 Pro (3 nm), 6 nhân (3.78 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP (chính, f/1.8, OIS) + 12 MP (tiềm vọng 5x, f/2.8, OIS) + 12 MP (góc siêu rộng, f/2.2)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4422 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 15W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6E, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):1TB
+Màu sắc:Titan Đen
+PHN-000119|
+Tên thương mại:Samsung Galaxy S24 Ultra 256GB - Đen Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:17/01/2024
+Kích thước:162.3 x 79.0 x 8.6 mm
+Trọng lượng:232 g
+Màn hình:6.8 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Armor, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Gen 3 for Galaxy (4 nm), 8 nhân
+Chip đồ họa (GPU):Qualcomm Adreno 750 (1 GHz)
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x, OIS) + 12 MP (siêu rộng)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Đen Titan
+PHN-000120|
+Tên thương mại:Samsung Galaxy S24 Ultra 256GB - Tím Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:17/01/2024
+Kích thước:162.3 x 79.0 x 8.6 mm
+Trọng lượng:232 g
+Màn hình:6.8 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Armor, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Gen 3 for Galaxy (4 nm), 8 nhân
+Chip đồ họa (GPU):Qualcomm Adreno 750 (1 GHz)
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x, OIS) + 12 MP (siêu rộng)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Tím Titan
+PHN-000121|
+Tên thương mại:Samsung Galaxy S24 Ultra 256GB - Vàng Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:17/01/2024
+Kích thước:162.3 x 79.0 x 8.6 mm
+Trọng lượng:232 g
+Màn hình:6.8 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Armor, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Gen 3 for Galaxy (4 nm), 8 nhân
+Chip đồ họa (GPU):Qualcomm Adreno 750 (1 GHz)
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x, OIS) + 12 MP (siêu rộng)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Vàng Titan
+PHN-000122|
+Tên thương mại:Samsung Galaxy S24 Ultra 512GB - Xám Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:17/01/2024
+Kích thước:162.3 x 79.0 x 8.6 mm
+Trọng lượng:232 g
+Màn hình:6.8 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Armor, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Gen 3 for Galaxy (4 nm), 8 nhân
+Chip đồ họa (GPU):Qualcomm Adreno 750 (1 GHz)
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x, OIS) + 12 MP (siêu rộng)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Xám Titan
+PHN-000123|
+Tên thương mại:Samsung Galaxy S24 Ultra 512GB - Đen Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:17/01/2024
+Kích thước:162.3 x 79.0 x 8.6 mm
+Trọng lượng:232 g
+Màn hình:6.8 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Armor, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Gen 3 for Galaxy (4 nm), 8 nhân
+Chip đồ họa (GPU):Qualcomm Adreno 750 (1 GHz)
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x, OIS) + 12 MP (siêu rộng)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Đen Titan
+PHN-000124|
+Tên thương mại:Samsung Galaxy S24 Ultra 1TB - Xám Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:17/01/2024
+Kích thước:162.3 x 79.0 x 8.6 mm
+Trọng lượng:232 g
+Màn hình:6.8 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Armor, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Gen 3 for Galaxy (4 nm), 8 nhân
+Chip đồ họa (GPU):Qualcomm Adreno 750 (1 GHz)
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x, OIS) + 12 MP (siêu rộng)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):1TB
+Màu sắc:Xám Titan
+PHN-000125|
+Tên thương mại:Xiaomi 14 Ultra 512GB - Trắng
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 14 - HyperOS
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:22/02/2024
+Kích thước:161.4 x 75.3 x 9.2 mm
+Trọng lượng:219.8 g
+Màn hình:6.73 inch LTPO AMOLED, 68 tỷ màu, 3000 nits
+Độ phân giải:1440 x 3200 Pixels (2K+)
+Tần số quét:120 Hz
+Mặt kính:Xiaomi Shield Glass, lưng da thuần chay
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Gen 3 (4 nm), 8 nhân 3.3 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 750
+RAM:16 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:4 camera Leica 50 MP (Chính 1 inch f/1.63-f/4.0 + Tele 3.2x + Tiềm vọng 5x + Siêu rộng)
+Camera trước:32 MP (f/2.0)
+Dung lượng pin:5000 mAh (Bản Quốc tế)
+Công nghệ sạc:Sạc nhanh có dây 90W, không dây 80W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 7, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Trắng
+PHN-000126|
+Tên thương mại:Xiaomi 14 Ultra 1TB - Đen
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 14 - HyperOS
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:22/02/2024
+Kích thước:161.4 x 75.3 x 9.2 mm
+Trọng lượng:219.8 g
+Màn hình:6.73 inch LTPO AMOLED, 68 tỷ màu, 3000 nits
+Độ phân giải:1440 x 3200 Pixels (2K+)
+Tần số quét:120 Hz
+Mặt kính:Xiaomi Shield Glass, lưng da thuần chay
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Gen 3 (4 nm), 8 nhân 3.3 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 750
+RAM:16 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:4 camera Leica 50 MP (Chính 1 inch f/1.63-f/4.0 + Tele 3.2x + Tiềm vọng 5x + Siêu rộng)
+Camera trước:32 MP (f/2.0)
+Dung lượng pin:5000 mAh (Bản Quốc tế)
+Công nghệ sạc:Sạc nhanh có dây 90W, không dây 80W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 7, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):1TB
+Màu sắc:Đen
+PHN-000127|
+Tên thương mại:Xiaomi 14 Ultra 1TB - Trắng
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 14 - HyperOS
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:22/02/2024
+Kích thước:161.4 x 75.3 x 9.2 mm
+Trọng lượng:219.8 g
+Màn hình:6.73 inch LTPO AMOLED, 68 tỷ màu, 3000 nits
+Độ phân giải:1440 x 3200 Pixels (2K+)
+Tần số quét:120 Hz
+Mặt kính:Xiaomi Shield Glass, lưng da thuần chay
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Gen 3 (4 nm), 8 nhân 3.3 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 750
+RAM:16 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:4 camera Leica 50 MP (Chính 1 inch f/1.63-f/4.0 + Tele 3.2x + Tiềm vọng 5x + Siêu rộng)
+Camera trước:32 MP (f/2.0)
+Dung lượng pin:5000 mAh (Bản Quốc tế)
+Công nghệ sạc:Sạc nhanh có dây 90W, không dây 80W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 7, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):1TB
+Màu sắc:Trắng
+PHN-000128|
+Tên thương mại:iPhone 13 128GB - Hồng
+Thương hiệu:Apple
+Hệ điều hành:iOS 15
+Xuất xứ:Trung Quốc (Thiết kế tại California)
+Thời điểm ra mắt:14/09/2021
+Kích thước:146.7 x 71.5 x 7.7 mm
+Trọng lượng:174 g
+Màn hình:6.1 inch Super Retina XDR OLED, 1200 nits (peak)
+Độ phân giải:1170 x 2532 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield, khung nhôm
+Vi xử lý (CPU):Apple A15 Bionic (5 nm), 6 nhân 3.23 GHz
+Chip đồ họa (GPU):Apple GPU 4 nhân
+RAM:4 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:12 MP (chính, f/1.6, sensor-shift OIS) + 12 MP (góc siêu rộng, f/2.4)
+Camera trước:12 MP (f/2.2) + SL 3D Face ID
+Dung lượng pin:3240 mAh
+Công nghệ sạc:Sạc nhanh 20W, MagSafe 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.0, NFC, Lightning
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Hồng
+PHN-000129|
+Tên thương mại:iPhone 13 128GB - Trắng Ánh Sao
+Thương hiệu:Apple
+Hệ điều hành:iOS 15
+Xuất xứ:Trung Quốc (Thiết kế tại California)
+Thời điểm ra mắt:14/09/2021
+Kích thước:146.7 x 71.5 x 7.7 mm
+Trọng lượng:174 g
+Màn hình:6.1 inch Super Retina XDR OLED, 1200 nits (peak)
+Độ phân giải:1170 x 2532 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield, khung nhôm
+Vi xử lý (CPU):Apple A15 Bionic (5 nm), 6 nhân 3.23 GHz
+Chip đồ họa (GPU):Apple GPU 4 nhân
+RAM:4 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:12 MP (chính, f/1.6, sensor-shift OIS) + 12 MP (góc siêu rộng, f/2.4)
+Camera trước:12 MP (f/2.2) + SL 3D Face ID
+Dung lượng pin:3240 mAh
+Công nghệ sạc:Sạc nhanh 20W, MagSafe 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.0, NFC, Lightning
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Trắng Ánh Sao
+PHN-000130|
+Tên thương mại:iPhone 13 128GB - Xanh Lá
+Thương hiệu:Apple
+Hệ điều hành:iOS 15
+Xuất xứ:Trung Quốc (Thiết kế tại California)
+Thời điểm ra mắt:14/09/2021
+Kích thước:146.7 x 71.5 x 7.7 mm
+Trọng lượng:174 g
+Màn hình:6.1 inch Super Retina XDR OLED, 1200 nits (peak)
+Độ phân giải:1170 x 2532 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield, khung nhôm
+Vi xử lý (CPU):Apple A15 Bionic (5 nm), 6 nhân 3.23 GHz
+Chip đồ họa (GPU):Apple GPU 4 nhân
+RAM:4 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:12 MP (chính, f/1.6, sensor-shift OIS) + 12 MP (góc siêu rộng, f/2.4)
+Camera trước:12 MP (f/2.2) + SL 3D Face ID
+Dung lượng pin:3240 mAh
+Công nghệ sạc:Sạc nhanh 20W, MagSafe 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.0, NFC, Lightning
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Xanh Lá
+PHN-000131|
+Tên thương mại:iPhone 13 256GB - Xanh Midnight
+Thương hiệu:Apple
+Hệ điều hành:iOS 15
+Xuất xứ:Trung Quốc (Thiết kế tại California)
+Thời điểm ra mắt:14/09/2021
+Kích thước:146.7 x 71.5 x 7.7 mm
+Trọng lượng:174 g
+Màn hình:6.1 inch Super Retina XDR OLED, 1200 nits (peak)
+Độ phân giải:1170 x 2532 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield, khung nhôm
+Vi xử lý (CPU):Apple A15 Bionic (5 nm), 6 nhân 3.23 GHz
+Chip đồ họa (GPU):Apple GPU 4 nhân
+RAM:4 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:12 MP (chính, f/1.6, sensor-shift OIS) + 12 MP (góc siêu rộng, f/2.4)
+Camera trước:12 MP (f/2.2) + SL 3D Face ID
+Dung lượng pin:3240 mAh
+Công nghệ sạc:Sạc nhanh 20W, MagSafe 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.0, NFC, Lightning
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Xanh Midnight
+PHN-000132|
+Tên thương mại:iPhone 13 256GB - Hồng
+Thương hiệu:Apple
+Hệ điều hành:iOS 15
+Xuất xứ:Trung Quốc (Thiết kế tại California)
+Thời điểm ra mắt:14/09/2021
+Kích thước:146.7 x 71.5 x 7.7 mm
+Trọng lượng:174 g
+Màn hình:6.1 inch Super Retina XDR OLED, 1200 nits (peak)
+Độ phân giải:1170 x 2532 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield, khung nhôm
+Vi xử lý (CPU):Apple A15 Bionic (5 nm), 6 nhân 3.23 GHz
+Chip đồ họa (GPU):Apple GPU 4 nhân
+RAM:4 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:12 MP (chính, f/1.6, sensor-shift OIS) + 12 MP (góc siêu rộng, f/2.4)
+Camera trước:12 MP (f/2.2) + SL 3D Face ID
+Dung lượng pin:3240 mAh
+Công nghệ sạc:Sạc nhanh 20W, MagSafe 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.0, NFC, Lightning
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Hồng
+PHN-000133|
+Tên thương mại:iPhone 13 512GB - Xanh Midnight
+Thương hiệu:Apple
+Hệ điều hành:iOS 15
+Xuất xứ:Trung Quốc (Thiết kế tại California)
+Thời điểm ra mắt:14/09/2021
+Kích thước:146.7 x 71.5 x 7.7 mm
+Trọng lượng:174 g
+Màn hình:6.1 inch Super Retina XDR OLED, 1200 nits (peak)
+Độ phân giải:1170 x 2532 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield, khung nhôm
+Vi xử lý (CPU):Apple A15 Bionic (5 nm), 6 nhân 3.23 GHz
+Chip đồ họa (GPU):Apple GPU 4 nhân
+RAM:4 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:12 MP (chính, f/1.6, sensor-shift OIS) + 12 MP (góc siêu rộng, f/2.4)
+Camera trước:12 MP (f/2.2) + SL 3D Face ID
+Dung lượng pin:3240 mAh
+Công nghệ sạc:Sạc nhanh 20W, MagSafe 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.0, NFC, Lightning
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Xanh Midnight
+PHN-000134|
+Tên thương mại:Samsung Galaxy A55 5G 128GB - Tím Lilac
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:11/03/2024
+Kích thước:161.1 x 77.4 x 8.2 mm
+Trọng lượng:213 g
+Màn hình:6.6 inch Super AMOLED, 1000 nits (HBM)
+Độ phân giải:1080 x 2340 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus+, khung nhôm
+Vi xử lý (CPU):Samsung Exynos 1480 (4 nm), 8 nhân 2.75 GHz
+Chip đồ họa (GPU):Samsung Xclipse 530
+RAM:8 GB
+Thẻ nhớ ngoài:microSDXC (chung khe SIM)
+Camera sau:50 MP (chính, f/1.8, OIS) + 12 MP (siêu rộng, f/2.2) + 5 MP (macro)
+Camera trước:32 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 25W có dây
+Kháng nước & bụi:Chuẩn IP67
+Bảo mật:Vân tay quang học dưới màn hình & Knox Vault
+Kết nối:5G, 2 Nano SIM / eSIM, Wi-Fi 6, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Tím Lilac
+PHN-000135|
+Tên thương mại:Samsung Galaxy A55 5G 128GB - Xanh Navy
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:11/03/2024
+Kích thước:161.1 x 77.4 x 8.2 mm
+Trọng lượng:213 g
+Màn hình:6.6 inch Super AMOLED, 1000 nits (HBM)
+Độ phân giải:1080 x 2340 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus+, khung nhôm
+Vi xử lý (CPU):Samsung Exynos 1480 (4 nm), 8 nhân 2.75 GHz
+Chip đồ họa (GPU):Samsung Xclipse 530
+RAM:8 GB
+Thẻ nhớ ngoài:microSDXC (chung khe SIM)
+Camera sau:50 MP (chính, f/1.8, OIS) + 12 MP (siêu rộng, f/2.2) + 5 MP (macro)
+Camera trước:32 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 25W có dây
+Kháng nước & bụi:Chuẩn IP67
+Bảo mật:Vân tay quang học dưới màn hình & Knox Vault
+Kết nối:5G, 2 Nano SIM / eSIM, Wi-Fi 6, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Xanh Navy
+PHN-000136|
+Tên thương mại:Samsung Galaxy A55 5G 256GB - Xanh Iceblue
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:11/03/2024
+Kích thước:161.1 x 77.4 x 8.2 mm
+Trọng lượng:213 g
+Màn hình:6.6 inch Super AMOLED, 1000 nits (HBM)
+Độ phân giải:1080 x 2340 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus+, khung nhôm
+Vi xử lý (CPU):Samsung Exynos 1480 (4 nm), 8 nhân 2.75 GHz
+Chip đồ họa (GPU):Samsung Xclipse 530
+RAM:8 GB
+Thẻ nhớ ngoài:microSDXC (chung khe SIM)
+Camera sau:50 MP (chính, f/1.8, OIS) + 12 MP (siêu rộng, f/2.2) + 5 MP (macro)
+Camera trước:32 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 25W có dây
+Kháng nước & bụi:Chuẩn IP67
+Bảo mật:Vân tay quang học dưới màn hình & Knox Vault
+Kết nối:5G, 2 Nano SIM / eSIM, Wi-Fi 6, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Xanh Iceblue
+PHN-000137|
+Tên thương mại:Samsung Galaxy A55 5G 256GB - Tím Lilac
+Thương hiệu:Samsung
+Hệ điều hành:Android 14 - One UI 6.1
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:11/03/2024
+Kích thước:161.1 x 77.4 x 8.2 mm
+Trọng lượng:213 g
+Màn hình:6.6 inch Super AMOLED, 1000 nits (HBM)
+Độ phân giải:1080 x 2340 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus+, khung nhôm
+Vi xử lý (CPU):Samsung Exynos 1480 (4 nm), 8 nhân 2.75 GHz
+Chip đồ họa (GPU):Samsung Xclipse 530
+RAM:8 GB
+Thẻ nhớ ngoài:microSDXC (chung khe SIM)
+Camera sau:50 MP (chính, f/1.8, OIS) + 12 MP (siêu rộng, f/2.2) + 5 MP (macro)
+Camera trước:32 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 25W có dây
+Kháng nước & bụi:Chuẩn IP67
+Bảo mật:Vân tay quang học dưới màn hình & Knox Vault
+Kết nối:5G, 2 Nano SIM / eSIM, Wi-Fi 6, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Tím Lilac
+PHN-000138|
+Tên thương mại:Oppo Find X7 Ultra 256GB - Đen
+Thương hiệu:Oppo
+Hệ điều hành:Android 14 - ColorOS 14
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:08/01/2024
+Kích thước:164.3 x 76.2 x 9.5 mm
+Trọng lượng:221 g
+Màn hình:6.82 inch LTPO AMOLED, 1B màu, 4500 nits (peak)
+Độ phân giải:1440 x 3168 Pixels (2K+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus 2, lưng kính kết hợp da
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Gen 3 (4 nm), 8 nhân 3.3 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 750
+RAM:16 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:4 camera Hasselblad 50 MP (Chính 1 inch + Tele 3x + Tiềm vọng 6x + Siêu rộng)
+Camera trước:32 MP (f/2.4)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh có dây 100W SuperVOOC, không dây 50W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Đen
+PHN-000139|
+Tên thương mại:Oppo Find X7 Ultra 512GB - Nâu Da
+Thương hiệu:Oppo
+Hệ điều hành:Android 14 - ColorOS 14
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:08/01/2024
+Kích thước:164.3 x 76.2 x 9.5 mm
+Trọng lượng:221 g
+Màn hình:6.82 inch LTPO AMOLED, 1B màu, 4500 nits (peak)
+Độ phân giải:1440 x 3168 Pixels (2K+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus 2, lưng kính kết hợp da
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Gen 3 (4 nm), 8 nhân 3.3 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 750
+RAM:16 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:4 camera Hasselblad 50 MP (Chính 1 inch + Tele 3x + Tiềm vọng 6x + Siêu rộng)
+Camera trước:32 MP (f/2.4)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh có dây 100W SuperVOOC, không dây 50W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Nâu Da
+PHN-000140|
+Tên thương mại:Oppo Find X7 Ultra 512GB - Đen
+Thương hiệu:Oppo
+Hệ điều hành:Android 14 - ColorOS 14
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:08/01/2024
+Kích thước:164.3 x 76.2 x 9.5 mm
+Trọng lượng:221 g
+Màn hình:6.82 inch LTPO AMOLED, 1B màu, 4500 nits (peak)
+Độ phân giải:1440 x 3168 Pixels (2K+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus 2, lưng kính kết hợp da
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Gen 3 (4 nm), 8 nhân 3.3 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 750
+RAM:16 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:4 camera Hasselblad 50 MP (Chính 1 inch + Tele 3x + Tiềm vọng 6x + Siêu rộng)
+Camera trước:32 MP (f/2.4)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh có dây 100W SuperVOOC, không dây 50W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Đen
+PHN-000141|
+Tên thương mại:iPhone 16 Pro Max 256GB - Titan Sa Mạc
+Thương hiệu:Apple
+Hệ điều hành:iOS 18
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:09/09/2024
+Kích thước:163.0 x 77.6 x 8.25 mm
+Trọng lượng:227 g
+Màn hình:6.9 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1320 x 2868 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield thế hệ mới, khung Titan cấp 5
+Vi xử lý (CPU):Apple A18 Pro (3 nm), 6 nhân (4.05 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP Fusion (f/1.78, OIS) + 48 MP góc siêu rộng + 12 MP tiềm vọng 5x (OIS)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4685 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 25W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Titan Sa Mạc
+PHN-000142|
+Tên thương mại:iPhone 16 Pro Max 256GB - Titan Đen
+Thương hiệu:Apple
+Hệ điều hành:iOS 18
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:09/09/2024
+Kích thước:163.0 x 77.6 x 8.25 mm
+Trọng lượng:227 g
+Màn hình:6.9 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1320 x 2868 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield thế hệ mới, khung Titan cấp 5
+Vi xử lý (CPU):Apple A18 Pro (3 nm), 6 nhân (4.05 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP Fusion (f/1.78, OIS) + 48 MP góc siêu rộng + 12 MP tiềm vọng 5x (OIS)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4685 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 25W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Titan Đen
+PHN-000143|
+Tên thương mại:iPhone 16 Pro Max 512GB - Titan Sa Mạc
+Thương hiệu:Apple
+Hệ điều hành:iOS 18
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:09/09/2024
+Kích thước:163.0 x 77.6 x 8.25 mm
+Trọng lượng:227 g
+Màn hình:6.9 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1320 x 2868 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield thế hệ mới, khung Titan cấp 5
+Vi xử lý (CPU):Apple A18 Pro (3 nm), 6 nhân (4.05 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP Fusion (f/1.78, OIS) + 48 MP góc siêu rộng + 12 MP tiềm vọng 5x (OIS)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4685 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 25W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Titan Sa Mạc
+PHN-000144|
+Tên thương mại:iPhone 16 Pro Max 512GB - Titan Tự Nhiên
+Thương hiệu:Apple
+Hệ điều hành:iOS 18
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:09/09/2024
+Kích thước:163.0 x 77.6 x 8.25 mm
+Trọng lượng:227 g
+Màn hình:6.9 inch LTPO Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1320 x 2868 Pixels (~460 ppi)
+Tần số quét:120 Hz (ProMotion)
+Mặt kính:Ceramic Shield thế hệ mới, khung Titan cấp 5
+Vi xử lý (CPU):Apple A18 Pro (3 nm), 6 nhân (4.05 GHz)
+Chip đồ họa (GPU):Apple GPU 6 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP Fusion (f/1.78, OIS) + 48 MP góc siêu rộng + 12 MP tiềm vọng 5x (OIS)
+Camera trước:12 MP (f/1.9, OIS) + SL 3D Face ID
+Dung lượng pin:4685 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 25W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C 3.2
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Titan Tự Nhiên
+PHN-000145|
+Tên thương mại:iPhone 16 128GB - Xanh Lưu Ly
+Thương hiệu:Apple
+Hệ điều hành:iOS 18
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:09/09/2024
+Kích thước:147.6 x 71.6 x 7.8 mm
+Trọng lượng:170 g
+Màn hình:6.1 inch Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1179 x 2556 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield thế hệ mới, khung nhôm
+Vi xử lý (CPU):Apple A18 (3 nm), 6 nhân (4.04 GHz)
+Chip đồ họa (GPU):Apple GPU 5 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP Fusion (f/1.6, OIS) + 12 MP (góc siêu rộng, f/2.2, AF)
+Camera trước:12 MP (f/1.9) + SL 3D Face ID
+Dung lượng pin:3561 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 25W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Xanh Lưu Ly
+PHN-000146|
+Tên thương mại:iPhone 16 128GB - Đen
+Thương hiệu:Apple
+Hệ điều hành:iOS 18
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:09/09/2024
+Kích thước:147.6 x 71.6 x 7.8 mm
+Trọng lượng:170 g
+Màn hình:6.1 inch Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1179 x 2556 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield thế hệ mới, khung nhôm
+Vi xử lý (CPU):Apple A18 (3 nm), 6 nhân (4.04 GHz)
+Chip đồ họa (GPU):Apple GPU 5 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP Fusion (f/1.6, OIS) + 12 MP (góc siêu rộng, f/2.2, AF)
+Camera trước:12 MP (f/1.9) + SL 3D Face ID
+Dung lượng pin:3561 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 25W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Đen
+PHN-000147|
+Tên thương mại:iPhone 16 256GB - Xanh Lưu Ly
+Thương hiệu:Apple
+Hệ điều hành:iOS 18
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:09/09/2024
+Kích thước:147.6 x 71.6 x 7.8 mm
+Trọng lượng:170 g
+Màn hình:6.1 inch Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1179 x 2556 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield thế hệ mới, khung nhôm
+Vi xử lý (CPU):Apple A18 (3 nm), 6 nhân (4.04 GHz)
+Chip đồ họa (GPU):Apple GPU 5 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP Fusion (f/1.6, OIS) + 12 MP (góc siêu rộng, f/2.2, AF)
+Camera trước:12 MP (f/1.9) + SL 3D Face ID
+Dung lượng pin:3561 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 25W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Xanh Lưu Ly
+PHN-000148|
+Tên thương mại:iPhone 16 256GB - Hồng
+Thương hiệu:Apple
+Hệ điều hành:iOS 18
+Xuất xứ:Trung Quốc / Ấn Độ (Thiết kế tại California)
+Thời điểm ra mắt:09/09/2024
+Kích thước:147.6 x 71.6 x 7.8 mm
+Trọng lượng:170 g
+Màn hình:6.1 inch Super Retina XDR OLED, 2000 nits (HBM)
+Độ phân giải:1179 x 2556 Pixels (~460 ppi)
+Tần số quét:60 Hz
+Mặt kính:Ceramic Shield thế hệ mới, khung nhôm
+Vi xử lý (CPU):Apple A18 (3 nm), 6 nhân (4.04 GHz)
+Chip đồ họa (GPU):Apple GPU 5 nhân
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:48 MP Fusion (f/1.6, OIS) + 12 MP (góc siêu rộng, f/2.2, AF)
+Camera trước:12 MP (f/1.9) + SL 3D Face ID
+Dung lượng pin:3561 mAh
+Công nghệ sạc:Sạc nhanh USB-PD, MagSafe 25W, Qi2 15W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Face ID
+Kết nối:5G, 1 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Hồng
+PHN-000149|
+Tên thương mại:Samsung Galaxy S25 Ultra 256GB - Xám Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 15 - One UI 7
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:22/01/2025
+Kích thước:162.8 x 77.6 x 8.2 mm
+Trọng lượng:218 g
+Màn hình:6.9 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Armor 2, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Elite for Galaxy (3 nm), 8 nhân 4.47 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 830
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, OIS) + 50 MP (siêu rộng) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây Qi2
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Xám Titan
+PHN-000150|
+Tên thương mại:Samsung Galaxy S25 Ultra 256GB - Đen Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 15 - One UI 7
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:22/01/2025
+Kích thước:162.8 x 77.6 x 8.2 mm
+Trọng lượng:218 g
+Màn hình:6.9 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Armor 2, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Elite for Galaxy (3 nm), 8 nhân 4.47 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 830
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, OIS) + 50 MP (siêu rộng) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây Qi2
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Đen Titan
+PHN-000151|
+Tên thương mại:Samsung Galaxy S25 Ultra 512GB - Xám Titan
+Thương hiệu:Samsung
+Hệ điều hành:Android 15 - One UI 7
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:22/01/2025
+Kích thước:162.8 x 77.6 x 8.2 mm
+Trọng lượng:218 g
+Màn hình:6.9 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Armor 2, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Elite for Galaxy (3 nm), 8 nhân 4.47 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 830
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, OIS) + 50 MP (siêu rộng) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây Qi2
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Xám Titan
+PHN-000152|
+Tên thương mại:Samsung Galaxy S25 Ultra 512GB - Xanh Titan Bạc
+Thương hiệu:Samsung
+Hệ điều hành:Android 15 - One UI 7
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:22/01/2025
+Kích thước:162.8 x 77.6 x 8.2 mm
+Trọng lượng:218 g
+Màn hình:6.9 inch Dynamic LTPO AMOLED 2X, 2600 nits
+Độ phân giải:1440 x 3120 Pixels (QHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Armor 2, khung Titan
+Vi xử lý (CPU):Snapdragon 8 Elite for Galaxy (3 nm), 8 nhân 4.47 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 830
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, OIS) + 50 MP (siêu rộng) + 50 MP (tiềm vọng 5x, OIS) + 10 MP (tele 3x)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây, 15W không dây Qi2
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C, Bút S-Pen
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Xanh Titan Bạc
+PHN-000153|
+Tên thương mại:Samsung Galaxy A56 5G 128GB - Xám Graphite
+Thương hiệu:Samsung
+Hệ điều hành:Android 15 - One UI 7
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:02/03/2025
+Kích thước:162.2 x 77.5 x 7.4 mm
+Trọng lượng:198 g
+Màn hình:6.7 inch Super AMOLED, 1900 nits (peak)
+Độ phân giải:1080 x 2340 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus+, khung nhôm
+Vi xử lý (CPU):Samsung Exynos 1580 (4 nm), 8 nhân 2.9 GHz
+Chip đồ họa (GPU):Samsung Xclipse 540
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP (chính, f/1.8, OIS) + 12 MP (siêu rộng, f/2.2) + 5 MP (macro)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây
+Kháng nước & bụi:Chuẩn IP67
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM / eSIM, Wi-Fi 6, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Xám Graphite
+PHN-000154|
+Tên thương mại:Samsung Galaxy A56 5G 128GB - Xanh Olive
+Thương hiệu:Samsung
+Hệ điều hành:Android 15 - One UI 7
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:02/03/2025
+Kích thước:162.2 x 77.5 x 7.4 mm
+Trọng lượng:198 g
+Màn hình:6.7 inch Super AMOLED, 1900 nits (peak)
+Độ phân giải:1080 x 2340 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus+, khung nhôm
+Vi xử lý (CPU):Samsung Exynos 1580 (4 nm), 8 nhân 2.9 GHz
+Chip đồ họa (GPU):Samsung Xclipse 540
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP (chính, f/1.8, OIS) + 12 MP (siêu rộng, f/2.2) + 5 MP (macro)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây
+Kháng nước & bụi:Chuẩn IP67
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM / eSIM, Wi-Fi 6, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):128GB
+Màu sắc:Xanh Olive
+PHN-000155|
+Tên thương mại:Samsung Galaxy A56 5G 256GB - Xám Graphite
+Thương hiệu:Samsung
+Hệ điều hành:Android 15 - One UI 7
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:02/03/2025
+Kích thước:162.2 x 77.5 x 7.4 mm
+Trọng lượng:198 g
+Màn hình:6.7 inch Super AMOLED, 1900 nits (peak)
+Độ phân giải:1080 x 2340 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus+, khung nhôm
+Vi xử lý (CPU):Samsung Exynos 1580 (4 nm), 8 nhân 2.9 GHz
+Chip đồ họa (GPU):Samsung Xclipse 540
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP (chính, f/1.8, OIS) + 12 MP (siêu rộng, f/2.2) + 5 MP (macro)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây
+Kháng nước & bụi:Chuẩn IP67
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM / eSIM, Wi-Fi 6, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Xám Graphite
+PHN-000156|
+Tên thương mại:Samsung Galaxy A56 5G 256GB - Hồng
+Thương hiệu:Samsung
+Hệ điều hành:Android 15 - One UI 7
+Xuất xứ:Việt Nam
+Thời điểm ra mắt:02/03/2025
+Kích thước:162.2 x 77.5 x 7.4 mm
+Trọng lượng:198 g
+Màn hình:6.7 inch Super AMOLED, 1900 nits (peak)
+Độ phân giải:1080 x 2340 Pixels (FHD+)
+Tần số quét:120 Hz
+Mặt kính:Gorilla Glass Victus+, khung nhôm
+Vi xử lý (CPU):Samsung Exynos 1580 (4 nm), 8 nhân 2.9 GHz
+Chip đồ họa (GPU):Samsung Xclipse 540
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP (chính, f/1.8, OIS) + 12 MP (siêu rộng, f/2.2) + 5 MP (macro)
+Camera trước:12 MP (f/2.2)
+Dung lượng pin:5000 mAh
+Công nghệ sạc:Sạc nhanh 45W có dây
+Kháng nước & bụi:Chuẩn IP67
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM / eSIM, Wi-Fi 6, Bluetooth 5.3, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Hồng
+PHN-000157|
+Tên thương mại:Xiaomi 15 256GB - Đen
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 15 - HyperOS 2
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:29/10/2024
+Kích thước:152.3 x 71.2 x 8.08 mm
+Trọng lượng:191 g
+Màn hình:6.36 inch LTPO AMOLED, 3200 nits (peak)
+Độ phân giải:1200 x 2670 Pixels (~460 ppi)
+Tần số quét:120 Hz
+Mặt kính:Xiaomi Shield Glass, khung nhôm
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Elite (3 nm), 8 nhân 4.32 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 830
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP Leica chính (f/1.6, OIS) + 50 MP tele 2.6x (OIS) + 50 MP siêu rộng
+Camera trước:32 MP (f/2.0)
+Dung lượng pin:5240 mAh (Bản Quốc tế)
+Công nghệ sạc:Sạc nhanh có dây 90W, không dây 50W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Đen
+PHN-000158|
+Tên thương mại:Xiaomi 15 256GB - Trắng
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 15 - HyperOS 2
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:29/10/2024
+Kích thước:152.3 x 71.2 x 8.08 mm
+Trọng lượng:191 g
+Màn hình:6.36 inch LTPO AMOLED, 3200 nits (peak)
+Độ phân giải:1200 x 2670 Pixels (~460 ppi)
+Tần số quét:120 Hz
+Mặt kính:Xiaomi Shield Glass, khung nhôm
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Elite (3 nm), 8 nhân 4.32 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 830
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP Leica chính (f/1.6, OIS) + 50 MP tele 2.6x (OIS) + 50 MP siêu rộng
+Camera trước:32 MP (f/2.0)
+Dung lượng pin:5240 mAh (Bản Quốc tế)
+Công nghệ sạc:Sạc nhanh có dây 90W, không dây 50W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Trắng
+PHN-000159|
+Tên thương mại:Xiaomi 15 512GB - Đen
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 15 - HyperOS 2
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:29/10/2024
+Kích thước:152.3 x 71.2 x 8.08 mm
+Trọng lượng:191 g
+Màn hình:6.36 inch LTPO AMOLED, 3200 nits (peak)
+Độ phân giải:1200 x 2670 Pixels (~460 ppi)
+Tần số quét:120 Hz
+Mặt kính:Xiaomi Shield Glass, khung nhôm
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Elite (3 nm), 8 nhân 4.32 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 830
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP Leica chính (f/1.6, OIS) + 50 MP tele 2.6x (OIS) + 50 MP siêu rộng
+Camera trước:32 MP (f/2.0)
+Dung lượng pin:5240 mAh (Bản Quốc tế)
+Công nghệ sạc:Sạc nhanh có dây 90W, không dây 50W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Đen
+PHN-000160|
+Tên thương mại:Xiaomi 15 512GB - Xanh Bạc Hà
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 15 - HyperOS 2
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:29/10/2024
+Kích thước:152.3 x 71.2 x 8.08 mm
+Trọng lượng:191 g
+Màn hình:6.36 inch LTPO AMOLED, 3200 nits (peak)
+Độ phân giải:1200 x 2670 Pixels (~460 ppi)
+Tần số quét:120 Hz
+Mặt kính:Xiaomi Shield Glass, khung nhôm
+Vi xử lý (CPU):Qualcomm Snapdragon 8 Elite (3 nm), 8 nhân 4.32 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 830
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP Leica chính (f/1.6, OIS) + 50 MP tele 2.6x (OIS) + 50 MP siêu rộng
+Camera trước:32 MP (f/2.0)
+Dung lượng pin:5240 mAh (Bản Quốc tế)
+Công nghệ sạc:Sạc nhanh có dây 90W, không dây 50W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay siêu âm dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 7, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Xanh Bạc Hà
+PHN-000161|
+Tên thương mại:Xiaomi Redmi Note 14 Pro 5G 256GB - Đen Bán Dạ
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 14 - HyperOS
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:10/01/2025
+Kích thước:162.3 x 74.4 x 8.4 mm
+Trọng lượng:190 g
+Màn hình:6.67 inch AMOLED cong, Dolby Vision, 3000 nits
+Độ phân giải:1220 x 2712 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Glass Victus 2
+Vi xử lý (CPU):MediaTek Dimensity 7300-Ultra (4 nm), 8 nhân 2.5 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC2
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 8 MP (siêu rộng, f/2.2) + 2 MP (macro)
+Camera trước:20 MP (f/2.2)
+Dung lượng pin:5110 mAh
+Công nghệ sạc:Sạc nhanh TurboCharge 45W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Đen Bán Dạ
+PHN-000162|
+Tên thương mại:Xiaomi Redmi Note 14 Pro 5G 256GB - Tím Oải Hương
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 14 - HyperOS
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:10/01/2025
+Kích thước:162.3 x 74.4 x 8.4 mm
+Trọng lượng:190 g
+Màn hình:6.67 inch AMOLED cong, Dolby Vision, 3000 nits
+Độ phân giải:1220 x 2712 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Glass Victus 2
+Vi xử lý (CPU):MediaTek Dimensity 7300-Ultra (4 nm), 8 nhân 2.5 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC2
+RAM:8 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 8 MP (siêu rộng, f/2.2) + 2 MP (macro)
+Camera trước:20 MP (f/2.2)
+Dung lượng pin:5110 mAh
+Công nghệ sạc:Sạc nhanh TurboCharge 45W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Tím Oải Hương
+PHN-000163|
+Tên thương mại:Xiaomi Redmi Note 14 Pro 5G 512GB - Đen Bán Dạ
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 14 - HyperOS
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:10/01/2025
+Kích thước:162.3 x 74.4 x 8.4 mm
+Trọng lượng:190 g
+Màn hình:6.67 inch AMOLED cong, Dolby Vision, 3000 nits
+Độ phân giải:1220 x 2712 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Glass Victus 2
+Vi xử lý (CPU):MediaTek Dimensity 7300-Ultra (4 nm), 8 nhân 2.5 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC2
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 8 MP (siêu rộng, f/2.2) + 2 MP (macro)
+Camera trước:20 MP (f/2.2)
+Dung lượng pin:5110 mAh
+Công nghệ sạc:Sạc nhanh TurboCharge 45W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Đen Bán Dạ
+PHN-000164|
+Tên thương mại:Xiaomi Redmi Note 14 Pro 5G 512GB - Xanh San Hô
+Thương hiệu:Xiaomi
+Hệ điều hành:Android 14 - HyperOS
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:10/01/2025
+Kích thước:162.3 x 74.4 x 8.4 mm
+Trọng lượng:190 g
+Màn hình:6.67 inch AMOLED cong, Dolby Vision, 3000 nits
+Độ phân giải:1220 x 2712 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Glass Victus 2
+Vi xử lý (CPU):MediaTek Dimensity 7300-Ultra (4 nm), 8 nhân 2.5 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC2
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:200 MP (chính, f/1.7, OIS) + 8 MP (siêu rộng, f/2.2) + 2 MP (macro)
+Camera trước:20 MP (f/2.2)
+Dung lượng pin:5110 mAh
+Công nghệ sạc:Sạc nhanh TurboCharge 45W
+Kháng nước & bụi:Chuẩn IP68
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, Hồng ngoại, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Xanh San Hô
+PHN-000165|
+Tên thương mại:Vivo V40 5G 256GB - Tím Tinh Vân
+Thương hiệu:Vivo
+Hệ điều hành:Android 14 - Funtouch OS 14
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:17/06/2024
+Kích thước:164.2 x 75.0 x 7.58 mm
+Trọng lượng:190 g
+Màn hình:6.78 inch AMOLED cong, 4500 nits (peak)
+Độ phân giải:1260 x 2800 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Kính cường lực Schott Xensation Alpha
+Vi xử lý (CPU):Qualcomm Snapdragon 7 Gen 3 (4 nm), 8 nhân 2.63 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 720
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP ZEISS chính (f/1.9, OIS) + 50 MP ZEISS siêu rộng (f/2.0, AF) + Vòng sáng Aura
+Camera trước:50 MP ZEISS (f/2.0, AF)
+Dung lượng pin:5500 mAh (BlueVolt Silicon-Carbon)
+Công nghệ sạc:Sạc nhanh FlashCharge 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Tím Tinh Vân
+PHN-000166|
+Tên thương mại:Vivo V40 5G 256GB - Bạc Ánh Trăng
+Thương hiệu:Vivo
+Hệ điều hành:Android 14 - Funtouch OS 14
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:17/06/2024
+Kích thước:164.2 x 75.0 x 7.58 mm
+Trọng lượng:190 g
+Màn hình:6.78 inch AMOLED cong, 4500 nits (peak)
+Độ phân giải:1260 x 2800 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Kính cường lực Schott Xensation Alpha
+Vi xử lý (CPU):Qualcomm Snapdragon 7 Gen 3 (4 nm), 8 nhân 2.63 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 720
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP ZEISS chính (f/1.9, OIS) + 50 MP ZEISS siêu rộng (f/2.0, AF) + Vòng sáng Aura
+Camera trước:50 MP ZEISS (f/2.0, AF)
+Dung lượng pin:5500 mAh (BlueVolt Silicon-Carbon)
+Công nghệ sạc:Sạc nhanh FlashCharge 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Bạc Ánh Trăng
+PHN-000167|
+Tên thương mại:Vivo V40 5G 512GB - Tím Tinh Vân
+Thương hiệu:Vivo
+Hệ điều hành:Android 14 - Funtouch OS 14
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:17/06/2024
+Kích thước:164.2 x 75.0 x 7.58 mm
+Trọng lượng:190 g
+Màn hình:6.78 inch AMOLED cong, 4500 nits (peak)
+Độ phân giải:1260 x 2800 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Kính cường lực Schott Xensation Alpha
+Vi xử lý (CPU):Qualcomm Snapdragon 7 Gen 3 (4 nm), 8 nhân 2.63 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 720
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP ZEISS chính (f/1.9, OIS) + 50 MP ZEISS siêu rộng (f/2.0, AF) + Vòng sáng Aura
+Camera trước:50 MP ZEISS (f/2.0, AF)
+Dung lượng pin:5500 mAh (BlueVolt Silicon-Carbon)
+Công nghệ sạc:Sạc nhanh FlashCharge 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Tím Tinh Vân
+PHN-000168|
+Tên thương mại:Vivo V40 5G 512GB - Bạc Ánh Trăng
+Thương hiệu:Vivo
+Hệ điều hành:Android 14 - Funtouch OS 14
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:17/06/2024
+Kích thước:164.2 x 75.0 x 7.58 mm
+Trọng lượng:190 g
+Màn hình:6.78 inch AMOLED cong, 4500 nits (peak)
+Độ phân giải:1260 x 2800 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Kính cường lực Schott Xensation Alpha
+Vi xử lý (CPU):Qualcomm Snapdragon 7 Gen 3 (4 nm), 8 nhân 2.63 GHz
+Chip đồ họa (GPU):Qualcomm Adreno 720
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP ZEISS chính (f/1.9, OIS) + 50 MP ZEISS siêu rộng (f/2.0, AF) + Vòng sáng Aura
+Camera trước:50 MP ZEISS (f/2.0, AF)
+Dung lượng pin:5500 mAh (BlueVolt Silicon-Carbon)
+Công nghệ sạc:Sạc nhanh FlashCharge 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Bạc Ánh Trăng
+PHN-000169|
+Tên thương mại:Oppo Reno 14 5G 256GB - Trắng Ngọc Trai
+Thương hiệu:Oppo
+Hệ điều hành:Android 15 - ColorOS 15
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:15/05/2025
+Kích thước:157.9 x 74.7 x 7.3 mm
+Trọng lượng:187 g
+Màn hình:6.59 inch AMOLED, 1B màu, 1200 nits (HBM)
+Độ phân giải:1256 x 2760 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Glass 7i
+Vi xử lý (CPU):MediaTek Dimensity 8350 (4 nm), 8 nhân 3.35 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC6
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP (chính, f/1.8, OIS) + 50 MP (tele 3.5x, f/2.8, OIS) + 8 MP (góc siêu rộng, f/2.2)
+Camera trước:50 MP (f/2.0, AF)
+Dung lượng pin:6000 mAh
+Công nghệ sạc:Sạc siêu nhanh SuperVOOC 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Trắng Ngọc Trai
+PHN-000170|
+Tên thương mại:Oppo Reno 14 5G 256GB - Xanh Lục Bảo
+Thương hiệu:Oppo
+Hệ điều hành:Android 15 - ColorOS 15
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:15/05/2025
+Kích thước:157.9 x 74.7 x 7.3 mm
+Trọng lượng:187 g
+Màn hình:6.59 inch AMOLED, 1B màu, 1200 nits (HBM)
+Độ phân giải:1256 x 2760 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Glass 7i
+Vi xử lý (CPU):MediaTek Dimensity 8350 (4 nm), 8 nhân 3.35 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC6
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP (chính, f/1.8, OIS) + 50 MP (tele 3.5x, f/2.8, OIS) + 8 MP (góc siêu rộng, f/2.2)
+Camera trước:50 MP (f/2.0, AF)
+Dung lượng pin:6000 mAh
+Công nghệ sạc:Sạc siêu nhanh SuperVOOC 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):256GB
+Màu sắc:Xanh Lục Bảo
+PHN-000171|
+Tên thương mại:Oppo Reno 14 5G 512GB - Trắng Ngọc Trai
+Thương hiệu:Oppo
+Hệ điều hành:Android 15 - ColorOS 15
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:15/05/2025
+Kích thước:157.9 x 74.7 x 7.3 mm
+Trọng lượng:187 g
+Màn hình:6.59 inch AMOLED, 1B màu, 1200 nits (HBM)
+Độ phân giải:1256 x 2760 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Glass 7i
+Vi xử lý (CPU):MediaTek Dimensity 8350 (4 nm), 8 nhân 3.35 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC6
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP (chính, f/1.8, OIS) + 50 MP (tele 3.5x, f/2.8, OIS) + 8 MP (góc siêu rộng, f/2.2)
+Camera trước:50 MP (f/2.0, AF)
+Dung lượng pin:6000 mAh
+Công nghệ sạc:Sạc siêu nhanh SuperVOOC 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Trắng Ngọc Trai
+PHN-000172|
+Tên thương mại:Oppo Reno 14 5G 512GB - Xanh Lục Bảo
+Thương hiệu:Oppo
+Hệ điều hành:Android 15 - ColorOS 15
+Xuất xứ:Trung Quốc
+Thời điểm ra mắt:15/05/2025
+Kích thước:157.9 x 74.7 x 7.3 mm
+Trọng lượng:187 g
+Màn hình:6.59 inch AMOLED, 1B màu, 1200 nits (HBM)
+Độ phân giải:1256 x 2760 Pixels (1.5K)
+Tần số quét:120 Hz
+Mặt kính:Corning Gorilla Glass 7i
+Vi xử lý (CPU):MediaTek Dimensity 8350 (4 nm), 8 nhân 3.35 GHz
+Chip đồ họa (GPU):Arm Mali-G615 MC6
+RAM:12 GB
+Thẻ nhớ ngoài:Không hỗ trợ
+Camera sau:50 MP (chính, f/1.8, OIS) + 50 MP (tele 3.5x, f/2.8, OIS) + 8 MP (góc siêu rộng, f/2.2)
+Camera trước:50 MP (f/2.0, AF)
+Dung lượng pin:6000 mAh
+Công nghệ sạc:Sạc siêu nhanh SuperVOOC 80W
+Kháng nước & bụi:Chuẩn IP68 / IP69
+Bảo mật:Vân tay quang học dưới màn hình
+Kết nối:5G, 2 Nano SIM + eSIM, Wi-Fi 6, Bluetooth 5.4, NFC, USB-C
+Bộ nhớ trong (ROM):512GB
+Màu sắc:Xanh Lục Bảo

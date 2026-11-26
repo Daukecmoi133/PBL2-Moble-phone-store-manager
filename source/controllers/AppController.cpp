@@ -36,7 +36,7 @@ AppController::AppController(PhoneService *ps, OrderService *os,
   }
 }
 
-std::unordered_map<std::string, int> AppController::computeReservedStockMap() const {
+HashTable<std::string, int> AppController::computeReservedStockMap() const {
   if (orderService == nullptr) {
     return {};
   }
@@ -62,6 +62,49 @@ LoginResponse AppController::login(const LoginRequest &request) {
     return response;
   }
 
+  // 0. Kiểm tra khóa tạm thời do đăng nhập sai liên tiếp (tối đa 5 lần, khóa 5 phút)
+  const std::string throttleKey = StringHelper::toLower(username);
+  const auto nowSteady = std::chrono::steady_clock::now();
+  if (LoginThrottleState *st = loginAttempts.find(throttleKey)) {
+    if (st->lockUntil > nowSteady) {
+      const long long remainSec = std::chrono::duration_cast<std::chrono::seconds>(
+                                      st->lockUntil - nowSteady)
+                                      .count() +
+                                  1;
+      response.result = OperationResult::Fail(
+          "Tài khoản tạm thời bị khóa do đăng nhập sai quá " +
+          std::to_string(MAX_LOGIN_ATTEMPTS) + " lần liên tiếp. Vui lòng thử lại sau " +
+          std::to_string(remainSec) + " giây!");
+      return response;
+    }
+    if (st->failedCount >= MAX_LOGIN_ATTEMPTS) {
+      st->failedCount = 0;
+      st->lockUntil = {};
+    }
+  }
+
+  auto recordLoginFailure = [&](const std::string &baseMsg) {
+    LoginThrottleState st;
+    if (LoginThrottleState *existing = loginAttempts.find(throttleKey)) {
+      st = *existing;
+    }
+    st.failedCount += 1;
+    if (st.failedCount >= MAX_LOGIN_ATTEMPTS) {
+      st.lockUntil =
+          std::chrono::steady_clock::now() + std::chrono::seconds(LOGIN_LOCKOUT_SECONDS);
+      loginAttempts.insert(throttleKey, st);
+      return OperationResult::Fail(
+          baseMsg + " Bạn đã nhập sai " + std::to_string(MAX_LOGIN_ATTEMPTS) +
+          " lần liên tiếp — tài khoản tạm khóa trong 5 phút!");
+    }
+    loginAttempts.insert(throttleKey, st);
+    return OperationResult::Fail(
+        baseMsg + " (Còn " + std::to_string(MAX_LOGIN_ATTEMPTS - st.failedCount) +
+        " lần thử)");
+  };
+
+  auto clearLoginFailure = [&]() { loginAttempts.remove(throttleKey); };
+
   // 1. Kiểm tra lỗi I/O đọc dữ liệu từ tệp tin lưu trữ chính thức
   if ((employeeService != nullptr && employeeService->hasLoadError()) ||
       (customerService != nullptr && customerService->hasLoadError())) {
@@ -82,9 +125,10 @@ LoginResponse AppController::login(const LoginRequest &request) {
         return response;
       }
       if (!emp->getAccount().verifyPassword(request.password)) {
-        response.result = OperationResult::Fail("Mật khẩu không chính xác!");
+        response.result = recordLoginFailure("Mật khẩu không chính xác!");
         return response;
       }
+      clearLoginFailure();
       // Nâng cấp an toàn legacy plaintext sang hash nếu chưa băm
       if (!emp->getAccount().isPasswordHashed()) {
         std::string newHash = PasswordHasher::hash(request.password);
@@ -121,9 +165,10 @@ LoginResponse AppController::login(const LoginRequest &request) {
         return response;
       }
       if (!cust->getAccount().verifyPassword(request.password)) {
-        response.result = OperationResult::Fail("Mật khẩu không chính xác!");
+        response.result = recordLoginFailure("Mật khẩu không chính xác!");
         return response;
       }
+      clearLoginFailure();
       // Nâng cấp an toàn legacy plaintext sang hash nếu chưa băm
       if (!cust->getAccount().isPasswordHashed()) {
         std::string newHash = PasswordHasher::hash(request.password);
@@ -149,7 +194,7 @@ LoginResponse AppController::login(const LoginRequest &request) {
   }
 
   response.result =
-      OperationResult::Fail("Tài khoản không tồn tại hoặc đã bị khóa!");
+      recordLoginFailure("Tài khoản không tồn tại hoặc đã bị khóa!");
   return response;
 }
 
@@ -181,8 +226,8 @@ OperationResult AppController::registerCustomer(const std::string &rawUsername,
     return OperationResult::Fail(
         "Email không hợp lệ! Ví dụ đúng: an.nguyen@example.com");
   }
-  if (password.length() < 4) {
-    return OperationResult::Fail("Mật khẩu bảo mật phải có ít nhất 4 ký tự!");
+  if (password.length() < MIN_PASSWORD_LENGTH) {
+    return OperationResult::Fail("Mật khẩu bảo mật phải có ít nhất 8 ký tự!");
   }
 
   // Kiểm tra tên đăng nhập đã tồn tại trong toàn hệ thống (cả nhân viên lẫn
@@ -226,9 +271,9 @@ OperationResult AppController::registerCustomer(const std::string &rawUsername,
     }
   }
 
-  std::vector<std::string> existingCustIds =
+  Vector<std::string> existingCustIds =
       collectModelIds(customerService->getAllCustomers());
-  std::vector<std::string> existingAccIds =
+  Vector<std::string> existingAccIds =
       collectAllAccountIds(employeeService, customerService);
 
   std::string customerId;
@@ -268,8 +313,8 @@ AppController::resetPasswordSimulation(const std::string &rawUsername,
     return OperationResult::Fail("Vui lòng nhập Số điện thoại hoặc Email đã "
                                  "đăng ký để xác minh danh tính!");
   }
-  if (newPassword.length() < 4) {
-    return OperationResult::Fail("Mật khẩu mới phải có ít nhất 4 ký tự!");
+  if (newPassword.length() < MIN_PASSWORD_LENGTH) {
+    return OperationResult::Fail("Mật khẩu mới phải có ít nhất 8 ký tự!");
   }
 
   auto sameText = [](const std::string &a, const std::string &b) {
@@ -347,8 +392,8 @@ OperationResult AppController::changePassword(const std::string &oldPassword,
     return OperationResult::Fail(
         "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới!");
   }
-  if (newPassword.length() < 4) {
-    return OperationResult::Fail("Mật khẩu mới phải có ít nhất 4 ký tự!");
+  if (newPassword.length() < MIN_PASSWORD_LENGTH) {
+    return OperationResult::Fail("Mật khẩu mới phải có ít nhất 8 ký tự!");
   }
   if (newPassword == oldPassword) {
     return OperationResult::Fail("Mật khẩu mới phải khác mật khẩu hiện tại!");
@@ -408,7 +453,7 @@ OperationResult AppController::changePassword(const std::string &oldPassword,
 
 void AppController::logout() {
   currentSession = UserSessionViewModel();
-  userCarts.erase("GUEST");
+  userCarts.remove("GUEST");
 }
 
 const UserSessionViewModel &AppController::getCurrentUser() const {

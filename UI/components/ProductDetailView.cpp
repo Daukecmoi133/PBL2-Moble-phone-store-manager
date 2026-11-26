@@ -1,14 +1,13 @@
 #include "ProductDetailView.h"
 #include "../../source/controllers/AppController.h"
+#include "../../source/core/Algorithms.h"
 #include "../../source/utils/PathHelper.h"
 #include "../../source/utils/StringHelper.h"
 #include "../components/UIComponents.h"
 #include "../screens/MainShellWindow.h"
 #include "../styles/AppCss.h"
-#include <algorithm>
 #include <cmath>
 #include <sstream>
-#include <vector>
 
 namespace {
 
@@ -43,7 +42,7 @@ struct ProductDetailState {
   GtkWidget *imgPlaceholderBox = nullptr;
   GtkWidget *lblStageCaption = nullptr;
   GtkWidget *thumbStrip = nullptr;
-  std::vector<GtkWidget *> thumbButtons;
+  Vector<GtkWidget *> thumbButtons;
 
   GtkWidget *lblCrumbName = nullptr;
   GtkWidget *lblTitle = nullptr;
@@ -59,12 +58,12 @@ struct ProductDetailState {
   GtkWidget *unsavedIndicator = nullptr;
 
   // Variants & Options (ANTY.md mục 1)
-  std::vector<ProductItemViewModel> variants;
+  Vector<ProductItemViewModel> variants;
   std::string selectedCapacity;
   std::string selectedColor;
   GtkWidget *lblStockHint = nullptr;
-  std::vector<GtkWidget *> capacityChipButtons;
-  std::vector<GtkWidget *> colorChipButtons;
+  Vector<GtkWidget *> capacityChipButtons;
+  Vector<GtkWidget *> colorChipButtons;
 
   // Quantity widgets (Customer mode)
   GtkWidget *lblQty = nullptr;
@@ -92,7 +91,7 @@ struct ProductDetailState {
   GtkWidget *lblCharCount = nullptr;
   GtkWidget *entryNewImgPath = nullptr;
 
-  std::vector<SpecRowWidgets> specRows;
+  Vector<SpecRowWidgets> specRows;
 
   // Admin KPI labels
   GtkWidget *lblAdminProfit = nullptr;
@@ -181,7 +180,7 @@ void syncFromInputs(ProductDetailState *state) {
     const char *t =
         gtk_editable_get_text(GTK_EDITABLE(state->entryActualStock));
     try {
-      state->currentProduct.actualStock = std::max(0, std::stoi(t ? t : "0"));
+      state->currentProduct.actualStock = CoreAlgo::maxVal(0, std::stoi(t ? t : "0"));
     } catch (...) {
       state->currentProduct.actualStock = 0;
     }
@@ -191,7 +190,7 @@ void syncFromInputs(ProductDetailState *state) {
     const char *t = gtk_editable_get_text(GTK_EDITABLE(state->entryWarranty));
     try {
       state->currentProduct.warrantyMonths =
-          std::max(0, std::stoi(t ? t : "12"));
+          CoreAlgo::maxVal(0, std::stoi(t ? t : "12"));
     } catch (...) {
       state->currentProduct.warrantyMonths = 12;
     }
@@ -199,7 +198,7 @@ void syncFromInputs(ProductDetailState *state) {
   if (state->entryReturnDays) {
     const char *t = gtk_editable_get_text(GTK_EDITABLE(state->entryReturnDays));
     try {
-      state->currentProduct.returnDays = std::max(0, std::stoi(t ? t : "30"));
+      state->currentProduct.returnDays = CoreAlgo::maxVal(0, std::stoi(t ? t : "30"));
     } catch (...) {
       state->currentProduct.returnDays = 30;
     }
@@ -296,7 +295,7 @@ void recalculateLiveBadgesAndKPIs(ProductDetailState *state) {
       actual = std::stoi(stk ? stk : "0");
     } catch (...) {
     }
-    int avail = std::max(0, actual - state->currentProduct.reservedStock);
+    int avail = CoreAlgo::maxVal(0, actual - state->currentProduct.reservedStock);
     gtk_label_set_text(GTK_LABEL(state->lblAdminAvail),
                        (std::to_string(avail) + " máy").c_str());
   }
@@ -427,7 +426,7 @@ void updateRatingSummary(ProductDetailState *state) {
   if (!state || !state->lblSubRating)
     return;
 
-  std::vector<ProductReviewViewModel> revs =
+  Vector<ProductReviewViewModel> revs =
       state->controller->getProductReviews(state->currentProduct.id);
   std::string ratingSummaryText;
   if (!revs.empty()) {
@@ -1439,10 +1438,9 @@ void renderView(ProductDetailState *state) {
 
   // Dung lượng sản phẩm (ANTY.md mục 1)
   if (!isAdminEdit) {
-    std::vector<std::string> caps;
+    Vector<std::string> caps;
     for (const auto &v : state->variants) {
-      if (!v.capacity.empty() &&
-          std::find(caps.begin(), caps.end(), v.capacity) == caps.end()) {
+      if (!v.capacity.empty() && !CoreAlgo::contains(caps, v.capacity)) {
         caps.push_back(v.capacity);
       }
     }
@@ -1507,10 +1505,9 @@ void renderView(ProductDetailState *state) {
     gtk_box_append(GTK_BOX(colorEditBox), state->entryColors);
     gtk_box_append(GTK_BOX(rightCol), colorEditBox);
   } else {
-    std::vector<std::string> cols;
+    Vector<std::string> cols;
     for (const auto &v : state->variants) {
-      if (!v.color.empty() &&
-          std::find(cols.begin(), cols.end(), v.color) == cols.end()) {
+      if (!v.color.empty() && !CoreAlgo::contains(cols, v.color)) {
         cols.push_back(v.color);
       }
     }
@@ -2072,7 +2069,7 @@ void renderView(ProductDetailState *state) {
         ch = nx;
       }
 
-      std::vector<ProductReviewViewModel> rList =
+      Vector<ProductReviewViewModel> rList =
           data->state->controller->getProductReviews(
               data->state->currentProduct.id);
       if (rList.empty()) {

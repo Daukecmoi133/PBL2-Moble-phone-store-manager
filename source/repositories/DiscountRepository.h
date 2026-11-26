@@ -139,7 +139,12 @@ inline bool DiscountRepository::loadFromFile() {
         try {
             DiscountCode dc = DiscountCode::fromFileLine(line);
             if (!dc.getCode().empty()) {
-                discounts.push_back(dc);
+                if (existsByCode(dc.getCode())) {
+                    std::cerr << "[Canh bao] Bo qua ma giam gia trung lap tai dong " << lineNum
+                              << " trong " << filePath << ": " << dc.getCode() << std::endl;
+                } else {
+                    discounts.push_back(dc);
+                }
             }
         } catch (const std::exception& e) {
             std::cerr << "[Canh bao] Loi doc dong " << lineNum

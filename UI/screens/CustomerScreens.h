@@ -3,7 +3,7 @@
 
 #include "../../source/controllers/AppController.h"
 #include <gtk/gtk.h>
-#include <set>
+#include "../../source/core/HashSet.h"
 
 
 class MainShellWindow; // Forward declaration
@@ -93,7 +93,7 @@ private:
   GtkWidget *entryOrdersToDate = nullptr;
 
   // Cart selection state
-  std::set<std::string> selectedCartPhoneIds;
+  HashSet<std::string> selectedCartPhoneIds;
   bool cartSelectionInitialized = false;
 
   // Cart / Checkout inputs

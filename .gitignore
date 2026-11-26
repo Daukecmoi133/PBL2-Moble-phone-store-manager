@@ -14,8 +14,12 @@ build_pbl2.exe
 pbl2_app.exe
 
 # Temporary backups and migration logs
-tests/
+tests/*.exe
+tests/*.o
+tests/*.d
+tests/sandbox*
 data_backup_*/
+backups/
 migration_loi.txt
 migration_discount_loi.txt
 err.txt
@@ -23,26 +27,42 @@ out.txt
 output_run.txt
 *.log
 
-
 # Local report drafts and QA feedback
 feedback.txt
 Summary.txt
 summary.txt
-
-# Local documentation and specification files
-ANTI.md
-CHANGELOG.md
-PBL2_Skeleton_Spec.md
+out.one
+scratch
+tests
+audit
+image.png
+BAOCAO
+exports
+scripts
 
 # IDE & Editor temporary files
 .vscode/
 .idea/
 Thumbs.db
 .DS_Store
-.scratch/
+scratch/output/
 .PhoneStore/
+bench/*.exe
+bench/*.o
+bench/*.d
 
 # Agent UI 
 .agents/
-.docs/
+docs
 .HOPDONG/
+.BAOCAO
+image-1.png
+image-2.png
+image-3.png
+image-4.png
+image-5.png
+image-6.png
+image-7.png
+
+# git rm --cached <file>: for file 
+# git rm -r --cached <directory>: for directory

@@ -1,6 +1,4 @@
 #include "AppControllerSupport.h"
-#include <algorithm>
-#include <set>
 using namespace AppControllerHelpers;
 
 namespace {
@@ -19,16 +17,17 @@ std::string resolveCustomerId(const UserSessionViewModel &session,
 }
 
 CartSummaryViewModel &getOrCreateUserCart(
-    std::map<std::string, CartSummaryViewModel> &userCarts,
+    HashTable<std::string, CartSummaryViewModel> &userCarts,
     const std::string &customerId) {
   std::string key = customerId.empty() ? "GUEST" : customerId;
-  auto it = userCarts.find(key);
-  if (it == userCarts.end()) {
+  CartSummaryViewModel *existing = userCarts.find(key);
+  if (existing == nullptr) {
     CartSummaryViewModel newCart;
     newCart.customerId = key;
-    userCarts[key] = newCart;
+    userCarts.insert(key, newCart);
+    return userCarts[key];
   }
-  return userCarts[key];
+  return *existing;
 }
 } // namespace
 
@@ -188,10 +187,9 @@ OperationResult AppController::checkout(const CheckoutRequest &request,
   }
 
   // Lọc danh sách sản phẩm được chọn để thanh toán (nếu có chỉ định)
-  std::vector<CartItemViewModel> checkoutItems;
+  Vector<CartItemViewModel> checkoutItems;
   if (!request.selectedPhoneIds.empty()) {
-    std::set<std::string> selectedSet(request.selectedPhoneIds.begin(),
-                                      request.selectedPhoneIds.end());
+    HashSet<std::string> selectedSet(request.selectedPhoneIds);
     for (const auto &item : cart.items) {
       if (selectedSet.count(item.phoneId) > 0) {
         checkoutItems.push_back(item);
@@ -326,15 +324,13 @@ OperationResult AppController::checkout(const CheckoutRequest &request,
   }
 
   // Xóa các sản phẩm đã đặt khỏi giỏ hàng, giữ lại các sản phẩm chưa chọn
-  std::set<std::string> checkedOutIds;
+  HashSet<std::string> checkedOutIds;
   for (const auto &ci : checkoutItems) {
     checkedOutIds.insert(ci.phoneId);
   }
-  cart.items.erase(std::remove_if(cart.items.begin(), cart.items.end(),
-                                  [&](const CartItemViewModel &it) {
-                                    return checkedOutIds.count(it.phoneId) > 0;
-                                  }),
-                   cart.items.end());
+  CoreAlgo::removeIf(cart.items, [&](const CartItemViewModel &it) {
+    return checkedOutIds.count(it.phoneId) > 0;
+  });
   if (!cart.appliedDiscountCode.empty()) {
     cart.appliedDiscountCode = "";
     cart.discountAmount = 0.0;

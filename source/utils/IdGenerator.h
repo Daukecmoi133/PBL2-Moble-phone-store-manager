@@ -1,16 +1,16 @@
 #ifndef ID_GENERATOR_H
 #define ID_GENERATOR_H
 
-#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
-#include <map>
 #include <mutex>
 #include <string>
-#include <vector>
+#include "../core/AVL.h"
+#include "../core/Algorithms.h"
+#include "../core/Vector.h"
 #include "AppClock.h"
 #include "FileHelper.h"
 #include "PathHelper.h"
@@ -88,7 +88,7 @@ private:
     }
 
     static bool readCounters(const std::string& path,
-                             std::map<CounterKey, std::uint32_t>& counters,
+                             AVL<CounterKey, std::uint32_t>& counters,
                              std::string& errorMessage) {
         std::ifstream input(path);
         if (!input.is_open()) {
@@ -105,7 +105,7 @@ private:
             if (!line.empty() && line.back() == '\r') line.pop_back();
             if (line.empty()) continue;
 
-            std::vector<std::string> parts;
+            Vector<std::string> parts;
             std::size_t start = 0;
             for (;;) {
                 const std::size_t separator = line.find('|', start);
@@ -130,7 +130,7 @@ private:
 
             std::uint32_t nextNumber = 0;
             if (key.prefix.empty() || !parseNumber(numberText, nextNumber) ||
-                counters.find(key) != counters.end()) {
+                counters.contains(key)) {
                 errorMessage = "Giá trị bộ đếm ID không hợp lệ tại dòng " +
                                std::to_string(lineNumber) + ".";
                 return false;
@@ -146,7 +146,7 @@ private:
 
     static bool writeCounters(
         const std::string& path,
-        const std::map<CounterKey, std::uint32_t>& counters,
+        const AVL<CounterKey, std::uint32_t>& counters,
         std::string& errorMessage) {
         const std::string temporaryPath = path + ".tmp";
         std::ofstream output(temporaryPath, std::ios::out | std::ios::trunc | std::ios::binary);
@@ -155,11 +155,11 @@ private:
             return false;
         }
 
-        for (const auto& entry : counters) {
-            output << entry.first.prefix << '|';
-            if (!entry.first.date.empty()) output << entry.first.date << '|';
-            output << entry.second << '\n';
-        }
+        counters.forEachInOrder([&](const CounterKey& k, const std::uint32_t& val) {
+            output << k.prefix << '|';
+            if (!k.date.empty()) output << k.date << '|';
+            output << val << '\n';
+        });
         output.flush();
         if (!output) {
             errorMessage = "Lỗi khi ghi bộ đếm ID tại " + temporaryPath + ".";
@@ -217,7 +217,7 @@ public:
     }
 
     static bool nextId(const std::string& prefix, const std::string& date,
-                       const std::vector<std::string>& existingIds,
+                       const Vector<std::string>& existingIds,
                        std::string& id, std::string& errorMessage) {
         if (prefix.empty() || (!date.empty() && !validDate(date))) {
             errorMessage = "Tiền tố hoặc ngày dùng để sinh ID không hợp lệ.";
@@ -239,7 +239,7 @@ public:
             }
         }
 
-        std::map<CounterKey, std::uint32_t> counters;
+        AVL<CounterKey, std::uint32_t> counters;
         if (!readCounters(path, counters, errorMessage)) return false;
 
         const CounterKey key{prefix, date};
@@ -261,11 +261,11 @@ public:
             }
         }
 
-        const auto savedCounter = counters.find(key);
+        const std::uint32_t* savedCounter = counters.search(key);
         const std::uint32_t nextNumber =
-            savedCounter == counters.end()
+            savedCounter == nullptr
                 ? minimumNext
-                : std::max(minimumNext, savedCounter->second);
+                : CoreAlgo::maxVal(minimumNext, *savedCounter);
         if (nextNumber > 999999) {
             errorMessage = "Đã hết số ID khả dụng cho tiền tố " + prefix + ".";
             return false;

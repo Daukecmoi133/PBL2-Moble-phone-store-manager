@@ -3,7 +3,6 @@
 
 #include "../../source/controllers/AppController.h"
 #include <gtk/gtk.h>
-#include <vector>
 
 
 class MainShellWindow;
@@ -49,9 +48,9 @@ private:
 
   // POS state
   std::string posSelectedCustomerId;
-  std::vector<std::string> posCustomerIds; // Danh sách ID tương ứng 1-1 với
+  Vector<std::string> posCustomerIds; // Danh sách ID tương ứng 1-1 với
                                            // items trong posComboCustomer
-  std::vector<CartItemViewModel> posCartItems;
+  Vector<CartItemViewModel> posCartItems;
   std::string posAppliedCoupon;
   GtkWidget *posCartListBox = nullptr;
   GtkWidget *posCartCountBadge = nullptr;
@@ -145,10 +144,10 @@ public:
   const std::string &getPosSelectedCustomerId() const {
     return posSelectedCustomerId;
   }
-  const std::vector<std::string> &getPosCustomerIds() const {
+  const Vector<std::string> &getPosCustomerIds() const {
     return posCustomerIds;
   }
-  const std::vector<CartItemViewModel> &getPosCartItems() const {
+  const Vector<CartItemViewModel> &getPosCartItems() const {
     return posCartItems;
   }
 

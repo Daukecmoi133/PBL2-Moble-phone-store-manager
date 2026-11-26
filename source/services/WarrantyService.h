@@ -251,7 +251,7 @@ public:
                         now.month, now.year);
           std::string dateKey(dateBuf);
 
-        std::vector<std::string> existingIds;
+        Vector<std::string> existingIds;
         const Vector<WarrantyRequest> &allReqs = requestRepo.getAll();
         for (int i = 0; i < allReqs.getSize(); ++i) {
           existingIds.push_back(allReqs[i].getId());

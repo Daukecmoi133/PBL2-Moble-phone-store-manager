@@ -8,7 +8,7 @@ void AppController::autoCompleteDeliveredOrders() {
     return;
   }
   std::time_t now = RealTimeManager::getInstance().getSimulationTime();
-  std::vector<std::string> toComplete;
+  Vector<std::string> toComplete;
 
   const Vector<Order> &orders = orderService->getAllOrders();
   for (int i = 0; i < orders.getSize(); ++i) {
@@ -32,7 +32,7 @@ void AppController::autoCompleteDeliveredOrders() {
   }
 }
 
-std::vector<OrderItemViewModel> AppController::getAllOrders() {
+Vector<OrderItemViewModel> AppController::getAllOrders() {
   if (!currentSession.isAuthenticated || orderService == nullptr) {
     return {};
   }
@@ -41,7 +41,7 @@ std::vector<OrderItemViewModel> AppController::getAllOrders() {
     return getCustomerOrders(currentSession.userId);
   }
   const Vector<Order> &orders = orderService->getAllOrders();
-  std::vector<OrderItemViewModel> result;
+  Vector<OrderItemViewModel> result;
   result.reserve(static_cast<size_t>(orders.getSize()));
   for (int i = orders.getSize() - 1; i >= 0; --i) {
     result.push_back(orderToViewModel(orders[i], customerService));
@@ -49,7 +49,7 @@ std::vector<OrderItemViewModel> AppController::getAllOrders() {
   return result;
 }
 
-std::vector<OrderItemViewModel>
+Vector<OrderItemViewModel>
 AppController::filterOrders(const std::string &keyword, int statusFilter,
                             int paymentFilter, int typeFilter) {
   if (!currentSession.isAuthenticated || orderService == nullptr) {
@@ -57,7 +57,7 @@ AppController::filterOrders(const std::string &keyword, int statusFilter,
   }
   autoCompleteDeliveredOrders();
   const Vector<Order> &orders = orderService->getAllOrders();
-  std::vector<OrderItemViewModel> result;
+  Vector<OrderItemViewModel> result;
 
   for (int i = orders.getSize() - 1; i >= 0; --i) {
     OrderItemViewModel ord = orderToViewModel(orders[i], customerService);
@@ -101,7 +101,7 @@ AppController::filterOrders(const std::string &keyword, int statusFilter,
   return result;
 }
 
-std::vector<OrderItemViewModel>
+Vector<OrderItemViewModel>
 AppController::getCustomerOrders(const std::string &customerId) {
   if (!currentSession.isAuthenticated || currentSession.isWarehouse() ||
       orderService == nullptr) {
@@ -109,7 +109,7 @@ AppController::getCustomerOrders(const std::string &customerId) {
   }
   autoCompleteDeliveredOrders();
   const Vector<Order> &orders = orderService->getAllOrders();
-  std::vector<OrderItemViewModel> result;
+  Vector<OrderItemViewModel> result;
   std::string targetId = customerId;
   if (currentSession.isCustomer()) {
     targetId = currentSession.userId;

@@ -3,7 +3,7 @@ using namespace AppControllerHelpers;
 
 // === KHÁCH HÀNG ===
 
-std::vector<CustomerItemViewModel>
+Vector<CustomerItemViewModel>
 AppController::getCustomers(const std::string &keyword) {
   if (!currentSession.isAuthenticated ||
       (!currentSession.isAdmin() && !currentSession.isSales()) ||
@@ -11,7 +11,7 @@ AppController::getCustomers(const std::string &keyword) {
     return {};
   }
   const Vector<Customer> &customers = customerService->getAllCustomers();
-  std::vector<CustomerItemViewModel> result;
+  Vector<CustomerItemViewModel> result;
   result.reserve(static_cast<size_t>(customers.getSize()));
   for (int i = 0; i < customers.getSize(); ++i) {
     CustomerItemViewModel c = customerToViewModel(customers[i]);

@@ -3,8 +3,8 @@ using namespace AppControllerHelpers;
 
 // === MÃ GIẢM GIÁ ===
 
-std::vector<DiscountItemViewModel> AppController::getDiscounts() {
-    std::vector<DiscountItemViewModel> result;
+Vector<DiscountItemViewModel> AppController::getDiscounts() {
+    Vector<DiscountItemViewModel> result;
     if (discountService == nullptr) return result;
     const Vector<DiscountCode>& list = discountService->getAll();
     result.reserve(static_cast<size_t>(list.getSize()));
@@ -66,11 +66,27 @@ OperationResult AppController::updateDiscount(const DiscountFormRequest& req) {
         if (discountService->getByCode(codeTrim) != nullptr) {
             return OperationResult::Fail("Mã voucher mới '" + codeTrim + "' đã tồn tại!");
         }
+        FileTransaction tx;
+        tx.addParticipant(discountService->getRepository().getFilePath());
+        tx.onRollback([this]() {
+            if (this->discountService != nullptr) {
+                this->discountService->reload();
+            }
+        });
+        if (!tx.begin()) {
+            return OperationResult::Fail("Không thể khởi tạo giao dịch đổi mã giảm giá!");
+        }
         if (!discountService->deleteDiscount(oldCode, serviceErr)) {
+            tx.rollback();
             return OperationResult::Fail(!serviceErr.empty() ? serviceErr : "Không thể đổi mã giảm giá đã có lịch sử tham chiếu!");
         }
         if (!discountService->addDiscount(updated, serviceErr)) {
+            tx.rollback();
             return OperationResult::Fail(!serviceErr.empty() ? serviceErr : "Lỗi khi cập nhật mã giảm giá vào file dữ liệu!");
+        }
+        if (!tx.commit()) {
+            tx.rollback();
+            return OperationResult::Fail("Lỗi khi xác nhận giao dịch đổi mã giảm giá!");
         }
     } else {
         if (!discountService->updateDiscount(updated, serviceErr)) {

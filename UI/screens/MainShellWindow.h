@@ -2,10 +2,11 @@
 #define MAIN_SHELL_WINDOW_H
 
 #include "../../source/controllers/AppController.h"
+#include "../../source/core/HashTable.h"
+#include "../../source/core/Stack.h"
+#include "../../source/core/Vector.h"
 #include <gtk/gtk.h>
-#include <map>
 #include <string>
-#include <vector>
 
 
 class CustomerScreens;
@@ -60,7 +61,7 @@ private:
   GtkWidget *stack;
   GtkWidget *lblCartCountBadge;
 
-  std::map<std::string, GtkWidget *> sidebarButtons;
+  HashTable<std::string, GtkWidget *> sidebarButtons;
   std::string currentPage;
 
   typedef void (*LogoutCallback)(AppController *ctrl, gpointer data);
@@ -84,13 +85,13 @@ private:
     GtkWidget *contentWidget;
   };
   GtkWidget *pageNavStack = nullptr;
-  std::vector<PageEntry> pageStack;
+  Stack<PageEntry> pageStack;
   struct PageCleanupRecord {
     guint timerId;
     GtkWidget *stack;
     GtkWidget *page;
   };
-  std::vector<PageCleanupRecord> pendingCleanups;
+  Vector<PageCleanupRecord> pendingCleanups;
 
   // In-Window Overlay Dialog
   GtkWidget *currentOverlayWrapper = nullptr;
@@ -127,8 +128,10 @@ public:
                 const std::string &title, bool showTopBack = true);
   void popPage();
   void clearPageStack();
-  bool hasPages() const { return !pageStack.empty(); }
-  size_t getPageStackDepth() const { return pageStack.size(); }
+  bool hasPages() const { return !pageStack.isEmpty(); }
+  size_t getPageStackDepth() const {
+    return static_cast<size_t>(pageStack.getSize());
+  }
 
   // In-Window Overlay Dialog API
   void showOverlayDialog(GtkWidget *card);

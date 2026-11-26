@@ -1,4 +1,11 @@
-id|firstName|middleName|lastName|phoneNumber|Email|username|password|role|address|salary
+id|firstName|middleName|lastName|phoneNumber|email|username|password|role|address|salary|accountId|active
 EMP-000001|Admin|He|Thong|0900000001|admin@example.com|admin.demo|pbkdf2-sha256$600000$e0b14512cd01033da4b42f9af1058d55$74d97371bcec9cafc4f801917225219a92b99083bc0a839d9fc8d930ca53b2ad|1|Hai Chau, Da Nang|15000000|ACC-000001|1
 EMP-000002|Tran|Khanh|Duy|0987654321|sales@example.com|sales.demo|pbkdf2-sha256$600000$ff59849b75dabf07adbcf5fd32a3ac78$eab75898c0e84ad8b2483a650825a65652604bb71805d6665813014c317f797f|2|Hoa Khanh, Da Nang|8000000|ACC-000002|1
 EMP-000003|Le|Van|Kho|0935123456|warehouse@example.com|warehouse.demo|pbkdf2-sha256$600000$d678ab6f5259c1d7b7ee3a0255fe0bff$625c6cb427209b394bed7ec260e3ef843028e0c4c79ace6f5fb80a7f148513c6|3|Lien Chieu, Da Nang|7500000|ACC-000003|1
+EMP-000004|Phạm|Quốc|Hưng|0905234567|phamquochung@dnmobilestore.vn|hung.admin|pbkdf2-sha256$600000$bbe1c93dec0113c3fffb276a8d5e9410$ea7705cc427847ea550ae058c567f4de5dc22ec1b9b9821f061d59fc468fb22f|1|Hải Châu, Đà Nẵng|18000000|ACC-000007|1
+EMP-000005|Nguyễn|Ngọc Thảo|Vy|0934812345|nguyenngocthaovy@dnmobilestore.vn|vy.sales|pbkdf2-sha256$600000$1366a8d09f4262d4b19d51bccd9524e4$3454096a5438adc987dac9da6f9279bb985d9584b635e9c548b18d2f51632b0d|2|Thanh Khê, Đà Nẵng|9500000|ACC-000008|1
+EMP-000006|Trương|Hoàng|Minh|0914623789|truonghoangminh@dnmobilestore.vn|minh.sales|pbkdf2-sha256$600000$dc50b7e306c5bfe6532a109d6874c9b0$26075167c53e2f28a5eb02edff0974324bcee8378636e8d9edcd953983018ae1|2|Sơn Trà, Đà Nẵng|9000000|ACC-000009|1
+EMP-000007|Đặng|Thị Thu|Hà|0978456123|dangthithuha@dnmobilestore.vn|ha.sales|pbkdf2-sha256$600000$520c47cae3580179e432cada9506f90b$fa8d52aaa7a0a0e1545f7897da333edfb2f9840503ec1c8f27385a2bc0477fce|2|Cẩm Lệ, Đà Nẵng|8800000|ACC-000010|1
+EMP-000008|Huỳnh|Tấn|Phát|0868345912|huynhtanphat@dnmobilestore.vn|phat.sales|pbkdf2-sha256$600000$10a64e86c6606fb5acead3075cc131c9$bc65a8317e64f213ec50f702752bb001721b0cdb9c7dfb7310f74160bce4d9c2|2|Ngũ Hành Sơn, Đà Nẵng|9200000|ACC-000011|1
+EMP-000009|Bùi|Đức|Thịnh|0906778899|buiducthinh@dnmobilestore.vn|thinh.wh|pbkdf2-sha256$600000$46f1b6661d4f3837aa3396b62fe98df2$6ddde87397a5184cf10a1979b333d80ca7976f1bbf1f4b0eff24e2ccd05d4319|3|Liên Chiểu, Đà Nẵng|8500000|ACC-000012|1
+EMP-000010|Võ|Thị Kim|Ngân|0389112233|vothikimngan@dnmobilestore.vn|ngan.wh|pbkdf2-sha256$600000$e77620ddabe471dd7993ec6bce404dc4$bc5898340b1001332dd91fd34ebd9cef63221ec598e9a0f1889a3ee33e1d1eab|3|Hòa Vang, Đà Nẵng|8200000|ACC-000013|1
