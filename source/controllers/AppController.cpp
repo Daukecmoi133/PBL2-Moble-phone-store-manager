@@ -1,6 +1,16 @@
+/**
+ * @file AppController.cpp
+ * @brief Khởi tạo AppController và xử lý các nghiệp vụ nền tảng: xác thực tài khoản,
+ *        quản lý phiên đăng nhập, hồ sơ cá nhân và điều khiển thời gian mô phỏng.
+ */
+
 #include "AppControllerSupport.h"
 using namespace AppControllerHelpers;
 
+// Khởi tạo AppController:
+// 1. Quét và khôi phục các giao dịch file dở dang (nếu chương trình trước đó bị ngắt đột ngột).
+// 2. Nạp cấu hình cửa hàng, dữ liệu marketing, mô tả sản phẩm và gắn DiscountService vào OrderService.
+// 3. Tự động chuyển đổi mật khẩu dạng cũ sang mã băm PBKDF2 cho cả nhân viên và khách hàng.
 AppController::AppController(PhoneService *ps, OrderService *os,
                              CustomerService *cs, EmployeeService *es,
                              InvoiceService *is, SupplierService *ss,
@@ -36,6 +46,7 @@ AppController::AppController(PhoneService *ps, OrderService *os,
   }
 }
 
+// Tính bản đồ số lượng đang được giữ chỗ theo từng mã sản phẩm (từ các đơn hàng chưa trừ kho)
 HashTable<std::string, int> AppController::computeReservedStockMap() const {
   if (orderService == nullptr) {
     return {};
@@ -43,6 +54,7 @@ HashTable<std::string, int> AppController::computeReservedStockMap() const {
   return orderService->getReservedStockMap();
 }
 
+// Tính số lượng đang bị giữ chỗ cho một mã sản phẩm cụ thể
 int AppController::computeReservedStockForPhone(const std::string &phoneId) const {
   if (orderService == nullptr || phoneId.empty()) {
     return 0;
@@ -52,6 +64,10 @@ int AppController::computeReservedStockForPhone(const std::string &phoneId) cons
 
 // === XÁC THỰC & PHIÊN LÀM VIỆC ===
 
+// Đăng nhập hệ thống (công khai):
+// - Chống dò mật khẩu (brute-force): sai 5 lần liên tiếp sẽ khóa tạm tài khoản 5 phút (300 giây).
+// - Hỗ trợ đăng nhập bằng tên đăng nhập hoặc số điện thoại trên EmployeeService và CustomerService.
+// - Tự động nâng cấp mật khẩu plaintext cũ sang mã băm PBKDF2 ngay khi đăng nhập hợp lệ.
 LoginResponse AppController::login(const LoginRequest &request) {
   LoginResponse response;
 
@@ -198,6 +214,10 @@ LoginResponse AppController::login(const LoginRequest &request) {
   return response;
 }
 
+// Đăng ký tài khoản khách hàng mới (công khai):
+// - Kiểm tra định dạng SĐT (10 số bắt đầu bằng 0), email và độ dài mật khẩu (>= 8 ký tự).
+// - Đảm bảo ràng buộc duy nhất toàn hệ thống cho tên đăng nhập và số điện thoại trên cả 2 tệp nhân sự & khách hàng.
+// - Tự sinh mã CUS / ACC mới và lưu qua CustomerService.
 OperationResult AppController::registerCustomer(const std::string &rawUsername,
                                                 const std::string &password,
                                                 const std::string &rawFullName,
@@ -299,6 +319,9 @@ OperationResult AppController::registerCustomer(const std::string &rawUsername,
                              "tài khoản vừa tạo để đăng nhập.");
 }
 
+// Mô phỏng khôi phục mật khẩu cho khách hàng (công khai):
+// - Xác minh danh tính qua SĐT hoặc Email đã đăng ký, sau đó băm PBKDF2 và lưu qua CustomerService.
+// - Cấm tự đặt lại mật khẩu đối với tài khoản nội bộ (Quản trị viên / Nhân viên) để tránh chiếm quyền.
 OperationResult
 AppController::resetPasswordSimulation(const std::string &rawUsername,
                                        const std::string &newPassword,
@@ -383,6 +406,9 @@ AppController::resetPasswordSimulation(const std::string &rawUsername,
       "Không tìm thấy tài khoản với tên đăng nhập: " + username);
 }
 
+// Đổi mật khẩu tài khoản đang đăng nhập (yêu cầu đã xác thực):
+// - Xác thực lại mật khẩu hiện tại qua luồng login rồi khôi phục phiên.
+// - Băm PBKDF2 mật khẩu mới và lưu xuống CustomerService hoặc EmployeeService tương ứng.
 OperationResult AppController::changePassword(const std::string &oldPassword,
                                               const std::string &newPassword) {
   if (!currentSession.isAuthenticated) {
@@ -451,25 +477,30 @@ OperationResult AppController::changePassword(const std::string &oldPassword,
       "Đổi mật khẩu thành công! Hãy dùng mật khẩu mới ở lần đăng nhập sau.");
 }
 
+// Đăng xuất: đặt lại phiên làm việc về mặc định và xóa giỏ hàng tạm của khách vãng lai
 void AppController::logout() {
   currentSession = UserSessionViewModel();
   userCarts.remove("GUEST");
 }
 
+// Lấy thông tin phiên làm việc hiện tại
 const UserSessionViewModel &AppController::getCurrentUser() const {
   return currentSession;
 }
 
 // === HỆ THỐNG KIỂM SOÁT THỜI GIAN THỰC (REAL-TIME SIMULATION) ===
 
+// Lấy chuỗi ngày giờ mô phỏng hiện tại từ RealTimeManager
 std::string AppController::getSimulatedTime() {
   return RealTimeManager::getInstance().getCurrentDateTime();
 }
 
+// Lấy chuỗi ngày mô phỏng hiện tại (DD/MM/YYYY)
 std::string AppController::getSimulatedDate() {
   return RealTimeManager::getInstance().getCurrentDate();
 }
 
+// Đặt mốc thời gian mô phỏng mới (RBAC: chỉ Quản trị viên)
 OperationResult AppController::setSimulatedTime(const std::string &newTimeStr) {
   REQUIRE_ADMIN_ROLE();
   if (!RealTimeManager::getInstance().setDateTime(newTimeStr)) {
@@ -481,6 +512,7 @@ OperationResult AppController::setSimulatedTime(const std::string &newTimeStr) {
       "Đã cập nhật mốc thời gian thực của hệ thống thành công!");
 }
 
+// Tua tiến hoặc lùi thời gian mô phỏng theo số ngày (RBAC: chỉ Quản trị viên)
 OperationResult AppController::advanceSimulatedDays(int days) {
   REQUIRE_ADMIN_ROLE();
   if (!RealTimeManager::getInstance().advanceDays(days)) {
@@ -491,6 +523,7 @@ OperationResult AppController::advanceSimulatedDays(int days) {
       "Đã điều chỉnh bước nhảy thời gian mô phỏng thành công!");
 }
 
+// Tăng thời gian mô phỏng theo nhịp giây (yêu cầu đã đăng nhập; vai trò không phải Admin chỉ được tăng 1..60 giây/lần)
 void AppController::advanceSimulatedSeconds(int seconds) {
   if (!currentSession.isAuthenticated) {
     return;
@@ -501,6 +534,7 @@ void AppController::advanceSimulatedSeconds(int seconds) {
   RealTimeManager::getInstance().advanceSeconds(seconds);
 }
 
+// Đồng bộ lại thời gian mô phỏng về đồng hồ thực của hệ thống (RBAC: chỉ Quản trị viên)
 OperationResult AppController::resetSimulatedTimeToNow() {
   REQUIRE_ADMIN_ROLE();
   if (!RealTimeManager::getInstance().resetToSystemNow()) {
@@ -511,6 +545,9 @@ OperationResult AppController::resetSimulatedTimeToNow() {
       "Đã đồng bộ lại thời gian theo đồng hồ thực của máy tính!");
 }
 
+// Cập nhật hồ sơ cá nhân của người dùng đang đăng nhập (yêu cầu đã xác thực):
+// - Kiểm tra định dạng SĐT, Email và cập nhật trên bản sao xuống CustomerService/EmployeeService.
+// - Chỉ cập nhật phiên RAM sau khi ghi tệp thành công để tránh sai lệch trạng thái khi lỗi I/O.
 OperationResult AppController::updateProfile(const std::string &fullName,
                                              const std::string &phone,
                                              const std::string &email,

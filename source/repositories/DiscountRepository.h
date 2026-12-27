@@ -1,4 +1,13 @@
-// DISCOUNT REPOSITORY - Tầng truy xuất dữ liệu mã giảm giá
+/**
+ * @file DiscountRepository.h
+ * @brief Tầng truy xuất dữ liệu mã giảm giá (DiscountCode).
+ *
+ * - Tệp dữ liệu quản lý: `data/PAY/Discount.txt` (theo `SchemaHelper::DISCOUNTS_HEADER`).
+ * - Cấu trúc lưu trên RAM: `Vector<DiscountCode>` (lưu trực tiếp theo giá trị).
+ * - Cơ chế toàn vẹn dữ liệu: Ghi nguyên tử (Atomic Write qua `FileHelper::atomicWrite`) và
+ *   rollback snapshot RAM khi ghi tệp lỗi; lọc UTF-8 BOM và kiểm tra header qua `SchemaHelper`;
+ *   chỉ khởi tạo dữ liệu mẫu (seed) đúng một lần khi tệp chưa tồn tại.
+ */
 #ifndef DISCOUNTREPOSITORY_H
 #define DISCOUNTREPOSITORY_H
 
@@ -13,50 +22,54 @@
 #include "../utils/FileHelper.h"
 #include "../utils/SchemaHelper.h"
 
-// Tầng Repository: CHỈ chịu trách nhiệm nạp và lưu dữ liệu mã giảm giá từ/vào tệp tin.
-// Lưu trữ danh sách DiscountCode trên RAM bằng Vector<DiscountCode>.
+/**
+ * @class DiscountRepository
+ * @brief Quản lý nạp, lưu và CRUD danh sách mã giảm giá từ tệp `Discount.txt`.
+ *
+ * Các thao tác tra cứu theo mã code và lọc mã còn hiệu lực có độ phức tạp tuyến tính O(N).
+ */
 class DiscountRepository {
 private:
-    std::string filePath;           // Đường dẫn đến file Discount.txt
+    std::string filePath;           // Đường dẫn đã chuẩn hóa tới Discount.txt
     Vector<DiscountCode> discounts; // Danh sách mã giảm giá trên RAM
 
-    // Tạo file mới với header nếu file chưa tồn tại
+    // Tạo tệp mới kèm header chuẩn khi cần khôi phục tệp rỗng
     bool createEmptyFile() const;
 
 public:
-    // Hàm dựng
+    // Khởi tạo Repository và chuẩn hóa đường dẫn tệp qua PathHelper
     DiscountRepository(std::string path = "data/PAY/Discount.txt");
 
-    // Nạp dữ liệu từ file vào RAM
+    // Nạp dữ liệu từ tệp vào RAM (O(N^2) do kiểm tra trùng mã); tự seed 1 lần nếu tệp chưa tồn tại
     bool loadFromFile();
 
-    // Ghi toàn bộ danh sách RAM xuống file
+    // Ghi toàn bộ danh sách RAM xuống tệp qua Atomic Write (O(N))
     bool saveToFile() const;
     const std::string& getFilePath() const { return filePath; }
 
-    // Trả về toàn bộ danh sách
+    // Truy xuất toàn bộ danh sách mã giảm giá trên RAM (O(1))
     const Vector<DiscountCode>& getAll() const;
     Vector<DiscountCode>& getAll();
 
-    // Tìm theo mã code
+    // Tìm mã giảm giá theo chuỗi code (O(N))
     DiscountCode* findByCode(const std::string& code);
     const DiscountCode* findByCode(const std::string& code) const;
 
-    // Lọc chỉ các mã còn hiệu lực tại thời điểm hiện tại
+    // Lọc các mã giảm giá còn hiệu lực tại thời điểm hiện tại theo AppClock::now() (O(N))
     Vector<DiscountCode> findValidCodes() const;
 
-    // CRUD: Thêm, cập nhật, xóa
+    // CRUD kèm ghi tệp ngay và rollback snapshot RAM nếu ghi đĩa thất bại (O(N))
     bool addDiscount(const DiscountCode& dc);
     bool updateDiscount(const DiscountCode& updatedDc);
     bool deleteDiscount(const std::string& code);
 
-    // Kiểm tra code có tồn tại không
+    // Kiểm tra mã giảm giá đã tồn tại hay chưa (O(N))
     bool existsByCode(const std::string& code) const;
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT CHI TIẾT =================
 
-// Tạo file Discount.txt mới với header chuẩn
+// Tạo tệp Discount.txt mới với dòng tiêu đề chuẩn
 inline bool DiscountRepository::createEmptyFile() const {
     return FileHelper::createEmptyFileWithHeader(
         filePath,
@@ -67,15 +80,16 @@ inline bool DiscountRepository::createEmptyFile() const {
 inline DiscountRepository::DiscountRepository(std::string path)
     : filePath(PathHelper::resolveDataPath(path)) {}
 
-// Nạp dữ liệu từ Discount.txt vào RAM
-// - Phân biệt rõ: File chưa tồn tại (seed 1 lần), File rỗng (sửa header), File có dữ liệu hợp lệ
-// - Không tự động seed lại dữ liệu mặc định khi người dùng đã chủ động xóa toàn bộ bản ghi
+// Nạp dữ liệu từ Discount.txt vào RAM:
+// - Phân biệt 3 trường hợp: tệp chưa tồn tại (seed dữ liệu mẫu 1 lần), tệp rỗng 0 dòng (ghi lại header),
+//   và tệp hợp lệ nhưng đã xóa hết bản ghi (giữ nguyên danh sách rỗng, không seed lại).
+// - Xử lý UTF-8 BOM, CRLF, kiểm tra dòng đầu qua SchemaHelper và loại bỏ mã trùng lặp.
 inline bool DiscountRepository::loadFromFile() {
     std::error_code ec;
     bool fileExisted = std::filesystem::exists(filePath, ec);
 
     if (!fileExisted) {
-        // File chưa từng tồn tại: Tạo file và nạp seed data chuẩn ban đầu
+        // Tệp chưa từng tồn tại: khởi tạo dữ liệu mẫu chuẩn ban đầu và lưu xuống đĩa
         discounts.clear();
         discounts.push_back(DiscountCode("SALE10", DiscountType::PERCENTAGE, 10.0,
             DateTime(2026, 1, 1, 0, 0, 0), DateTime(2026, 12, 31, 23, 59, 59),
@@ -156,16 +170,16 @@ inline bool DiscountRepository::loadFromFile() {
     }
     file.close();
 
-    // Nếu file tồn tại nhưng rỗng hoàn toàn (0 dòng), tạo lại header định dạng chuẩn
+    // Nếu tệp đã tồn tại nhưng rỗng hoàn toàn (0 dòng), ghi lại dòng header chuẩn
     if (lineNum == 0) {
         createEmptyFile();
     }
-    // Nếu discounts.getSize() == 0, người dùng đã xóa hết mã: giữ nguyên 0 mã, KHÔNG seed lại!
+    // Nếu tệp có header nhưng 0 bản ghi: người dùng đã chủ động xóa hết mã, giữ nguyên không seed lại
 
     return true;
 }
 
-// Ghi toàn bộ danh sách discounts xuống file (qua Atomic File Write)
+// Ghi toàn bộ danh sách mã giảm giá xuống tệp qua Atomic Write (O(N))
 inline bool DiscountRepository::saveToFile() const {
     return FileHelper::atomicWrite(filePath, [&](std::ofstream& file) {
         file << SchemaHelper::DISCOUNTS_HEADER << "\n";
@@ -179,7 +193,7 @@ inline bool DiscountRepository::saveToFile() const {
 inline const Vector<DiscountCode>& DiscountRepository::getAll() const { return discounts; }
 inline Vector<DiscountCode>& DiscountRepository::getAll() { return discounts; }
 
-// Tìm DiscountCode theo mã code
+// Tìm DiscountCode theo mã code (duyệt tuyến tính O(N))
 inline DiscountCode* DiscountRepository::findByCode(const std::string& code) {
     for (int i = 0; i < discounts.getSize(); ++i) {
         if (discounts[i].getCode() == code) return &discounts[i];
@@ -194,7 +208,7 @@ inline const DiscountCode* DiscountRepository::findByCode(const std::string& cod
     return nullptr;
 }
 
-// Lọc chỉ các mã còn hiệu lực tại thời điểm hiện tại
+// Lọc các mã giảm giá còn hiệu lực tại thời điểm hiện tại (O(N))
 inline Vector<DiscountCode> DiscountRepository::findValidCodes() const {
     Vector<DiscountCode> result;
     DateTime now = AppClock::now();
@@ -206,7 +220,7 @@ inline Vector<DiscountCode> DiscountRepository::findValidCodes() const {
     return result;
 }
 
-// Thêm mã giảm giá mới (rollback RAM nếu ghi file thất bại)
+// Thêm mã giảm giá mới (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool DiscountRepository::addDiscount(const DiscountCode& dc) {
     if (existsByCode(dc.getCode())) {
         std::cerr << "[Canh bao] Ma giam gia da ton tai: " << dc.getCode() << std::endl;
@@ -215,20 +229,20 @@ inline bool DiscountRepository::addDiscount(const DiscountCode& dc) {
     Vector<DiscountCode> backup = discounts;
     discounts.push_back(dc);
     if (!saveToFile()) {
-        discounts = backup; // Rollback RAM
+        discounts = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
         return false;
     }
     return true;
 }
 
-// Cập nhật mã giảm giá theo code (rollback RAM nếu ghi file thất bại)
+// Cập nhật mã giảm giá theo code (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool DiscountRepository::updateDiscount(const DiscountCode& updatedDc) {
     for (int i = 0; i < discounts.getSize(); ++i) {
         if (discounts[i].getCode() == updatedDc.getCode()) {
             Vector<DiscountCode> backup = discounts;
             discounts[i] = updatedDc;
             if (!saveToFile()) {
-                discounts = backup; // Rollback RAM
+                discounts = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
                 return false;
             }
             return true;
@@ -238,14 +252,14 @@ inline bool DiscountRepository::updateDiscount(const DiscountCode& updatedDc) {
     return false;
 }
 
-// Xóa mã giảm giá theo code (rollback RAM nếu ghi file thất bại)
+// Xóa mã giảm giá theo code (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool DiscountRepository::deleteDiscount(const std::string& code) {
     for (int i = 0; i < discounts.getSize(); ++i) {
         if (discounts[i].getCode() == code) {
             Vector<DiscountCode> backup = discounts;
             discounts.removeAt(i);
             if (!saveToFile()) {
-                discounts = backup; // Rollback RAM
+                discounts = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
                 return false;
             }
             return true;

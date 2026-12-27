@@ -23,8 +23,22 @@
 #include <windows.h>
 #endif
 
+/**
+ * @file IdGenerator.h
+ * @brief Hạ tầng sinh mã định danh (ID) đơn điệu tăng dần, bền vững và an toàn đa luồng.
+ *
+ * Cơ chế kỹ thuật & bảo vệ tính duy nhất của mã định danh:
+ *  - Lưu trữ trạng thái bộ đếm bền vững tại `data/system/id_counters.txt` trên cấu trúc cây cân bằng
+ *    tự cài đặt `AVL<CounterKey, std::uint32_t>` (tra cứu/cập nhật $O(\log n)$ và xuất có thứ tự).
+ *  - Đồng bộ hóa truy cập bằng `std::mutex` + `std::lock_guard` trong `nextId()` để tránh trùng mã
+ *    khi nhiều luồng/tác vụ đồng thời yêu cầu cấp phát ID.
+ *  - Bảo đảm tính đơn điệu không bao giờ tái sử dụng ID đã xóa: lấy `max(max(existingIds) + 1, savedCounter)`.
+ *  - Cập nhật tệp bộ đếm nguyên tử (`.tmp` + `FileHelper::flushFile` + `MoveFileExA` retry trên Windows,
+ *    tuyệt đối không dùng `DeleteFileA` fallback để tránh mất tệp gốc khi xảy ra tranh chấp khóa).
+ */
 class IdGenerator {
 private:
+    // Khóa định danh bộ đếm trên cây AVL theo cặp (tiền tố, chuỗi ngày DDMMYYYY tùy chọn)
     struct CounterKey {
         std::string prefix;
         std::string date;
@@ -35,6 +49,7 @@ private:
         }
     };
 
+    // Phân tích số thứ tự nguyên dương hợp lệ trong khoảng [1, 1.000.000]
     static bool parseNumber(const std::string& value, std::uint32_t& number) {
         if (value.empty()) return false;
 
@@ -49,6 +64,7 @@ private:
         return true;
     }
 
+    // Kiểm tra khóa ngày 8 chữ số "DDMMYYYY" có hợp lệ theo lịch Gregory (gồm cả năm nhuận)
     static bool validDate(const std::string& date) {
         if (date.size() != 8) return false;
         for (char character : date) {
@@ -69,6 +85,7 @@ private:
         return day <= lastDay;
     }
 
+    // Thay thế nguyên tử tệp bộ đếm (Windows dùng MoveFileExA retry có WRITE_THROUGH, không xóa tệp gốc trước)
     static bool replaceFile(const std::string& temporaryPath,
                             const std::string& destinationPath) {
 #ifdef _WIN32
@@ -87,6 +104,7 @@ private:
 #endif
     }
 
+    // Nạp toàn bộ bộ đếm từ `id_counters.txt` vào cây AVL; từ chối dòng sai định dạng hoặc trùng khóa
     static bool readCounters(const std::string& path,
                              AVL<CounterKey, std::uint32_t>& counters,
                              std::string& errorMessage) {
@@ -144,6 +162,7 @@ private:
         return true;
     }
 
+    // Xuất cây AVL theo thứ tự trung thứ tự (in-order) sang tệp `.tmp`, đẩy đĩa vật lý rồi thay thế nguyên tử
     static bool writeCounters(
         const std::string& path,
         const AVL<CounterKey, std::uint32_t>& counters,
@@ -181,6 +200,7 @@ private:
     }
 
 public:
+    // Lấy khóa ngày "DDMMYYYY" ưu tiên theo đồng hồ mô phỏng `AppClock`, dự phòng bằng giờ hệ thống
     static std::string currentDateKey() {
         const std::string simKey = AppClock::currentDateKey();
         if (simKey.size() == 8 && validDate(simKey)) {
@@ -194,6 +214,7 @@ public:
         return date;
     }
 
+    // Kiểm tra định dạng ID hợp lệ (`PREFIX-XXXXXX` hoặc `PREFIX-DDMMYYYY-XXXXXX`, không nhận 000000)
     static bool isValidId(const std::string& id, const std::string& prefix,
                           bool includesDate = false) {
         if (prefix.empty()) return false;
@@ -216,6 +237,14 @@ public:
         return id.substr(sequenceStart) != "000000";
     }
 
+    /**
+     * @brief Cấp phát mã ID kế tiếp đơn điệu tăng dần và lưu bền vững bộ đếm xuống đĩa (thread-safe với `std::mutex`).
+     * @param prefix Tiền tố nghiệp vụ (ví dụ: "ORD", "INV", "PHN", "CUS"...).
+     * @param date Khóa ngày "DDMMYYYY" (hoặc chuỗi rỗng nếu ID không gắn ngày).
+     * @param existingIds Tập ID hiện có trong bộ nhớ để đối chiếu, tránh cấp trùng ngay cả khi tệp bộ đếm cũ bị thiếu.
+     * @param id Nhận chuỗi ID mới dạng `PREFIX-[DDMMYYYY-]XXXXXX` (đệm đủ 6 chữ số).
+     * @param errorMessage Nhận thông báo lỗi nếu tiền tố/ngày sai, hết dải 999999 hoặc lỗi I/O.
+     */
     static bool nextId(const std::string& prefix, const std::string& date,
                        const Vector<std::string>& existingIds,
                        std::string& id, std::string& errorMessage) {

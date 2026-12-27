@@ -1,8 +1,17 @@
+/**
+ * @file DiscountController.cpp
+ * @brief Phân hệ quản lý mã giảm giá (voucher) và cấu hình thuế suất VAT của cửa hàng.
+ *
+ * Phối hợp DiscountService, OrderService, StoreSettingsRepository và PricingCalculator
+ * để tạo/sửa/xóa voucher, kiểm tra điều kiện áp dụng theo khách hàng và quản lý cấu hình VAT.
+ */
+
 #include "AppControllerSupport.h"
 using namespace AppControllerHelpers;
 
 // === MÃ GIẢM GIÁ ===
 
+// Lấy toàn bộ danh sách mã giảm giá hiện có (công khai cho luồng mua hàng và màn hình quản trị)
 Vector<DiscountItemViewModel> AppController::getDiscounts() {
     Vector<DiscountItemViewModel> result;
     if (discountService == nullptr) return result;
@@ -14,6 +23,9 @@ Vector<DiscountItemViewModel> AppController::getDiscounts() {
     return result;
 }
 
+// Cập nhật thông tin và thời hạn mã giảm giá (RBAC: chỉ Quản trị viên):
+// - Xác thực định dạng ngày hết hạn DD/MM/YYYY và các ngưỡng không âm.
+// - Nếu đổi tên mã voucher, bọc FileTransaction trên Discounts.txt để xóa mã cũ và thêm mã mới nguyên tử.
 OperationResult AppController::updateDiscount(const DiscountFormRequest& req) {
     REQUIRE_ADMIN_ROLE();
     std::string codeTrim = StringHelper::trim(req.code);
@@ -97,6 +109,8 @@ OperationResult AppController::updateDiscount(const DiscountFormRequest& req) {
     return OperationResult::Ok("Cập nhật thời hạn hiệu lực và thông tin mã giảm giá thành công!");
 }
 
+// Tạo mã giảm giá mới (RBAC: chỉ Quản trị viên):
+// - Kiểm tra trùng mã, định dạng ngày hết hạn và lưu xuống tệp qua DiscountService.
 OperationResult AppController::addDiscount(const DiscountFormRequest& req) {
     REQUIRE_ADMIN_ROLE();
     std::string codeTrim = StringHelper::trim(req.code);
@@ -141,6 +155,7 @@ OperationResult AppController::addDiscount(const DiscountFormRequest& req) {
     return OperationResult::Ok("Thêm mã giảm giá '" + codeTrim + "' thành công!");
 }
 
+// Xóa mã giảm giá (RBAC: chỉ Quản trị viên; chặn xóa nếu mã đã có lượt sử dụng để giữ lịch sử)
 OperationResult AppController::deleteDiscount(const std::string& id) {
     REQUIRE_ADMIN_ROLE();
     if (discountService == nullptr) {
@@ -163,10 +178,12 @@ OperationResult AppController::deleteDiscount(const std::string& id) {
     return OperationResult::Ok("Đã xóa mã giảm giá '" + code + "'!");
 }
 
+// Lấy thuế suất VAT hiện hành của cửa hàng từ StoreSettingsRepository
 double AppController::getVatRate() const {
     return storeSettingsRepo.getVatRate();
 }
 
+// Cập nhật thuế suất VAT trong khoảng 0% - 100% (RBAC: chỉ Quản trị viên; tự hoàn tác trên RAM nếu lỗi ghi file)
 OperationResult AppController::setVatRate(double newRate) {
     REQUIRE_ADMIN_ROLE();
     if (std::isnan(newRate) || std::isinf(newRate) || newRate < 0.0 || newRate > 1.0) {
@@ -183,11 +200,16 @@ OperationResult AppController::setVatRate(double newRate) {
     return OperationResult::Ok("Đã cập nhật thuế suất VAT thành " + PricingCalculator::formatVatPercent(newRate) + "!");
 }
 
+// Kiểm tra hợp lệ mã giảm giá cho người dùng đang đăng nhập và tính số tiền được giảm
 OperationResult AppController::validateDiscount(const std::string& code, double orderTotal, double& outDiscount) {
     const std::string customerId = currentSession.isCustomer() ? currentSession.userId : "";
     return validateDiscountForCustomer(code, orderTotal, customerId, outDiscount);
 }
 
+// Kiểm tra mã giảm giá cho một khách hàng cụ thể:
+// - Xác thực hiệu lực voucher theo thời gian mô phỏng AppClock::now() qua DiscountService.
+// - Kiểm tra ràng buộc mỗi khách hàng chỉ dùng tối đa 1 lần cho mỗi mã qua OrderService.
+// - Tính mức giảm thực tế kết hợp VAT bằng PricingCalculator.
 OperationResult AppController::validateDiscountForCustomer(const std::string& code,
                                                            double orderTotal,
                                                            const std::string& customerId,

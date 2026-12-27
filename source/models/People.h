@@ -1,52 +1,57 @@
-// ĐỐI TƯỢNG CON NGƯỜI (LỚP CƠ SỞ TRỪU TƯỢNG CHO CUSTOMER, EMPLOYEE, SUPPLIER)
+/*
+ * Tệp: People.h
+ * Vai trò OOP: Lớp cơ sở (Base Class) biểu diễn thông tin chung của con người/chủ thể
+ *              liên hệ trong hệ thống; làm nền tảng kế thừa cho `Customer`, `Employee`
+ *              và `Supplier`. Hợp thành với struct `Name` và cung cấp hàm hủy ảo
+ *              (`virtual ~People()`) để giải phóng an toàn đối tượng qua con trỏ lớp cha.
+ * Lưu trữ: Không lưu trực tiếp thành tệp riêng; các lớp dẫn xuất tự định nghĩa định dạng tệp.
+ */
 #ifndef PEOPLE_H
 #define PEOPLE_H
 
 #include <string>
 #include "Common.h"
 
+// Lớp cơ sở lưu trữ thông tin định danh và liên hệ dùng chung
 class People {
 protected:
-    std::string id;          // Mã định danh cá nhân (ID)
-    Name name;               // Họ và tên
-    std::string phoneNumber; // Số điện thoại liên lạc
+    std::string id;          // Mã định danh cá nhân / đối tác (ID)
+    Name name;               // Họ và tên (quan hệ hợp thành với struct Name)
+    std::string phoneNumber; // Số điện thoại liên hệ
     std::string email;       // Địa chỉ thư điện tử (email)
-    std::string address;     // Địa chỉ liên hệ / nơi ở
+    std::string address;     // Địa chỉ liên hệ / nơi cư trú
 
 public:
     People(); // Hàm dựng mặc định
-    People(std::string id, Name name, std::string phone, std::string email, std::string address); // Tạo đối tượng từ thông tin cá nhân và liên hệ
-    virtual ~People() = default; // Hàm hủy ảo để hủy an toàn các lớp con kế thừa
-    People(const People&) = default;
-    People& operator=(const People&) = default;
+    People(std::string id, Name name, std::string phone, std::string email, std::string address); // Hàm dựng khởi tạo đầy đủ thông tin liên hệ
+    virtual ~People() = default; // Hàm hủy ảo bảo đảm hủy đúng lớp dẫn xuất khi giải phóng đa hình
+    People(const People&) = default; // Hàm dựng sao chép mặc định
+    People& operator=(const People&) = default; // Toán tử gán sao chép mặc định
 
-    // Getters
-    std::string getID() const; // Hàm trả về mã định danh
-    Name getName() const; // Hàm trả về cấu trúc Name
-    std::string getFullName() const; // Hàm trả về chuỗi họ và tên đầy đủ
-    std::string getPhoneNumber() const; // Hàm trả về số điện thoại
-    std::string getEmail() const; // Hàm trả về địa chỉ email
-    std::string getAddress() const; // Hàm trả về địa chỉ nơi ở
+    // Các phương thức truy xuất thuộc tính (Getters)
+    std::string getID() const;          // Lấy mã định danh
+    Name getName() const;               // Lấy cấu trúc họ tên
+    std::string getFullName() const;    // Lấy chuỗi họ tên đầy đủ
+    std::string getPhoneNumber() const; // Lấy số điện thoại
+    std::string getEmail() const;       // Lấy địa chỉ email
+    std::string getAddress() const;     // Lấy địa chỉ liên hệ
 
-    // Setters
-    void setID(const std::string& id); // Hàm thiết lập mã định danh
-    void setName(const Name& name); // Hàm thiết lập họ và tên
-    void setPhoneNumber(const std::string& phone); // Hàm thiết lập số điện thoại
-    void setEmail(const std::string& email); // Hàm thiết lập email
-    void setAddress(const std::string& address); // Hàm thiết lập địa chỉ
+    // Các phương thức cập nhật thuộc tính (Setters)
+    void setID(const std::string& id);           // Cập nhật mã định danh
+    void setName(const Name& name);              // Cập nhật cấu trúc họ tên
+    void setPhoneNumber(const std::string& phone); // Cập nhật số điện thoại
+    void setEmail(const std::string& email);     // Cập nhật địa chỉ email
+    void setAddress(const std::string& address); // Cập nhật địa chỉ liên hệ
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT LỚP PEOPLE =================
 
-// Hàm dựng mặc định
 inline People::People() 
     : id(""), name(), phoneNumber(""), email(""), address("") {}
 
-// Hàm dựng đủ tham số
 inline People::People(std::string id, Name name, std::string phone, std::string email, std::string address)
     : id(id), name(name), phoneNumber(phone), email(email), address(address) {}
 
-// Hàm getters
 inline std::string People::getID() const { return id; }
 inline Name People::getName() const { return name; }
 inline std::string People::getFullName() const { return name.getFullName(); }
@@ -54,7 +59,6 @@ inline std::string People::getPhoneNumber() const { return phoneNumber; }
 inline std::string People::getEmail() const { return email; }
 inline std::string People::getAddress() const { return address; }
 
-// Hàm setters
 inline void People::setID(const std::string& id) { this->id = id; }
 inline void People::setName(const Name& name) { this->name = name; }
 inline void People::setPhoneNumber(const std::string& phone) { this->phoneNumber = phone; }

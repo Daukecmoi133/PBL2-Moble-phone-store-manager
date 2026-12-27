@@ -1,4 +1,20 @@
+// ============================================================================
 // DISCOUNT SERVICE - Tầng nghiệp vụ quản lý mã giảm giá / voucher
+// ----------------------------------------------------------------------------
+// Vai trò:
+// - Quản lý vòng đời mã giảm giá (CRUD), xác thực điều kiện áp dụng, tính số
+//   tiền giảm và ghi nhận/hoàn trả lượt sử dụng voucher.
+// Cấu trúc dữ liệu tự cài đặt sử dụng:
+// - HashTable<std::string, DiscountCode> codeTable: tra cứu mã voucher O(1).
+// - Vector: duyệt danh sách voucher khi lọc mã còn hiệu lực và dựng chỉ mục.
+// Ràng buộc nghiệp vụ cốt lõi:
+// - Trường usedCount chỉ tăng qua consumeUsage() khi đơn/hóa đơn lưu thành công
+//   và giảm qua releaseUsage() khi hủy đơn; không cho sửa giảm usedCount qua UI.
+// - Kiểm tra hiệu lực thời gian (startDate <= now <= endDate), lượt dùng tối đa,
+//   giá trị giảm % <= 100 và giá trị đơn hàng tối thiểu.
+// - ReferenceChecker ngăn xóa mã giảm giá đã có lượt dùng hoặc đang bị tham chiếu
+//   trong đơn hàng/hóa đơn.
+// ============================================================================
 #ifndef DISCOUNTSERVICE_H
 #define DISCOUNTSERVICE_H
 
@@ -13,68 +29,68 @@
 #include "../utils/StringHelper.h"
 #include "Check.h"
 
-// Tầng Service: Toàn bộ nghiệp vụ quản lý và áp dụng mã giảm giá
-// Ứng dụng cấu trúc dữ liệu:
-// - HashTable<string, DiscountCode>: Tra cứu mã voucher O(1)
-// Nguyên tắc: usedCount chỉ được tăng qua consumeUsage(); UI không được sửa trực tiếp.
+// Tầng Service: Nghiệp vụ quản lý, kiểm tra điều kiện và áp dụng mã giảm giá
 class DiscountService {
 private:
     DiscountRepository& repo;
-    HashTable<std::string, DiscountCode> codeTable; // Tra cứu O(1) theo code
-    ReferenceChecker* refChecker;
+    HashTable<std::string, DiscountCode> codeTable; // Chỉ mục bảng băm O(1) theo mã voucher
+    ReferenceChecker* refChecker;                   // Chống xóa mã đã phát sinh tham chiếu
 
-    // Tái cấu trúc bảng băm từ repository
+    // Dựng lại bảng băm chỉ mục từ dữ liệu gốc trong Repository
     void rebuildIndices();
 
-    // Validate các trường khi thêm/cập nhật discount
+    // Kiểm tra hợp lệ các trường nghiệp vụ (giá trị giảm, hạn mức, ngày hiệu lực)
     bool validateDiscount(const DiscountCode& dc, std::string& errorMessage) const;
 
 public:
     DiscountService(DiscountRepository& repository, ReferenceChecker* checker = nullptr);
     void setReferenceChecker(ReferenceChecker* checker) { refChecker = checker; }
 
+    // Nạp lại dữ liệu từ tệp và đồng bộ bảng băm chỉ mục
     void reload() { repo.loadFromFile(); rebuildIndices(); }
     DiscountRepository& getRepository() { return repo; }
     const DiscountRepository& getRepository() const { return repo; }
 
     const Vector<DiscountCode>& getAll() const;
 
-    // Tra cứu theo mã code O(1)
+    // Tra cứu mã giảm giá O(1) qua bảng băm và ánh xạ về bản ghi gốc trong Repository
     DiscountCode* getByCode(const std::string& code);
     const DiscountCode* getByCode(const std::string& code) const;
 
-    // Lọc danh sách chỉ gồm mã còn hiệu lực tại thời điểm now
+    // Lọc danh sách các mã còn hiệu lực tại thời điểm now
     Vector<DiscountCode> getValidCodes(const DateTime& now = AppClock::now()) const;
 
     // ==== NGHIỆP VỤ KIỂM TRA VOUCHER TRƯỚC KHI ÁP DỤNG ====
 
-    // Kiểm tra voucher có thể áp dụng cho đơn hàng với giá trị orderTotal không
-    // errorMessage ghi rõ lý do từ chối nếu false
+    // Kiểm tra voucher có đủ điều kiện áp dụng cho đơn hàng có tổng orderTotal hay không
     bool validateCode(const std::string& code, double orderTotal, std::string& errorMessage,
                       const DateTime& now = AppClock::now()) const;
 
-    // Tính số tiền được giảm (không làm thay đổi usedCount)
+    // Tính số tiền được giảm cho đơn hàng (chỉ tính toán, không làm thay đổi usedCount)
     double calculateDiscountAmount(const std::string& code, double orderTotal,
                                    const DateTime& now = AppClock::now()) const;
 
     // ==== NGHIỆP VỤ ÁP DỤNG / HOÀN LẠI VOUCHER ====
 
-    // Tăng usedCount khi giao dịch có áp dụng voucher được commit thành công
+    // Tăng usedCount lên 1 sau khi giao dịch áp voucher được commit thành công (tự hoàn nguyên nếu ghi lỗi)
     bool consumeUsage(const std::string& code, std::string& errorMessage);
     bool consumeUsage(const std::string& code);
 
-    // Hoàn trả 1 lượt sử dụng khi đơn hàng áp voucher bị hủy trước khi hoàn tất (D4)
+    // Hoàn trả 1 lượt sử dụng khi đơn hàng áp voucher bị hủy trước khi hoàn tất
     bool releaseUsage(const std::string& code, std::string& errorMessage);
     bool releaseUsage(const std::string& code);
 
     // ==== CRUD QUẢN LÝ MÃ GIẢM GIÁ ====
 
+    // Thêm mã giảm giá mới (kiểm tra hợp lệ và tính duy nhất của mã code)
     bool addDiscount(const DiscountCode& dc, std::string& errorMessage);
     bool addDiscount(const DiscountCode& dc);
 
+    // Cập nhật mã giảm giá (giữ nguyên mã code và không cho phép giảm usedCount)
     bool updateDiscount(const DiscountCode& updated, std::string& errorMessage);
     bool updateDiscount(const DiscountCode& updated);
 
+    // Xóa mã giảm giá (từ chối nếu đã có lượt dùng hoặc bị tham chiếu bởi đơn hàng/hóa đơn)
     bool deleteDiscount(const std::string& code, std::string& errorMessage);
     bool deleteDiscount(const std::string& code);
 };
@@ -246,6 +262,7 @@ inline bool DiscountService::consumeUsage(const std::string& code) {
     return consumeUsage(code, err);
 }
 
+// Hoàn trả 1 lượt sử dụng voucher khi đơn hàng liên quan bị hủy
 inline bool DiscountService::releaseUsage(const std::string& code, std::string& errorMessage) {
     const std::string trimmed = StringHelper::trim(code);
     if (trimmed.empty()) {

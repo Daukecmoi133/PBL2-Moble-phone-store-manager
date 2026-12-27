@@ -1,8 +1,17 @@
+/**
+ * @file InventoryController.cpp
+ * @brief Phân hệ quản lý tồn kho, danh mục nhà cung cấp và lập phiếu nhập hàng.
+ *
+ * Phối hợp PhoneService, SupplierService và EmployeeService để theo dõi hàng sắp hết,
+ * CRUD nhà cung cấp và thực hiện nghiệp vụ nhập kho tăng tồn sản phẩm.
+ */
+
 #include "AppControllerSupport.h"
 using namespace AppControllerHelpers;
 
 // === KHO & NHÀ CUNG CẤP ===
 
+// Lấy danh sách tồn kho sản phẩm, có tùy chọn lọc riêng sản phẩm sắp hết / hết hàng (RBAC: Quản trị viên hoặc Thủ kho)
 Vector<ProductItemViewModel> AppController::getInventory(bool lowStockOnly) {
     if (!currentSession.isAuthenticated ||
         !(currentSession.isAdmin() || currentSession.isWarehouse())) {
@@ -20,6 +29,7 @@ Vector<ProductItemViewModel> AppController::getInventory(bool lowStockOnly) {
     return lowStock;
 }
 
+// Lấy danh sách sản phẩm thuộc danh mục cung ứng của một nhà cung cấp cụ thể (RBAC: Quản trị viên hoặc Thủ kho)
 Vector<ProductItemViewModel> AppController::getProductsBySupplier(const std::string& supplierId) {
     if (!currentSession.isAuthenticated ||
         !(currentSession.isAdmin() || currentSession.isWarehouse())) {
@@ -36,6 +46,7 @@ Vector<ProductItemViewModel> AppController::getProductsBySupplier(const std::str
     return filtered;
 }
 
+// Lấy danh sách nhà cung cấp có hỗ trợ tìm kiếm từ khóa UTF-8 (RBAC: Quản trị viên hoặc Thủ kho)
 Vector<SupplierItemViewModel> AppController::getSuppliers(const std::string& keyword) {
     if (!currentSession.isAuthenticated ||
         !(currentSession.isAdmin() || currentSession.isWarehouse())) {
@@ -56,6 +67,7 @@ Vector<SupplierItemViewModel> AppController::getSuppliers(const std::string& key
     return result;
 }
 
+// Thêm nhà cung cấp mới, tự sinh mã SUP và lưu qua SupplierService (RBAC: chỉ Quản trị viên)
 OperationResult AppController::addSupplier(const SupplierFormRequest& req) {
     REQUIRE_ADMIN_ROLE();
     if (req.companyName.empty() || req.phone.empty()) {
@@ -81,6 +93,7 @@ OperationResult AppController::addSupplier(const SupplierFormRequest& req) {
     return OperationResult::Ok("Thêm nhà cung cấp '" + req.companyName + "' thành công!");
 }
 
+// Cập nhật thông tin nhà cung cấp theo mã SUP-000001 (RBAC: chỉ Quản trị viên)
 OperationResult AppController::updateSupplier(const SupplierFormRequest& req) {
     REQUIRE_ADMIN_ROLE();
     if (!IdGenerator::isValidId(req.id, "SUP")) {
@@ -103,6 +116,7 @@ OperationResult AppController::updateSupplier(const SupplierFormRequest& req) {
     return OperationResult::Ok("Cập nhật thông tin nhà cung cấp thành công!");
 }
 
+// Xóa nhà cung cấp (RBAC: chỉ Quản trị viên; chặn xóa nếu đã có phiếu nhập kho tham chiếu)
 OperationResult AppController::deleteSupplier(const std::string& id) {
     REQUIRE_ADMIN_ROLE();
     if (!IdGenerator::isValidId(id, "SUP")) {
@@ -131,6 +145,7 @@ OperationResult AppController::deleteSupplier(const std::string& id) {
     return OperationResult::Ok("Đã xóa nhà cung cấp '" + name + "'!");
 }
 
+// Lấy lịch sử phiếu nhập kho theo thứ tự mới nhất trước (RBAC: Quản trị viên hoặc Thủ kho)
 Vector<GoodsReceiptSummaryViewModel> AppController::getGoodsReceipts() {
     if (!currentSession.isAuthenticated ||
         !(currentSession.isAdmin() || currentSession.isWarehouse())) {
@@ -146,6 +161,9 @@ Vector<GoodsReceiptSummaryViewModel> AppController::getGoodsReceipts() {
     return result;
 }
 
+// Lập phiếu nhập kho mới (RBAC: Quản trị viên hoặc Thủ kho):
+// - Xác thực tồn tại nhà cung cấp, nhân viên lập phiếu và từng dòng sản phẩm thuộc danh mục của NCC.
+// - Sinh mã phiếu IMP-ddmmyyyy-000001 và gọi SupplierService::receiveStock để lưu phiếu đồng thời cộng tồn kho.
 OperationResult AppController::createGoodsReceipt(const CreateReceiptRequest& req) {
     REQUIRE_ADMIN_OR_WAREHOUSE_ROLE();
     if (!IdGenerator::isValidId(req.supplierId, "SUP")) {

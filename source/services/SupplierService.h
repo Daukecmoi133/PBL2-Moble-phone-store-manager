@@ -1,5 +1,23 @@
-// SUPPLIER SERVICE - Tầng nghiệp vụ quản lý nhà cung cấp và phiếu nhập kho
-// Đảm bảo: tăng tồn kho và lưu phiếu nhập là một giao dịch nguyên tử (rollback nếu lỗi)
+// ============================================================================
+// SUPPLIER SERVICE - Tầng nghiệp vụ quản lý nhà cung cấp và nhập kho
+// ----------------------------------------------------------------------------
+// Vai trò:
+// - Quản lý danh mục nhà cung cấp (CRUD), xác thực danh mục sản phẩm thuộc nhà
+//   cung cấp và thực thi quy trình nhập kho (tạo phiếu nhập + cộng tồn kho +
+//   đồng bộ giá vốn nhập mới nhất).
+// Cấu trúc dữ liệu tự cài đặt sử dụng:
+// - Vector: lưu trữ và duyệt danh sách nhà cung cấp, phiếu nhập, chi tiết nhập
+//   và sản phẩm thuộc phạm vi cung cấp.
+// Ràng buộc nghiệp vụ cốt lõi:
+// - Chặn xóa nhà cung cấp đang được tham chiếu bởi phiếu nhập kho.
+// - Xác thực quan hệ Nhà cung cấp – Sản phẩm chỉ dựa trên danh mục xác nhận
+//   (Device/SupplierProducts.txt) hoặc lịch sử phiếu nhập thực tế, không dựa
+//   trên suy đoán theo tên thương hiệu.
+// - Giao dịch đa tệp nguyên tử FileTransaction giữa StockReceipts.txt và
+//   Products.txt: kiểm tra toàn bộ dòng chi tiết trước khi ghi, lưu phiếu nhập,
+//   cộng tồn kho kèm giá vốn mới qua PhoneService::receiveStockWithCost và tự
+//   động hoàn nguyên cả tệp lẫn RAM nếu bất kỳ bước nào thất bại.
+// ============================================================================
 #ifndef SUPPLIERSERVICE_H
 #define SUPPLIERSERVICE_H
 
@@ -19,18 +37,14 @@
 #include "PhoneService.h"
 #include "../utils/TransactionCoordinator.h"
 
-// Tầng Service: Nghiệp vụ nhà cung cấp + nhập kho
-// Business rules chính:
-//   - Không xóa supplier đang được tham chiếu trong phiếu nhập
-//   - Lưu phiếu nhập và tăng tồn kho phải nguyên tử (rollback nếu lỗi)
-//   - Mỗi detail nhập kho: quantity > 0, importPrice >= 0, productId phải tồn tại
+// Tầng Service: Quản lý nhà cung cấp, quan hệ cung ứng và giao dịch nhập kho nguyên tử
 class SupplierService {
 private:
     SupplierRepository& supplierRepo;
     StockReceiptRepository& receiptRepo;
-    PhoneService* phoneService;   // Dùng để tăng tồn kho khi nhập hàng
+    PhoneService* phoneService;   // Phối hợp cập nhật tồn kho và giá vốn nhập mới nhất
 
-    // Validate thông tin nhà cung cấp
+    // Kiểm tra hợp lệ thông tin nhà cung cấp (định dạng mã SUP, tên công ty, số điện thoại)
     bool validateSupplier(const Supplier& sup, std::string& errorMessage) const;
 
 public:
@@ -44,9 +58,10 @@ public:
     const SupplierRepository& getSupplierRepository() const { return supplierRepo; }
     StockReceiptRepository& getReceiptRepository() { return receiptRepo; }
     const StockReceiptRepository& getReceiptRepository() const { return receiptRepo; }
+    // Nạp lại dữ liệu nhà cung cấp và phiếu nhập kho từ tệp
     void reload() { supplierRepo.loadFromFile(); receiptRepo.loadFromFile(); }
 
-    // ==== SUPPLIER CRUD ====
+    // ==== QUẢN LÝ NHÀ CUNG CẤP (CRUD) ====
     const Vector<Supplier>& getAllSuppliers() const;
     Supplier* getSupplierById(const std::string& id);
     Vector<Supplier> searchByName(const std::string& keyword) const;
@@ -55,30 +70,33 @@ public:
     bool addSupplier(const Supplier& sup);
     bool updateSupplier(const Supplier& updated, std::string& errorMessage);
     bool updateSupplier(const Supplier& updated);
+    // Xóa nhà cung cấp: chặn xóa nếu đang được tham chiếu bởi phiếu nhập kho
     bool deleteSupplier(const std::string& id, std::string& errorMessage);
     bool deleteSupplier(const std::string& id);
 
-    // ==== STOCK RECEIPT (PHIẾU NHẬP KHO) ====
+    // ==== TRA CỨU PHIẾU NHẬP KHO ====
     const Vector<ImportReceipt>& getAllReceipts() const;
     ImportReceipt* getReceiptById(const std::string& id);
     Vector<ImportReceipt> getReceiptsBySupplierId(const std::string& supplierId) const;
 
-    // ==== SUPPLIER - PRODUCT RELATIONSHIP (BUG-CRITICAL-05) ====
+    // ==== QUAN HỆ NHÀ CUNG CẤP – SẢN PHẨM ====
+    // Xác thực sản phẩm thuộc danh mục cung cấp (SupplierProducts.txt hoặc lịch sử nhập)
     bool isProductSuppliedBy(const std::string& supplierId, const std::string& phoneId) const;
+    // Liệt kê các sản phẩm thuộc phạm vi cung cấp của một nhà cung cấp
     Vector<Phone> getProductsBySupplier(const std::string& supplierId) const;
 
-    // Nghiệp vụ nhập kho:
-    //  1. Validate: supplier tồn tại, employee tồn tại, tất cả detail hợp lệ, thuộc danh mục NCC
-    //  2. Lưu phiếu nhập vào repository
-    //  3. Tăng tồn kho từng sản phẩm qua PhoneService
-    //  4. Rollback (xóa phiếu + hoàn tồn kho) nếu bất kỳ bước nào thất bại
+    // Nghiệp vụ nhập kho theo giao dịch đa tệp nguyên tử (FileTransaction):
+    //  1. Kiểm tra mã phiếu IMP, nhà cung cấp, nhân viên và toàn bộ dòng chi tiết
+    //  2. Lưu phiếu nhập vào StockReceipts.txt
+    //  3. Cộng tồn kho và đồng bộ giá nhập mới nhất vào Products.txt qua PhoneService
+    //  4. Hoàn nguyên toàn bộ tệp và RAM nếu bất kỳ bước nào thất bại
     bool receiveStock(ImportReceipt& receipt, std::string& errorMessage);
     bool receiveStock(ImportReceipt& receipt);
 };
 
 // ================= IMPLEMENTATION =================
 
-// Validate nghiệp vụ nhà cung cấp
+// Kiểm tra hợp lệ thông tin nghiệp vụ của nhà cung cấp
 inline bool SupplierService::validateSupplier(const Supplier& sup, std::string& errorMessage) const {
     if (!isValidID(sup.getID(), "SUP", errorMessage)) return false;
     if (StringHelper::trim(sup.getCompanyName()).empty()) {
@@ -205,11 +223,11 @@ inline Vector<ImportReceipt> SupplierService::getReceiptsBySupplierId(const std:
     return receiptRepo.findBySupplierId(supplierId);
 }
 
-// ==== SUPPLIER - PRODUCT RELATIONSHIP (BUG-HIGH-04) ====
-// Xác thực quyền cung cấp:
-// 1. Confirmed Mapping: Có bản ghi xác nhận trong Device/SupplierProducts.txt
-// 2. Historical Receipts: Có giao dịch nhập kho đã được ghi nhận trong StockReceipts.txt
-// LƯU Ý: Brand affinity chỉ mang tính chất gợi ý UI, TUYỆT ĐỐI không xem là bằng chứng xác thực.
+// ==== QUAN HỆ NHÀ CUNG CẤP – SẢN PHẨM ====
+// Xác thực quyền cung ứng sản phẩm dựa trên 2 nguồn bằng chứng hợp lệ:
+// 1. Ánh xạ xác nhận trong tệp cấu hình Device/SupplierProducts.txt
+// 2. Lịch sử giao dịch nhập kho thực tế trong StockReceipts.txt
+// Lưu ý: sự trùng khớp thương hiệu chỉ dùng gợi ý UI, tuyệt đối không làm bằng chứng xác thực.
 inline bool SupplierService::isProductSuppliedBy(const std::string& supplierId, const std::string& phoneId) const {
     Supplier* sup = const_cast<SupplierRepository&>(supplierRepo).findById(supplierId);
     if (sup == nullptr) return false;
@@ -280,11 +298,11 @@ inline Vector<Phone> SupplierService::getProductsBySupplier(const std::string& s
     return result;
 }
 
-// Nghiệp vụ nhập kho - GIAO DỊCH NGUYÊN TỬ (Atomic Transaction)
-// Bước 1: Validate tất cả detail trước khi thực hiện bất kỳ thay đổi nào
-// Bước 2: Lưu phiếu nhập
-// Bước 3: Tăng tồn kho từng sản phẩm
-// Bước 4: Nếu bất kỳ bước nào thất bại → rollback toàn bộ
+// Nghiệp vụ nhập kho theo giao dịch nguyên tử đa tệp (FileTransaction):
+// Bước 1: Kiểm tra toàn bộ dòng chi tiết trước khi phát sinh thay đổi dữ liệu
+// Bước 2: Ghi phiếu nhập kho vào StockReceipts.txt
+// Bước 3: Cộng tồn kho và đồng bộ giá nhập mới nhất xuống Products.txt
+// Bước 4: Hoàn nguyên toàn bộ giao dịch (tệp và RAM) nếu bất kỳ bước nào thất bại
 inline bool SupplierService::receiveStock(ImportReceipt& receipt, std::string& errorMessage) {
     if (receipt.getID().empty()) {
         Vector<std::string> existingIds;
@@ -326,7 +344,7 @@ inline bool SupplierService::receiveStock(ImportReceipt& receipt, std::string& e
         return false;
     }
 
-    // BƯỚC 1: Validate TẤT CẢ detail trước (không thực hiện thay đổi nào)
+    // BƯỚC 1: Kiểm tra toàn bộ dòng chi tiết trước khi mở giao dịch ghi dữ liệu
     for (int i = 0; i < details.getSize(); ++i) {
         if (details[i].getQuantity() <= 0) {
             errorMessage = "So luong san pham [" + details[i].getPhoneName() + "] phai lon hon 0!";
@@ -336,14 +354,14 @@ inline bool SupplierService::receiveStock(ImportReceipt& receipt, std::string& e
             errorMessage = "Gia nhap san pham [" + details[i].getPhoneName() + "] khong duoc am!";
             return false;
         }
-        // Kiểm tra product ID tồn tại nếu có PhoneService
+        // Kiểm tra mã sản phẩm phải tồn tại trong hệ thống
         if (phoneService != nullptr) {
             if (phoneService->getPhoneById(details[i].getPhoneId()) == nullptr) {
                 errorMessage = "San pham ID [" + details[i].getPhoneId() + "] khong ton tai trong he thong!";
                 return false;
             }
         }
-        // Kiểm tra ràng buộc nhà cung cấp - sản phẩm (BUG-CRITICAL-05)
+        // Kiểm tra ràng buộc sản phẩm thuộc danh mục cung cấp của nhà cung cấp
         if (!isProductSuppliedBy(receipt.getSupplierId(), details[i].getPhoneId())) {
             errorMessage = "Sản phẩm [" + details[i].getPhoneName() + "] (" + details[i].getPhoneId() + 
                            ") không thuộc danh mục cung cấp của nhà cung cấp [" + receipt.getSupplierId() + "]!";

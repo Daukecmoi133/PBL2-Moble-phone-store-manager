@@ -1,7 +1,16 @@
+/**
+ * @file CartController.cpp
+ * @brief Phân hệ quản lý giỏ hàng trực tuyến và quy trình đặt hàng (Checkout).
+ *
+ * Quản lý giỏ hàng theo từng tài khoản trong bảng băm userCarts, kiểm tra tồn kho khả dụng,
+ * áp dụng mã giảm giá và điều phối giao dịch đa tệp (Orders.txt + Discounts.txt) khi đặt hàng.
+ */
+
 #include "AppControllerSupport.h"
 using namespace AppControllerHelpers;
 
 namespace {
+// Xác định mã chủ giỏ hàng hiệu lực (bảo vệ quyền sở hữu: khách hàng luôn bị khóa về userId của phiên)
 std::string resolveCustomerId(const UserSessionViewModel &session,
                               const std::string &requestedId) {
   if (!session.isAuthenticated) {
@@ -16,6 +25,7 @@ std::string resolveCustomerId(const UserSessionViewModel &session,
   return session.userId;
 }
 
+// Truy xuất hoặc khởi tạo mới giỏ hàng cho một mã khách hàng trong bảng băm userCarts
 CartSummaryViewModel &getOrCreateUserCart(
     HashTable<std::string, CartSummaryViewModel> &userCarts,
     const std::string &customerId) {
@@ -33,6 +43,7 @@ CartSummaryViewModel &getOrCreateUserCart(
 
 // === GIỎ HÀNG & CHECKOUT ===
 
+// Lấy giỏ hàng hiện tại của người dùng (kiểm tra quyền sở hữu qua resolveCustomerId) và tính lại tổng tiền + VAT
 CartSummaryViewModel AppController::getCart(const std::string &customerId) {
   const std::string effectiveId = resolveCustomerId(currentSession, customerId);
   auto &cart = getOrCreateUserCart(userCarts, effectiveId);
@@ -41,6 +52,7 @@ CartSummaryViewModel AppController::getCart(const std::string &customerId) {
   return cart;
 }
 
+// Thêm sản phẩm vào giỏ hàng, đồng bộ tồn kho khả dụng hiện tại và tính lại tổng tiền
 OperationResult AppController::addToCart(const std::string &customerId,
                                          const std::string &phoneId,
                                          int quantity) {
@@ -84,6 +96,7 @@ OperationResult AppController::addToCart(const std::string &customerId,
   return OperationResult::Ok("Đã thêm '" + product.name + "' vào giỏ hàng!");
 }
 
+// Cập nhật số lượng sản phẩm trong giỏ (nếu <= 0 sẽ xóa khỏi giỏ; chặn vượt tồn kho khả dụng)
 OperationResult AppController::updateCartQuantity(const std::string &customerId,
                                                   const std::string &phoneId,
                                                   int newQuantity) {
@@ -112,6 +125,7 @@ OperationResult AppController::updateCartQuantity(const std::string &customerId,
   return OperationResult::Fail("Sản phẩm không có trong giỏ hàng!");
 }
 
+// Xóa một sản phẩm khỏi giỏ hàng và tính lại tổng tiền
 OperationResult AppController::removeFromCart(const std::string &customerId,
                                               const std::string &phoneId) {
   const std::string effectiveId = resolveCustomerId(currentSession, customerId);
@@ -127,6 +141,7 @@ OperationResult AppController::removeFromCart(const std::string &customerId,
   return OperationResult::Fail("Không tìm thấy sản phẩm trong giỏ hàng!");
 }
 
+// Áp dụng hoặc hủy mã giảm giá trên giỏ hàng (xác thực điều kiện voucher theo từng khách hàng)
 OperationResult AppController::applyCoupon(const std::string &customerId,
                                            const std::string &couponCode) {
   const std::string effectiveId = resolveCustomerId(currentSession, customerId);
@@ -155,6 +170,12 @@ OperationResult AppController::applyCoupon(const std::string &customerId,
                              "' thành công!");
 }
 
+// Đặt hàng trực tuyến (Checkout) — xác thực quyền sở hữu qua resolveCustomerId:
+// 1. Lọc các sản phẩm được chọn thanh toán và kiểm tra tồn kho khả dụng lần cuối.
+// 2. Xác thực mã giảm giá (nếu có), tính giá/VAT qua PricingCalculator và chụp snapshot giá vốn từng sản phẩm.
+// 3. Bọc FileTransaction đa tệp (1-2 tệp: Orders.txt và Discounts.txt) để tạo đơn qua OrderService
+//    và tiêu thụ lượt dùng voucher qua DiscountService một cách nguyên tử; tự reload nếu rollback.
+// 4. Chỉ xóa các sản phẩm đã đặt khỏi giỏ sau khi giao dịch commit thành công.
 OperationResult AppController::checkout(const CheckoutRequest &request,
                                         std::string &outOrderId) {
   outOrderId.clear();

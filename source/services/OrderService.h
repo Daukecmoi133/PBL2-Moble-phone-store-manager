@@ -1,3 +1,27 @@
+// ============================================================================
+// ORDER SERVICE - Tầng nghiệp vụ quản lý đơn hàng và điều phối tồn kho/voucher
+// ----------------------------------------------------------------------------
+// Vai trò:
+// - Quản lý trọn vòng đời đơn hàng (đặt hàng online, POS tại quầy, duyệt theo
+//   hàng đợi FIFO, chuyển trạng thái, hủy đơn và thống kê doanh thu thuần).
+// Cấu trúc dữ liệu tự cài đặt sử dụng:
+// - Queue<std::string> pendingQueue: hàng đợi FIFO lưu mã đơn hàng PENDING chờ duyệt.
+// - HashTable<std::string, int>: tổng hợp O(1) số lượng giữ chỗ và nhu cầu cộng
+//   gộp theo từng mã sản phẩm khi kiểm tra tồn kho.
+// - Vector: lưu trữ danh sách đơn hàng và các dòng chi tiết OrderDetail.
+// Ràng buộc nghiệp vụ cốt lõi:
+// - Máy trạng thái đơn hàng (State Machine):
+//     PENDING -> CONFIRMED -> PREPARING -> READY_FOR_PICKUP / SHIPPING -> COMPLETED
+//     (cho phép chuyển -> CANCELLED từ các trạng thái chưa kết thúc; COMPLETED và
+//      CANCELLED là trạng thái cuối bất biến).
+// - Giữ chỗ khi PENDING (trừ khỏi tồn khả dụng) vs trừ tồn kho vật lý khi chuyển
+//   sang CONFIRMED (cộng gộp trùng mã sản phẩm trước khi kiểm tra).
+// - Hủy đơn: hoàn tồn kho vật lý nếu đơn đã qua bước trừ kho (hasStockDeducted)
+//   và hoàn trả 1 lượt voucher (DiscountService::releaseUsage).
+// - COGS snapshot: chốt giá vốn unitCost từ Phone::importPrice tại thời điểm tạo đơn.
+// - Giao dịch đa tệp FileTransaction đảm bảo tính nguyên tử giữa Orders.txt,
+//   Products.txt và Discounts.txt; tự động rollback & reload RAM khi có lỗi.
+// ============================================================================
 #ifndef ORDERSERVICE_H
 #define ORDERSERVICE_H
 
@@ -13,16 +37,16 @@
 #include <iostream>
 #include <string>
 
-// Tầng Service: Chịu trách nhiệm toàn bộ nghiệp vụ đơn hàng,
-// hàng đợi duyệt đơn FIFO (Queue), máy trạng thái đơn hàng (D4),
-// giữ chỗ khi PENDING / trừ tồn kho vật lý khi CONFIRMED / hoàn kho & hoàn voucher khi hủy.
+// Tầng Service: Quản lý vòng đời đơn hàng, hàng đợi duyệt FIFO, máy trạng thái,
+// cơ chế giữ chỗ/trừ kho/hoàn kho và giao dịch đa tệp FileTransaction.
 class OrderService {
 private:
   OrderRepository &orderRepo;
   PhoneService *phoneService;
   DiscountService *discountService;
-  Queue<std::string> pendingQueue; // Hàng đợi FIFO lưu orderId các đơn hàng chờ duyệt
+  Queue<std::string> pendingQueue; // Hàng đợi FIFO lưu orderId các đơn đang ở trạng thái PENDING
 
+  // Dựng lại hàng đợi FIFO từ danh sách đơn PENDING hiện có trong OrderRepository
   void loadPendingQueue();
 
 public:
@@ -35,45 +59,52 @@ public:
   const Vector<Order> &getAllOrders() const;
   OrderRepository& getRepository() { return orderRepo; }
   const OrderRepository& getRepository() const { return orderRepo; }
+  // Nạp lại dữ liệu đơn hàng từ tệp và đồng bộ hàng đợi chờ duyệt
   void reload() { orderRepo.loadFromFile(); loadPendingQueue(); }
 
   Order *getOrderById(const std::string &orderId);
   Vector<Order> getOrdersByCustomer(const std::string &customerId) const;
 
+  // Kiểm tra trạng thái đơn hàng đã đi qua bước trừ tồn kho vật lý hay chưa
   static bool hasStockDeducted(OrderStatus s);
+  // Kiểm tra tính hợp lệ của bước chuyển trạng thái theo Máy trạng thái đơn hàng
   static bool isValidTransition(OrderStatus from, OrderStatus to);
 
+  // Tính tổng số lượng đang giữ chỗ (trong các đơn PENDING) của một sản phẩm hoặc toàn bộ kho
   int getReservedStockForPhone(const std::string &phoneId) const;
   HashTable<std::string, int> getReservedStockMap() const;
+  // Kiểm tra khách hàng (trừ khách vãng lai WALK-IN) đã dùng mã giảm giá trong đơn chưa hủy hay chưa
   bool hasCustomerUsedDiscountCode(const std::string &customerId,
                                    const std::string &discountCode) const;
 
-  // Nghiệp vụ tạo đơn hàng: Kiểm tra tồn kho khả dụng (gồm giữ chỗ PENDING) và snapshot unitCost
+  // Tạo đơn hàng mới: kiểm tra tồn kho khả dụng (tồn vật lý - giữ chỗ PENDING),
+  // chốt COGS snapshot (unitCost) và đưa vào hàng đợi FIFO nếu ở trạng thái PENDING
   bool createOrder(const Order &order, std::string &errorMessage);
   bool createOrder(const Order &order);
 
-  // Nghiệp vụ thêm đơn hàng đã hoàn tất (dành cho POS tại quầy)
+  // Lưu đơn hàng hoàn tất ngay (dùng cho bán hàng POS tại quầy), đồng thời chốt unitCost snapshot
   bool addCompletedOrder(const Order &order, std::string &errorMessage);
 
-  // Chuyển trạng thái cốt lõi (gọi bên trong FileTransaction đã mở sẵn bởi caller)
+  // Chuyển trạng thái cốt lõi (được gọi bên trong FileTransaction đã mở sẵn bởi caller):
+  // xử lý trừ kho khi xác nhận, hoàn kho & hoàn voucher khi hủy và ghi trạng thái mới
   bool transitionStatusCore(const std::string &orderId,
                             OrderStatus newStatus,
                             std::string &errorMessage);
 
-  // Nghiệp vụ duyệt đơn hàng tiếp theo từ hàng đợi FIFO (chuyển PENDING -> CONFIRMED)
+  // Duyệt đơn hàng tiếp theo theo nguyên tắc FIFO trong pendingQueue (PENDING -> CONFIRMED)
   bool processNextPendingOrder(Order &processedOrder,
                                std::string &errorMessage);
   bool processNextPendingOrder(Order &processedOrder);
 
-  // Nghiệp vụ cập nhật trạng thái đơn hàng (tự quản lý FileTransaction)
+  // Cập nhật trạng thái đơn hàng có bọc giao dịch đa tệp FileTransaction (Orders/Products/Discounts)
   bool updateOrderStatus(const std::string &orderId, OrderStatus newStatus,
                          std::string &errorMessage);
 
-  // Nghiệp vụ hủy đơn hàng (chuyển -> CANCELLED, hoàn kho nếu đã qua CONFIRMED, hoàn voucher)
+  // Hủy đơn hàng (-> CANCELLED): hoàn kho nếu đã qua CONFIRMED và hoàn trả lượt voucher
   bool cancelOrder(const std::string &orderId, std::string &errorMessage);
   bool cancelOrder(const std::string &orderId);
 
-  // Nghiệp vụ tính tổng doanh thu thuần (trước VAT, sau giảm giá) từ các đơn COMPLETED
+  // Tính tổng doanh thu thuần (trước VAT, sau chiết khấu) của tất cả đơn COMPLETED
   double calculateTotalRevenue() const;
 };
 
@@ -128,6 +159,7 @@ OrderService::getOrdersByCustomer(const std::string &customerId) const {
   return result;
 }
 
+// Các trạng thái từ CONFIRMED trở đi đều đã thực hiện trừ tồn kho vật lý
 inline bool OrderService::hasStockDeducted(OrderStatus s) {
   return s == OrderStatus::CONFIRMED ||
          s == OrderStatus::PREPARING ||
@@ -136,6 +168,7 @@ inline bool OrderService::hasStockDeducted(OrderStatus s) {
          s == OrderStatus::COMPLETED;
 }
 
+// Máy trạng thái đơn hàng: định nghĩa tập chuyển trạng thái hợp lệ và chặn chuyển từ trạng thái cuối
 inline bool OrderService::isValidTransition(OrderStatus from, OrderStatus to) {
   if (from == to) return false;
   switch (from) {
@@ -239,7 +272,8 @@ inline bool OrderService::createOrder(const Order &order,
     return false;
   }
 
-  // Kiểm tra tồn kho khả dụng (cộng gộp trùng mã & trừ giữ chỗ PENDING) & snapshot giá vốn khi bán (AUD-03)
+  // Kiểm tra tồn kho khả dụng (cộng gộp các dòng trùng mã và trừ lượng giữ chỗ PENDING)
+  // đồng thời chốt COGS snapshot (unitCost) tại thời điểm lập đơn
   if (phoneService != nullptr) {
     const HashTable<std::string, int> reservedMap = getReservedStockMap();
     HashTable<std::string, int> reqByPhone;
@@ -337,7 +371,8 @@ inline bool OrderService::transitionStatusCore(const std::string &orderId,
        !StringHelper::trim(ord->getDiscountCode()).empty() &&
        discountService != nullptr);
 
-  // Kiểm tra tồn kho vật lý toàn bộ dòng (cộng gộp trùng mã) trước khi trừ khi xác nhận đơn (D4)
+  // Khi chuyển từ chưa trừ kho -> đã trừ kho (PENDING -> CONFIRMED):
+  // kiểm tra tồn kho vật lý toàn bộ đơn (đã cộng gộp trùng mã) trước khi trừ kho
   const Vector<OrderDetail> details = ord->getDetails();
   if (needDeduct && phoneService != nullptr) {
     HashTable<std::string, int> reqByPhone;
@@ -363,6 +398,7 @@ inline bool OrderService::transitionStatusCore(const std::string &orderId,
     }
   }
 
+  // Hoàn lại tồn kho vật lý nếu hủy đơn đã từng được xác nhận (đã trừ kho)
   if (needRestore && phoneService != nullptr) {
     for (int i = 0; i < details.getSize(); ++i) {
       std::string stockErr;
@@ -375,6 +411,7 @@ inline bool OrderService::transitionStatusCore(const std::string &orderId,
     }
   }
 
+  // Hoàn trả 1 lượt sử dụng voucher nếu hủy đơn có áp dụng mã giảm giá
   if (needReleaseVoucher) {
     std::string discErr;
     if (!discountService->releaseUsage(ord->getDiscountCode(), discErr)) {
@@ -460,6 +497,8 @@ inline bool OrderService::updateOrderStatus(const std::string& orderId,
        !StringHelper::trim(ord->getDiscountCode()).empty() &&
        discountService != nullptr);
 
+  // Mở giao dịch đa tệp FileTransaction bao phủ các tệp bị tác động (Orders, Products, Discounts)
+  // để đảm bảo tất cả cùng thành công hoặc đồng bộ hoàn nguyên cả tệp lẫn RAM khi có lỗi
   FileTransaction tx;
   tx.addParticipant(orderRepo.getFilePath());
   if ((needDeduct || needRestore) && phoneService != nullptr) {

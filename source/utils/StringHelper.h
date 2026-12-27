@@ -9,30 +9,38 @@
 #include <string>
 #include "../core/Vector.h"
 
+/**
+ * @file StringHelper.h
+ * @brief Tiện ích xử lý chuỗi, loại bỏ UTF-8 BOM, chuyển chữ thường tiếng Việt
+ *        thuần C++ (không phụ thuộc locale/GLib) và phân tích/định dạng tiền tệ VND.
+ *
+ * Cung cấp nền tảng xử lý chuỗi dùng chung cho toàn bộ tầng core, repositories và
+ * services mà không kéo theo phụ thuộc đồ họa GTK/GLib.
+ */
 class StringHelper {
 public:
-    // Cắt chuỗi theo ký tự phân cách (trả về Vector tự cài đặt)
+    /// Cắt chuỗi theo ký tự phân cách (trả về `Vector` tự cài đặt).
     static Vector<std::string> split(const std::string& str, char delimiter);
 
-    // Xóa khoảng trắng đầu và cuối chuỗi
+    /// Xóa khoảng trắng (`' '`, `'\t'`, `'\r'`, `'\n'`) ở hai đầu chuỗi.
     static std::string trim(const std::string& str);
 
-    // Xóa UTF-8 BOM (0xEF 0xBB 0xBF) nếu có ở đầu chuỗi
+    /// Loại bỏ dấu hiệu UTF-8 BOM (`0xEF 0xBB 0xBF`) ở đầu chuỗi nếu tồn tại.
     static void stripUtf8Bom(std::string& str);
 
-    // Chuyển chuỗi UTF-8 (hỗ trợ tiếng Việt có dấu) thành chữ thường
+    /// Chuyển chuỗi UTF-8 (hỗ trợ đầy đủ chữ hoa tiếng Việt có dấu) sang chữ thường.
     static std::string toLower(std::string str);
 
-    // Kiểm tra chuỗi con không phân biệt hoa thường (UTF-8 tiếng Việt)
+    /// Kiểm tra chuỗi con không phân biệt hoa thường cho văn bản UTF-8 tiếng Việt.
     static bool containsIgnoreCase(const std::string& haystack, const std::string& needle);
 
-    // Phân tích chuỗi giá tiền tệ (ví dụ: "-100.000", "10.600.000", "100000.50", "14000000.000000")
+    /// Phân tích chuỗi tiền tệ âm/dương, tự phân biệt dấu chấm hàng nghìn VN và dấu thập phân.
     static double parsePrice(std::string priceStr);
 
-    // Định dạng số tiền sang chuỗi hiển thị Việt Nam (ví dụ 10600000 -> "10.600.000", -100000 -> "-100.000")
+    /// Định dạng số tiền sang chuỗi hiển thị kiểu Việt Nam (ví dụ: `10600000` -> `"10.600.000"`).
     static std::string formatCurrency(double amount);
 
-    // Định dạng số tiền nguyên VND để ghi file .txt (không dấu chấm, không .000000)
+    /// Định dạng số tiền nguyên VND gọn sạch để ghi tệp `.txt` (không dấu chấm, không phần thập phân).
     static std::string formatMoneyDisk(double amount);
 };
 
@@ -64,7 +72,13 @@ inline void StringHelper::stripUtf8Bom(std::string& str) {
     }
 }
 
+/**
+ * @namespace detail
+ * @brief Hàm nội bộ giải mã/mã hóa Unicode code point phục vụ hạ chữ thường
+ *        tiếng Việt UTF-8 thuần C++ trong `StringHelper::toLower`.
+ */
 namespace detail {
+/// Chuyển đổi Unicode code point chữ hoa (ASCII, Latin-1, Latin Extended tiếng Việt) sang chữ thường.
 inline uint32_t lowercaseVietnameseCodePoint(uint32_t cp) {
     if (cp >= 0x0041 && cp <= 0x005A) {
         return cp + 0x20;
@@ -89,6 +103,7 @@ inline uint32_t lowercaseVietnameseCodePoint(uint32_t cp) {
     return cp;
 }
 
+/// Mã hóa một Unicode code point (1–4 byte) thành chuỗi byte UTF-8 và nối vào `out`.
 inline void appendUtf8CodePoint(std::string& out, uint32_t cp) {
     if (cp <= 0x7Fu) {
         out.push_back(static_cast<char>(cp));
@@ -108,6 +123,7 @@ inline void appendUtf8CodePoint(std::string& out, uint32_t cp) {
 }
 } // namespace detail
 
+// Giải mã lần lượt các chuỗi 1..4 byte UTF-8; byte không hợp lệ được giữ nguyên để tránh lỗi bộ nhớ.
 inline std::string StringHelper::toLower(std::string str) {
     std::string out;
     out.reserve(str.size());
@@ -229,6 +245,7 @@ inline double StringHelper::parsePrice(std::string priceStr) {
     }
 }
 
+// Xử lý an toàn số âm cực tiểu (LLONG_MIN) bằng phép dịch +1 trước khi lấy trị tuyệt đối không dấu.
 inline std::string StringHelper::formatCurrency(double amount) {
     const long long val = std::llround(amount);
     const bool negative = (val < 0);

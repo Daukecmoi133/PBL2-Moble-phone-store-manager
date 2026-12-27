@@ -4,9 +4,25 @@
 #include <string>
 #include <glib.h>
 
+/**
+ * @file Utf8Helper.h
+ * @brief Bộ tiện ích chuẩn hóa Unicode và tìm kiếm văn bản tiếng Việt UTF-8
+ *        dựa trên GLib (phục vụ tầng giao diện GTK và bộ lọc tìm kiếm).
+ *
+ * Tính năng kỹ thuật chính:
+ *  - Chuẩn hóa Unicode về dạng dựng sẵn (NFC) để đồng nhất chuỗi từ các bộ gõ IME khác nhau.
+ *  - Hạ chữ thường UTF-8 an toàn không phụ thuộc locale hệ điều hành (`g_utf8_strdown`).
+ *  - Bỏ dấu tiếng Việt toàn diện (nguyên âm có dấu, `đ`, dấu kết hợp NFD) về ASCII cơ bản.
+ *  - Tìm kiếm thông minh 2 tầng (`containsCaseInsensitive`): không phân biệt hoa thường,
+ *    tự động khớp không dấu khi từ khóa không dấu, nhưng giữ chặt khớp dấu khi từ khóa có dấu.
+ */
 namespace Utf8Helper {
 
-// Chuẩn hóa Unicode sang dạng NFC (Precomposed)
+/**
+ * @brief Chuẩn hóa chuỗi UTF-8 sang dạng Unicode NFC (Canonical Composition).
+ *
+ * Hợp nhất các ký tự tổ hợp (NFD) về dạng dựng sẵn để so sánh chuỗi nhất quán.
+ */
 inline std::string normalizeNfc(const std::string& input) {
     if (input.empty()) return "";
     gchar* norm = g_utf8_normalize(input.c_str(), -1, G_NORMALIZE_NFC);
@@ -16,7 +32,11 @@ inline std::string normalizeNfc(const std::string& input) {
     return result;
 }
 
-// Chuyển chuỗi UTF-8 sang chữ thường an toàn (hỗ trợ tiếng Việt có dấu, không crash khi gõ IME)
+/**
+ * @brief Chuyển chuỗi UTF-8 sang chữ thường an toàn qua GLib `g_utf8_strdown`.
+ *
+ * Hỗ trợ đầy đủ chữ hoa tiếng Việt có dấu và an toàn khi người dùng đang gõ IME.
+ */
 inline std::string toLower(const std::string& input) {
     if (input.empty()) return "";
     gchar* down = g_utf8_strdown(input.c_str(), -1);
@@ -26,7 +46,13 @@ inline std::string toLower(const std::string& input) {
     return result;
 }
 
-// Bỏ dấu tiếng Việt và chuẩn hóa về ký tự ASCII cơ bản (ví dụ: "Điện thoại" -> "dien thoai")
+/**
+ * @brief Loại bỏ toàn bộ dấu tiếng Việt và ánh xạ về chữ thường ASCII cơ bản.
+ *
+ * Chuẩn hóa NFC + hạ chữ thường trước, sau đó duyệt trực tiếp chuỗi byte UTF-8
+ * (nhóm 2 byte `0xC3..0xC6`, dấu kết hợp `0xCC/0xCD`, nhóm 3 byte `0xE1 0xBA/0xBB`)
+ * để chuyển nhanh (ví dụ: `"Điện thoại"` -> `"dien thoai"`).
+ */
 inline std::string stripAccents(const std::string& input) {
     if (input.empty()) return "";
     std::string s = toLower(normalizeNfc(input));
@@ -162,11 +188,16 @@ inline std::string stripAccents(const std::string& input) {
     return result;
 }
 
-// Kiểm tra xem haystack có chứa needle không:
-// - Chuẩn hóa NFC trước khi so sánh.
-// - Không phân biệt hoa thường theo chuẩn UTF-8 tiếng Việt.
-// - Nếu từ khóa người dùng không có dấu, tự động so khớp linh hoạt trên văn bản đã bỏ dấu (ví dụ "dien thoai" khớp "Điện thoại").
-// - Nếu từ khóa người dùng có dấu, yêu cầu khớp chính xác dấu để tránh so khớp nhầm (ví dụ "đỏ" không khớp "đồ").
+/**
+ * @brief Kiểm tra `haystack` có chứa `needle` theo chuẩn tìm kiếm tiếng Việt UTF-8.
+ *
+ * Quy tắc so khớp 2 tầng:
+ *  1. Chuẩn hóa NFC + hạ chữ thường cả hai chuỗi rồi tìm chuỗi con trực tiếp.
+ *  2. Nếu chưa khớp và từ khóa người dùng KHÔNG chứa dấu (`stripAccents(nLower) == nLower`),
+ *     tiếp tục so khớp trên phiên bản đã bỏ dấu (ví dụ: `"dien thoai"` khớp `"Điện thoại"`).
+ *  3. Nếu từ khóa CÓ dấu, yêu cầu khớp đúng dấu để tránh kết quả sai ngữ nghĩa
+ *     (ví dụ: `"đỏ"` không khớp nhầm `"đồ"`).
+ */
 inline bool containsCaseInsensitive(const std::string& haystack, const std::string& needle) {
     if (needle.empty()) return true;
     if (haystack.empty()) return false;

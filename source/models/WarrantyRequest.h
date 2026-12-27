@@ -1,3 +1,13 @@
+/*
+ * Tệp: WarrantyRequest.h
+ * Vai trò OOP: Lớp thực thể Phiếu yêu cầu bảo hành (`WREQ-ddmmyyyy-xxxxxx`) — hợp thành
+ *              `DateTime` (`createdAt`, `updatedAt`) và `WarrantyStatus`, liên kết với
+ *              `Order`, `Phone` và `Customer` qua mã định danh. Cung cấp hàm tiện ích
+ *              `sanitizeText` xử lý an toàn ký tự phân tách và cắt độ dài theo ranh giới
+ *              ký tự UTF-8 nhiều byte (không làm vỡ dấu tiếng Việt).
+ * Định dạng tệp `WarrantyRequests.txt` (chặt chẽ 11 cột phân tách bằng '|'):
+ *   id|orderId|phoneId|phoneName|customerId|createdAt|status|issueDescription|technicianNote|resolution|updatedAt
+ */
 #ifndef WARRANTYREQUEST_H
 #define WARRANTYREQUEST_H
 
@@ -10,29 +20,23 @@
 #include "../utils/IdGenerator.h"
 #include "../core/Vector.h"
 
-/**
- * @class WarrantyRequest
- * @brief Mô hình yêu cầu bảo hành sản phẩm (Warranty Request Model)
- *
- * Lưu trữ thông tin một phiếu tiếp nhận bảo hành theo chuẩn 11 cột:
- * id|orderId|phoneId|phoneName|customerId|createdAt|status|issueDescription|technicianNote|resolution|updatedAt
- */
+// Thực thể phiếu tiếp nhận và theo dõi xử lý yêu cầu bảo hành
 class WarrantyRequest {
 private:
-    std::string id;                  // Mã phiếu yêu cầu bảo hành
+    std::string id;                  // Mã phiếu yêu cầu bảo hành (chuẩn WREQ-ddmmyyyy-xxxxxx)
     std::string orderId;             // Mã đơn hàng liên quan
     std::string phoneId;             // Mã điện thoại cần bảo hành
-    std::string phoneName;           // Tên điện thoại tại thời điểm tiếp nhận
+    std::string phoneName;           // Tên điện thoại chụp tại thời điểm tiếp nhận
     std::string customerId;          // Mã khách hàng gửi yêu cầu
-    DateTime createdAt;              // Thời điểm tạo yêu cầu
-    WarrantyStatus status;           // Trạng thái xử lý yêu cầu bảo hành
-    std::string issueDescription;    // Mô tả lỗi hoặc vấn đề khách hàng gặp phải
-    std::string technicianNote;      // Ghi chú của kỹ thuật viên
-    std::string resolution;          // Kết quả xử lý hoặc phương án giải quyết
-    DateTime updatedAt;              // Thời điểm cập nhật yêu cầu gần nhất
+    DateTime createdAt;              // Thời điểm tạo phiếu tiếp nhận
+    WarrantyStatus status;           // Trạng thái xử lý yêu cầu (0..3)
+    std::string issueDescription;    // Mô tả lỗi hoặc sự cố khách hàng phản ánh
+    std::string technicianNote;      // Ghi chú kiểm tra của kỹ thuật viên
+    std::string resolution;          // Kết quả xử lý / phương án giải quyết
+    DateTime updatedAt;              // Thời điểm cập nhật trạng thái gần nhất
 
 public:
-    WarrantyRequest(); // Tạo phiếu yêu cầu mới với trạng thái tiếp nhận
+    WarrantyRequest(); // Hàm dựng mặc định ở trạng thái RECEIVED
     WarrantyRequest(const std::string& id,
                     const std::string& orderId,
                     const std::string& phoneId,
@@ -43,45 +47,46 @@ public:
                     const std::string& issueDescription,
                     const std::string& technicianNote = "",
                     const std::string& resolution = "",
-                    const DateTime& updatedAt = AppClock::now()); // Tạo phiếu từ thông tin thiết bị, khách hàng và tình trạng xử lý
+                    const DateTime& updatedAt = AppClock::now()); // Hàm dựng khởi tạo đầy đủ phiếu yêu cầu bảo hành
 
-    // Getters
-    std::string getId() const; // Lấy mã phiếu
-    std::string getID() const; // Lấy mã phiếu (tên hàm tương thích)
-    std::string getOrderId() const; // Lấy mã đơn hàng liên quan
-    std::string getPhoneId() const; // Lấy mã điện thoại cần bảo hành
-    std::string getPhoneName() const; // Lấy tên điện thoại
-    std::string getCustomerId() const; // Lấy mã khách hàng
-    DateTime getCreatedAt() const; // Lấy thời điểm tiếp nhận
-    WarrantyStatus getStatus() const; // Lấy trạng thái xử lý
-    std::string getIssueDescription() const; // Lấy mô tả vấn đề bảo hành
-    std::string getTechnicianNote() const; // Lấy ghi chú kỹ thuật
-    std::string getResolution() const; // Lấy kết quả xử lý
-    DateTime getUpdatedAt() const; // Lấy thời điểm cập nhật gần nhất
+    // Các phương thức truy xuất thuộc tính (Getters)
+    std::string getId() const;               // Lấy mã phiếu
+    std::string getID() const;               // Lấy mã phiếu (bí danh đồng bộ quy ước getID() với các model khác)
+    std::string getOrderId() const;          // Lấy mã đơn hàng liên quan
+    std::string getPhoneId() const;          // Lấy mã điện thoại cần bảo hành
+    std::string getPhoneName() const;        // Lấy tên điện thoại
+    std::string getCustomerId() const;       // Lấy mã khách hàng
+    DateTime getCreatedAt() const;           // Lấy thời điểm tiếp nhận
+    WarrantyStatus getStatus() const;        // Lấy trạng thái xử lý hiện tại
+    std::string getIssueDescription() const; // Lấy mô tả lỗi bảo hành
+    std::string getTechnicianNote() const;   // Lấy ghi chú kỹ thuật viên
+    std::string getResolution() const;       // Lấy kết quả xử lý
+    DateTime getUpdatedAt() const;           // Lấy thời điểm cập nhật gần nhất
 
-    // Setters
-    void setId(const std::string& val); // Cập nhật mã phiếu
-    void setID(const std::string& val); // Cập nhật mã phiếu (tên hàm tương thích)
-    void setOrderId(const std::string& val); // Cập nhật mã đơn hàng liên quan
-    void setPhoneId(const std::string& val); // Cập nhật mã điện thoại
-    void setPhoneName(const std::string& val); // Cập nhật tên điện thoại
-    void setCustomerId(const std::string& val); // Cập nhật mã khách hàng
-    void setCreatedAt(const DateTime& val); // Cập nhật thời điểm tiếp nhận
-    void setStatus(WarrantyStatus val); // Cập nhật trạng thái xử lý
+    // Các phương thức cập nhật thuộc tính (Setters)
+    void setId(const std::string& val);               // Cập nhật mã phiếu
+    void setID(const std::string& val);               // Cập nhật mã phiếu (bí danh đồng bộ setID())
+    void setOrderId(const std::string& val);          // Cập nhật mã đơn hàng liên quan
+    void setPhoneId(const std::string& val);          // Cập nhật mã điện thoại
+    void setPhoneName(const std::string& val);        // Cập nhật tên điện thoại
+    void setCustomerId(const std::string& val);       // Cập nhật mã khách hàng
+    void setCreatedAt(const DateTime& val);           // Cập nhật thời điểm tiếp nhận
+    void setStatus(WarrantyStatus val);               // Cập nhật trạng thái xử lý
     void setIssueDescription(const std::string& val); // Cập nhật mô tả lỗi
-    void setTechnicianNote(const std::string& val); // Cập nhật ghi chú kỹ thuật
-    void setResolution(const std::string& val); // Cập nhật kết quả xử lý
-    void setUpdatedAt(const DateTime& val); // Cập nhật thời điểm sửa đổi
+    void setTechnicianNote(const std::string& val);   // Cập nhật ghi chú kỹ thuật viên
+    void setResolution(const std::string& val);       // Cập nhật kết quả xử lý
+    void setUpdatedAt(const DateTime& val);           // Cập nhật thời điểm sửa đổi gần nhất
 
-    // Xử lý chuỗi an toàn
-    static std::string sanitizeText(const std::string& text, size_t maxLen = 500); // Làm sạch và giới hạn độ dài nội dung văn bản
+    // Làm sạch chuỗi văn bản (thay '|', xuống dòng/tab) và cắt an toàn theo ranh giới ký tự UTF-8 (tối đa maxLen ký tự)
+    static std::string sanitizeText(const std::string& text, size_t maxLen = 500);
 
-    // Serialization & Parsing
-    std::string toFileString() const; // Chuyển phiếu thành dòng dữ liệu lưu tệp
-    static WarrantyRequest fromFileLine(const std::string& line); // Đọc và kiểm tra một dòng dữ liệu thành phiếu bảo hành
+    // Tuần tự hóa thành dòng 11 cột lưu tệp WarrantyRequests.txt
+    std::string toFileString() const;
+    // Factory Method: đọc và xác thực dòng 11 cột (kiểm tra chuẩn mã WREQ và miền trạng thái 0..3)
+    static WarrantyRequest fromFileLine(const std::string& line);
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT LỚP WARRANTYREQUEST =================
 
 inline WarrantyRequest::WarrantyRequest()
     : id(""), orderId(""), phoneId(""), phoneName(""), customerId(""),
@@ -131,6 +136,7 @@ inline void WarrantyRequest::setTechnicianNote(const std::string& val) { technic
 inline void WarrantyRequest::setResolution(const std::string& val) { resolution = val; }
 inline void WarrantyRequest::setUpdatedAt(const DateTime& val) { updatedAt = val; }
 
+// Chuẩn hóa văn bản nhập vào: thay ký tự phân tách/điều khiển và cắt theo đúng ranh giới ký tự UTF-8 (1–4 byte)
 inline std::string WarrantyRequest::sanitizeText(const std::string& text, size_t maxLen) {
     if (text.empty()) return "";
     std::string s = text;
@@ -144,7 +150,7 @@ inline std::string WarrantyRequest::sanitizeText(const std::string& text, size_t
     s = StringHelper::trim(s);
     if (s.empty()) return "";
 
-    // Cắt theo ký tự UTF-8 (tối đa maxLen ký tự, không cắt giữa ký tự nhiều byte)
+    // Duyệt từng điểm mã UTF-8 (1..4 byte) để giới hạn tối đa maxLen ký tự mà không cắt giữa chuỗi byte
     size_t bytePos = 0;
     size_t charCount = 0;
     while (bytePos < s.size() && charCount < maxLen) {
@@ -163,7 +169,7 @@ inline std::string WarrantyRequest::sanitizeText(const std::string& text, size_t
         }
 
         if (bytePos + charBytes > s.size()) {
-            break; // Tránh trường hợp ký tự cuối cùng bị đứt gãy byte
+            break; // Ngừng cắt nếu byte cuối của chuỗi bị cụt, tránh sinh UTF-8 hỏng
         }
         bytePos += charBytes;
         charCount++;
@@ -172,6 +178,7 @@ inline std::string WarrantyRequest::sanitizeText(const std::string& text, size_t
     return s.substr(0, bytePos);
 }
 
+// Xuất dòng chuẩn 11 cột cho WarrantyRequests.txt
 inline std::string WarrantyRequest::toFileString() const {
     return TextCodec::escapeField(id) + "|" +
            TextCodec::escapeField(orderId) + "|" +
@@ -186,15 +193,16 @@ inline std::string WarrantyRequest::toFileString() const {
            updatedAt.toString();
 }
 
+// Factory Method: đọc và xác thực dòng 11 cột từ WarrantyRequests.txt (trả về đối tượng rỗng nếu không hợp lệ)
 inline WarrantyRequest WarrantyRequest::fromFileLine(const std::string& line) {
     Vector<std::string> parts = TextCodec::splitFields(line, '|');
     if (parts.getSize() != 11) {
-        return WarrantyRequest(); // Không đủ hoặc thừa cột
+        return WarrantyRequest(); // Sai số cột quy định (phải đủ đúng 11 cột)
     }
 
     std::string reqId = StringHelper::trim(TextCodec::unescape(parts[0]));
     if (!IdGenerator::isValidId(reqId, "WREQ", true)) {
-        return WarrantyRequest(); // ID không đúng chuẩn WREQ-ddmmyyyy-xxxxxx
+        return WarrantyRequest(); // Mã phiếu không đúng định dạng chuẩn WREQ-ddmmyyyy-xxxxxx
     }
 
     std::string ordId = StringHelper::trim(TextCodec::unescape(parts[1]));
@@ -213,7 +221,7 @@ inline WarrantyRequest WarrantyRequest::fromFileLine(const std::string& line) {
         return WarrantyRequest();
     }
     if (statusInt < 0 || statusInt > 3) {
-        return WarrantyRequest(); // Trạng thái ngoài khoảng 0..3
+        return WarrantyRequest(); // Mã trạng thái ngoài miền hợp lệ 0..3
     }
     WarrantyStatus stat = static_cast<WarrantyStatus>(statusInt);
 

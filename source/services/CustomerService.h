@@ -1,3 +1,21 @@
+// ============================================================================
+// CUSTOMER SERVICE - Tầng nghiệp vụ quản lý khách hàng, tài khoản và tích điểm
+// ----------------------------------------------------------------------------
+// Vai trò:
+// - Quản lý đăng ký, cập nhật, xóa, tra cứu, xác thực tài khoản và tích điểm
+//   khách hàng trên CustomerRepository.
+// Cấu trúc dữ liệu tự cài đặt sử dụng:
+// - HashTable<std::string, Customer> usernameTable: tra cứu O(1) theo username.
+// - HashTable<std::string, Customer> phoneTable: tra cứu O(1) theo số điện thoại.
+// - Vector: duyệt danh sách khách hàng khi dựng chỉ mục và sinh mã tự động.
+// Ràng buộc nghiệp vụ cốt lõi:
+// - Duy nhất mã CUS-000001 / ACC-000001, username và số điện thoại (10-11 chữ số,
+//   bắt đầu bằng '0').
+// - Không lưu mật khẩu dạng rõ (plaintext); tự động băm và hoàn nguyên RAM nếu
+//   ghi tệp thất bại.
+// - ReferenceChecker chặn xóa khách hàng đã có đơn hàng, hóa đơn hoặc bảo hành.
+// - Tích điểm / trừ điểm không cho phép âm và hoàn nguyên RAM nếu lưu tệp lỗi.
+// ============================================================================
 #ifndef CUSTOMERSERVICE_H
 #define CUSTOMERSERVICE_H
 
@@ -10,75 +28,73 @@
 #include "../utils/StringHelper.h"
 #include "Check.h"
 
-// Tầng Service: Toàn bộ nghiệp vụ quản lý khách hàng và xác thực tài khoản
-// Ứng dụng cấu trúc dữ liệu:
-// - HashTable<std::string, Customer> usernameTable: Tra cứu O(1) theo tên đăng nhập
-// - HashTable<std::string, Customer> phoneTable: Tra cứu O(1) theo số điện thoại
+// Tầng Service: Quản lý hồ sơ khách hàng, xác thực tài khoản và điểm thưởng
 class CustomerService {
 private:
     CustomerRepository& repo;
-    HashTable<std::string, Customer> usernameTable; // Tra cứu O(1) theo username
-    HashTable<std::string, Customer> phoneTable;    // Tra cứu O(1) theo số điện thoại
-    ReferenceChecker* refChecker;
+    HashTable<std::string, Customer> usernameTable; // Chỉ mục bảng băm O(1) theo username
+    HashTable<std::string, Customer> phoneTable;    // Chỉ mục bảng băm O(1) theo số điện thoại
+    ReferenceChecker* refChecker;                   // Kiểm tra ràng buộc tham chiếu trước khi xóa
 
 public:
     CustomerService(CustomerRepository& repository, ReferenceChecker* checker = nullptr);
     void setReferenceChecker(ReferenceChecker* checker) { refChecker = checker; }
 
+    // Dựng lại các bảng băm chỉ mục từ dữ liệu gốc trong Repository
     void rebuildIndices();
+    // Nạp lại dữ liệu từ tệp và đồng bộ lại chỉ mục trong bộ nhớ
     void reload() { repo.loadFromFile(); rebuildIndices(); }
     CustomerRepository& getRepository() { return repo; }
     const CustomerRepository& getRepository() const { return repo; }
     const Vector<Customer>& getAllCustomers() const;
 
-    // Xác thực đăng nhập khách hàng (kiểm tra trên bản ghi gốc trong repository, tài khoản phải đang hoạt động)
+    // Xác thực đăng nhập khách hàng theo username hoặc số điện thoại (tài khoản phải đang hoạt động)
     Customer* authenticate(const std::string& username, const std::string& password);
 
     // ==== QUẢN LÝ THÔNG TIN XÁC THỰC (ghi xuống Customers.txt, hoàn nguyên RAM nếu ghi thất bại) ====
 
-    // Thay thông tin xác thực đã lưu (hash). Chỉ chấp nhận chuỗi đã băm.
+    // Thay đổi mật khẩu đã lưu; chỉ chấp nhận chuỗi đã băm (PasswordHasher::isHashed)
     bool setPasswordCredential(const std::string& customerId, const std::string& hashedCredential,
                                std::string& errorMessage);
 
-    // Khóa / mở khóa tài khoản và lưu trạng thái
+    // Khóa hoặc mở khóa tài khoản khách hàng và đồng bộ xuống tệp
     bool setAccountActive(const std::string& customerId, bool active, std::string& errorMessage);
 
-    // Chuyển toàn bộ mật khẩu plaintext cũ sang hash (giữ nguyên mật khẩu, ghi file một lần)
+    // Di trú toàn bộ mật khẩu plaintext cũ sang dạng băm an toàn (ghi tệp một lần, hoàn nguyên nếu lỗi)
     bool migrateLegacyCredentials(int& migratedCount, std::string& errorMessage);
 
-    // Dữ liệu khách hàng không nạp được từ file (đã gọi loadFromFile nhưng thất bại)
+    // Kiểm tra trạng thái lỗi khi nạp tệp dữ liệu khách hàng
     bool hasLoadError() const { return repo.hasLoadError(); }
 
+    // Tra cứu khách hàng O(1) theo username, số điện thoại hoặc mã khách hàng
     Customer* getCustomerByUsername(const std::string& username);
     Customer* getCustomerByPhone(const std::string& phone);
     Customer* getCustomerById(const std::string& id);
     bool phoneExists(const std::string& phone) const;
 
-    // Nghiệp vụ đăng ký khách hàng mới
+    // Đăng ký khách hàng mới: tự sinh mã CUS/ACC nếu rỗng, kiểm tra trùng lặp và băm mật khẩu
     bool registerCustomer(const Customer& cust, std::string& errorMessage);
     bool registerCustomer(const Customer& cust);
 
-    // Nghiệp vụ cập nhật thông tin khách hàng
+    // Cập nhật thông tin khách hàng: kiểm tra duy nhất username/SĐT và bảo toàn mật khẩu hiện có
     bool updateCustomer(const Customer& updatedCust, std::string& errorMessage);
     bool updateCustomer(const Customer& updatedCust);
 
-    // Nghiệp vụ xóa khách hàng
+    // Xóa khách hàng: từ chối nếu đang được tham chiếu bởi giao dịch (ReferenceChecker)
     bool deleteCustomer(const std::string& id, std::string& errorMessage);
     bool deleteCustomer(const std::string& id);
 
     // ==== NGHIỆP VỤ TÍCH ĐIỂM KHÁCH HÀNG ====
 
-    // Cộng điểm tích lũy (gọi sau khi thanh toán thành công)
-    // Rule: points >= 0; customer phải tồn tại; luu file ngay
+    // Cộng điểm tích lũy sau khi thanh toán thành công (points > 0, lưu tệp ngay, rollback RAM nếu lỗi)
     bool addPoints(const std::string& customerId, int points, std::string& errorMessage);
     bool addPoints(const std::string& customerId, int points);
 
-    // Trừ điểm khi đổi quà/ưu đãi (call trước khi commit giao dịch)
-    // Rule: points phải đủ; không cho trừ xuống âm
+    // Trừ điểm khi khách đổi quà/ưu đãi (points > 0, không cho trừ xuống âm, rollback RAM nếu lỗi)
     bool deductPoints(const std::string& customerId, int points, std::string& errorMessage);
     bool deductPoints(const std::string& customerId, int points);
 
-    // Validate số điện thoại (10-11 chữ số, bắt đầu bằng 0)
+    // Kiểm tra định dạng số điện thoại hợp lệ (10-11 chữ số, bắt đầu bằng '0')
     static bool validatePhone(const std::string& phone, std::string& errorMessage);
 };
 
@@ -396,7 +412,7 @@ inline bool CustomerService::deleteCustomer(const std::string& id) {
 // ===== TÍCH ĐIỂM: NGHIỆP VỤ TÍCH LŨY VÀ TRỪ ĐIỂM =====
 
 // Cộng điểm tích lũy sau khi khách hàng thanh toán thành công
-// Rule: điểm cộng phải > 0; khách hàng phải tồn tại; lưu file ngay
+// Quy tắc: số điểm cộng phải > 0, khách hàng tồn tại, lưu tệp ngay và hoàn nguyên RAM nếu lỗi
 inline bool CustomerService::addPoints(const std::string& customerId, int points, std::string& errorMessage) {
     if (points <= 0) {
         errorMessage = "So diem cong phai lon hon 0!";
@@ -410,7 +426,7 @@ inline bool CustomerService::addPoints(const std::string& customerId, int points
     cust->addPoints(points);
     if (!repo.updateCustomer(*cust)) {
         errorMessage = "Loi khi cap nhat diem tich luy!";
-        cust->deductPoints(points); // Rollback in-memory
+        cust->deductPoints(points); // Hoàn nguyên điểm trong RAM khi lưu tệp thất bại
         return false;
     }
     rebuildIndices();
@@ -423,8 +439,8 @@ inline bool CustomerService::addPoints(const std::string& customerId, int points
     return addPoints(customerId, points, err);
 }
 
-// Trừ điểm khi khách hàng đổi quà / áp dụng ưu đãi
-// Rule: khách phải đủ điểm; không được trừ xuống âm; lưu file ngay
+// Trừ điểm khi khách hàng đổi quà hoặc áp dụng ưu đãi
+// Quy tắc: khách hàng phải đủ điểm, không cho trừ xuống âm, lưu tệp ngay và hoàn nguyên RAM nếu lỗi
 inline bool CustomerService::deductPoints(const std::string& customerId, int points, std::string& errorMessage) {
     if (points <= 0) {
         errorMessage = "So diem tru phai lon hon 0!";
@@ -444,7 +460,7 @@ inline bool CustomerService::deductPoints(const std::string& customerId, int poi
     cust->deductPoints(points);
     if (!repo.updateCustomer(*cust)) {
         errorMessage = "Loi khi cap nhat diem tich luy!";
-        cust->addPoints(points); // Rollback in-memory
+        cust->addPoints(points); // Hoàn nguyên điểm trong RAM khi lưu tệp thất bại
         return false;
     }
     rebuildIndices();
@@ -457,7 +473,7 @@ inline bool CustomerService::deductPoints(const std::string& customerId, int poi
     return deductPoints(customerId, points, err);
 }
 
-// Validate so dien thoai: 10-11 chu so, bat dau bang 0
+// Kiểm tra hợp lệ số điện thoại: gồm 10-11 chữ số, bắt đầu bằng '0'
 inline bool CustomerService::validatePhone(const std::string& phone, std::string& errorMessage) {
     std::string p = phone;
     while (!p.empty() && (p.front() == ' ' || p.front() == '\t')) p.erase(p.begin());

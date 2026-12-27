@@ -1,3 +1,16 @@
+/**
+ * @file ProductDescriptionRepository.h
+ * @brief Tầng truy xuất dữ liệu mô tả và điểm nổi bật sản phẩm (ProductDescriptionRecord).
+ *
+ * - Tệp dữ liệu quản lý: `data/Device/ProductDescriptions.txt` (3 cột `productId|shortHighlights|description`
+ *   theo `SchemaHelper::PRODUCT_DESCRIPTIONS_HEADER`).
+ * - Cấu trúc lưu trên RAM: `Vector<ProductDescriptionRecord>` kết hợp chỉ mục băm
+ *   `HashTable<std::string, size_t>` ánh xạ `productId -> chỉ số phần tử` để tra cứu O(1) trung bình.
+ * - Cơ chế toàn vẹn dữ liệu: Ghi nguyên tử (Atomic Write qua `FileHelper::atomicWrite`) khi gọi
+ *   `saveToFile()`; các hàm `setByProductId` / `removeByProductId` chỉ cập nhật RAM (caller chủ động
+ *   gọi `saveToFile()` và quản lý rollback ở tầng Service nếu cần); lọc UTF-8 BOM và kiểm tra header
+ *   qua `SchemaHelper::inspectFirstLine`.
+ */
 #ifndef PRODUCT_DESCRIPTION_REPOSITORY_H
 #define PRODUCT_DESCRIPTION_REPOSITORY_H
 
@@ -12,11 +25,16 @@
 #include <sstream>
 #include <string>
 
+/**
+ * @struct ProductDescriptionRecord
+ * @brief Bản ghi mô tả chi tiết và điểm nổi bật của một sản phẩm.
+ */
 struct ProductDescriptionRecord {
-    std::string productId;
-    std::string shortHighlights;
-    std::string description;
+    std::string productId;       // Mã sản phẩm liên kết (ví dụ: PHN-000101)
+    std::string shortHighlights; // Tóm tắt các điểm nổi bật ngắn gọn
+    std::string description;     // Mô tả chi tiết sản phẩm (có thể chứa ký tự xuống dòng)
 
+    // Mã hóa ký tự xuống dòng '\n' thành chuỗi "\n" (bỏ '\r') phục vụ tuần tự hóa một dòng
     static std::string encodeNewlines(const std::string& input) {
         std::string out;
         for (char c : input) {
@@ -27,6 +45,7 @@ struct ProductDescriptionRecord {
         return out;
     }
 
+    // Giải mã chuỗi "\n" về ký tự xuống dòng '\n' thực tế
     static std::string decodeNewlines(const std::string& input) {
         std::string out;
         for (size_t i = 0; i < input.size(); ++i) {
@@ -40,12 +59,14 @@ struct ProductDescriptionRecord {
         return out;
     }
 
+    // Tuần tự hóa bản ghi thành một dòng phân tách '|' (có escape qua TextCodec)
     std::string toFileLine() const {
         return TextCodec::escapeField(productId) + "|" +
                TextCodec::escapeField(shortHighlights) + "|" +
                TextCodec::escapeField(description);
     }
 
+    // Giải tuần tự một dòng văn bản thành ProductDescriptionRecord; bỏ qua dòng comment '#' hoặc tiêu đề
     static bool fromFileLine(const std::string& line, ProductDescriptionRecord& out) {
         if (line.empty() || line[0] == '#') return false;
         auto tokens = TextCodec::splitFields(line, '|');
@@ -60,12 +81,20 @@ struct ProductDescriptionRecord {
     }
 };
 
+/**
+ * @class ProductDescriptionRepository
+ * @brief Quản lý nạp, lưu và tra cứu mô tả sản phẩm theo `productId` bằng chỉ mục HashTable.
+ *
+ * Tra cứu và cập nhật theo `productId` đạt O(1) trung bình nhờ `indexByProductId`;
+ * thao tác xóa gọi `rebuildIndex()` có độ phức tạp O(N) để đồng bộ lại chỉ số sau khi dịch phần tử.
+ */
 class ProductDescriptionRepository {
 private:
-    std::string filePath;
-    Vector<ProductDescriptionRecord> records;
-    HashTable<std::string, size_t> indexByProductId;
+    std::string filePath;                            // Đường dẫn tệp ProductDescriptions.txt (chưa/đã tương đối)
+    Vector<ProductDescriptionRecord> records;        // Danh sách bản ghi mô tả trên RAM
+    HashTable<std::string, size_t> indexByProductId; // Chỉ mục băm ánh xạ productId -> vị trí trong records
 
+    // Xây dựng lại toàn bộ chỉ mục băm sau thao tác xóa phần tử khỏi Vector (O(N))
     void rebuildIndex() {
         indexByProductId.clear();
         for (size_t i = 0; i < records.size(); ++i) {
@@ -74,6 +103,7 @@ private:
     }
 
 public:
+    // Khởi tạo Repository với đường dẫn tệp mặc định
     ProductDescriptionRepository(std::string path = "data/Device/ProductDescriptions.txt")
         : filePath(path) {}
 
@@ -81,6 +111,8 @@ public:
     std::string getResolvedFilePath() const { return PathHelper::resolveDataPath(filePath); }
     const Vector<ProductDescriptionRecord>& getAll() const { return records; }
 
+    // Nạp dữ liệu từ tệp vào RAM và xây chỉ mục HashTable (O(N) trung bình);
+    // xử lý UTF-8 BOM, CRLF, kiểm tra header qua SchemaHelper; trùng productId sẽ ghi đè bản mới hơn
     bool loadFromFile() {
         records.clear();
         indexByProductId.clear();
@@ -126,6 +158,7 @@ public:
         return true;
     }
 
+    // Ghi toàn bộ danh sách mô tả xuống tệp qua cơ chế Atomic Write (O(N))
     bool saveToFile() const {
         std::string resolved = PathHelper::resolveDataPath(filePath);
         return FileHelper::atomicWrite(resolved, [&](std::ofstream& out) {
@@ -137,6 +170,7 @@ public:
         });
     }
 
+    // Tra cứu con trỏ chỉ đọc tới bản ghi theo productId qua HashTable (O(1) trung bình)
     const ProductDescriptionRecord* findByProductId(const std::string& productId) const {
         const size_t* idxPtr = indexByProductId.find(productId);
         if (idxPtr != nullptr && *idxPtr < records.size()) {
@@ -145,6 +179,7 @@ public:
         return nullptr;
     }
 
+    // Lấy bản ghi theo productId; trả về bản ghi mặc định rỗng nếu chưa có (O(1) trung bình)
     ProductDescriptionRecord getByProductId(const std::string& productId) const {
         const size_t* idxPtr = indexByProductId.find(productId);
         if (idxPtr != nullptr && *idxPtr < records.size()) {
@@ -155,6 +190,7 @@ public:
         return def;
     }
 
+    // Thêm mới hoặc cập nhật bản ghi theo productId trên RAM (O(1) trung bình, chưa tự ghi đĩa)
     void setByProductId(const ProductDescriptionRecord& record) {
         const size_t* idxPtr = indexByProductId.find(record.productId);
         if (idxPtr != nullptr && *idxPtr < records.size()) {
@@ -165,6 +201,7 @@ public:
         records.push_back(record);
     }
 
+    // Xóa bản ghi theo productId trên RAM và dựng lại chỉ mục băm (O(N), chưa tự ghi đĩa)
     void removeByProductId(const std::string& productId) {
         const size_t* idxPtr = indexByProductId.find(productId);
         if (idxPtr == nullptr || *idxPtr >= records.size()) {

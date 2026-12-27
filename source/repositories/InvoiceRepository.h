@@ -1,4 +1,13 @@
-// INVOICE REPOSITORY - Tầng truy xuất dữ liệu hóa đơn thanh toán
+/**
+ * @file InvoiceRepository.h
+ * @brief Tầng truy xuất dữ liệu hóa đơn thanh toán (Invoice).
+ *
+ * - Tệp dữ liệu quản lý: `data/PAY/Invoices.txt` (9 cột theo `SchemaHelper::INVOICES_HEADER`).
+ * - Cấu trúc lưu trên RAM: `Vector<Invoice>` (lưu trực tiếp theo giá trị).
+ * - Cơ chế toàn vẹn dữ liệu: Ghi nguyên tử (Atomic Write qua `FileHelper::atomicWrite`) và
+ *   rollback snapshot RAM khi ghi đĩa thất bại; lọc UTF-8 BOM và kiểm tra tương thích ngược
+ *   schema header V1/V2 qua `SchemaHelper::inspectFirstLine`.
+ */
 #ifndef INVOICEREPOSITORY_H
 #define INVOICEREPOSITORY_H
 
@@ -12,60 +21,65 @@
 #include "../utils/FileHelper.h"
 #include "../utils/SchemaHelper.h"
 
-// Tầng Repository: CHỈ chịu trách nhiệm nạp và lưu dữ liệu hóa đơn từ/vào tệp tin.
-// Lưu trữ danh sách Invoice trên RAM bằng Vector<Invoice>.
+/**
+ * @class InvoiceRepository
+ * @brief Quản lý nạp, lưu và CRUD danh sách hóa đơn từ tệp `Invoices.txt`.
+ *
+ * Các thao tác tìm kiếm theo mã hóa đơn, mã đơn hàng, khách hàng, nhân viên có độ phức tạp O(N);
+ * kiểm tra sản phẩm trong hóa đơn (`containsPhone`) có độ phức tạp O(N * M) với M là số dòng chi tiết.
+ */
 class InvoiceRepository {
 private:
-    std::string filePath;       // Đường dẫn đến file Invoices.txt
-    Vector<Invoice> invoices;   // Danh sách hóa đơn trên RAM
+    std::string filePath;       // Đường dẫn đã chuẩn hóa tới Invoices.txt
+    Vector<Invoice> invoices;   // Danh sách hóa đơn lưu trên RAM
 
-    // Tạo file mới với header nếu file chưa tồn tại
+    // Tạo tệp Invoices.txt mới kèm header chuẩn 9 cột khi tệp chưa tồn tại
     bool createEmptyFile() const;
 
 public:
-    // Hàm dựng
+    // Khởi tạo Repository và chuẩn hóa đường dẫn tệp qua PathHelper
     InvoiceRepository(std::string path = "data/PAY/Invoices.txt");
 
-    // Nạp dữ liệu từ file vào RAM
+    // Nạp toàn bộ hóa đơn từ tệp vào RAM (O(N)); xử lý UTF-8 BOM, CRLF và kiểm tra schema V1/V2
     bool loadFromFile();
 
-    // Ghi toàn bộ danh sách RAM xuống file
+    // Ghi toàn bộ danh sách RAM xuống tệp qua cơ chế Atomic Write (O(N))
     bool saveToFile() const;
     const std::string& getFilePath() const { return filePath; }
 
-    // Trả về toàn bộ danh sách
+    // Truy xuất toàn bộ danh sách hóa đơn trên RAM (O(1))
     const Vector<Invoice>& getAll() const;
     Vector<Invoice>& getAll();
 
-    // Tìm theo ID hóa đơn
+    // Tìm hóa đơn theo ID (O(N))
     Invoice* findById(const std::string& invoiceId);
     const Invoice* findById(const std::string& invoiceId) const;
 
-    // Tìm theo ID đơn hàng liên kết
+    // Tìm hóa đơn theo mã đơn hàng liên kết orderId (O(N))
     Invoice* findByOrderId(const std::string& orderId);
     const Invoice* findByOrderId(const std::string& orderId) const;
 
-    // Lọc tất cả hóa đơn của một khách hàng
+    // Lọc tất cả hóa đơn thuộc một khách hàng (O(N))
     Vector<Invoice> findByCustomerId(const std::string& customerId) const;
 
-    // Lọc tất cả hóa đơn do một nhân viên lập
+    // Lọc tất cả hóa đơn do một nhân viên lập (O(N))
     Vector<Invoice> findByEmployeeId(const std::string& employeeId) const;
 
-    // Kiểm tra xem có hóa đơn nào chứa sản phẩm với ID tương ứng không
+    // Kiểm tra sản phẩm phoneId có xuất hiện trong chi tiết hóa đơn nào hay không (O(N * M))
     bool containsPhone(const std::string& phoneId) const;
 
-    // CRUD: Thêm, cập nhật, xóa
+    // CRUD kèm đồng bộ đĩa ngay và rollback snapshot RAM nếu ghi tệp thất bại (O(N))
     bool addInvoice(const Invoice& invoice);
     bool updateInvoice(const Invoice& updatedInvoice);
     bool deleteInvoice(const std::string& id);
 
-    // Kiểm tra ID có tồn tại không
+    // Kiểm tra mã hóa đơn đã tồn tại hay chưa (O(N))
     bool existsById(const std::string& id) const;
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT CHI TIẾT =================
 
-// Tạo file Invoices.txt mới với header chuẩn (9 cột bao gồm discountCode)
+// Tạo tệp Invoices.txt mới với dòng tiêu đề chuẩn 9 cột (bao gồm discountCode)
 inline bool InvoiceRepository::createEmptyFile() const {
     return FileHelper::createEmptyFileWithHeader(
         filePath,
@@ -76,10 +90,9 @@ inline bool InvoiceRepository::createEmptyFile() const {
 inline InvoiceRepository::InvoiceRepository(std::string path)
     : filePath(PathHelper::resolveDataPath(path)) {}
 
-// Nạp dữ liệu từ Invoices.txt vào RAM
-// - Gọi Invoice::fromFileLine() để phân tích mỗi dòng
-// - Nếu file không tồn tại: tự tạo file mới
-// - Nếu một dòng bị lỗi: in cảnh báo, bỏ qua và đọc tiếp
+// Nạp dữ liệu từ Invoices.txt vào RAM (O(N)):
+// - Tự tạo tệp rỗng kèm header nếu chưa tồn tại.
+// - Lọc UTF-8 BOM, nhận diện header chuẩn/legacy V1/V2 qua SchemaHelper, bỏ qua dòng lỗi định dạng.
 inline bool InvoiceRepository::loadFromFile() {
     std::ifstream file(filePath);
     if (!file.is_open()) {
@@ -131,7 +144,7 @@ inline bool InvoiceRepository::loadFromFile() {
     return true;
 }
 
-// Ghi toàn bộ danh sách invoices xuống file (qua Atomic File Write)
+// Ghi toàn bộ danh sách hóa đơn xuống tệp qua Atomic Write (O(N))
 inline bool InvoiceRepository::saveToFile() const {
     return FileHelper::atomicWrite(filePath, [&](std::ofstream& file) {
         file << SchemaHelper::INVOICES_HEADER << "\n";
@@ -145,7 +158,7 @@ inline bool InvoiceRepository::saveToFile() const {
 inline const Vector<Invoice>& InvoiceRepository::getAll() const { return invoices; }
 inline Vector<Invoice>& InvoiceRepository::getAll() { return invoices; }
 
-// Tìm Invoice theo ID
+// Tìm Invoice theo ID (duyệt tuyến tính O(N))
 inline Invoice* InvoiceRepository::findById(const std::string& invoiceId) {
     for (int i = 0; i < invoices.getSize(); ++i) {
         if (invoices[i].getID() == invoiceId) return &invoices[i];
@@ -160,7 +173,7 @@ inline const Invoice* InvoiceRepository::findById(const std::string& invoiceId) 
     return nullptr;
 }
 
-// Tìm Invoice theo orderId
+// Tìm Invoice theo orderId (duyệt tuyến tính O(N))
 inline Invoice* InvoiceRepository::findByOrderId(const std::string& orderId) {
     for (int i = 0; i < invoices.getSize(); ++i) {
         if (invoices[i].getOrderId() == orderId) return &invoices[i];
@@ -175,7 +188,7 @@ inline const Invoice* InvoiceRepository::findByOrderId(const std::string& orderI
     return nullptr;
 }
 
-// Lọc tất cả hóa đơn của một khách hàng
+// Lọc tất cả hóa đơn của một khách hàng (O(N))
 inline Vector<Invoice> InvoiceRepository::findByCustomerId(const std::string& customerId) const {
     Vector<Invoice> result;
     for (int i = 0; i < invoices.getSize(); ++i) {
@@ -186,7 +199,7 @@ inline Vector<Invoice> InvoiceRepository::findByCustomerId(const std::string& cu
     return result;
 }
 
-// Lọc tất cả hóa đơn do một nhân viên lập
+// Lọc tất cả hóa đơn do một nhân viên lập (O(N))
 inline Vector<Invoice> InvoiceRepository::findByEmployeeId(const std::string& employeeId) const {
     Vector<Invoice> result;
     for (int i = 0; i < invoices.getSize(); ++i) {
@@ -197,7 +210,7 @@ inline Vector<Invoice> InvoiceRepository::findByEmployeeId(const std::string& em
     return result;
 }
 
-// Kiểm tra xem có hóa đơn nào chứa sản phẩm với ID tương ứng không
+// Kiểm tra xem có hóa đơn nào chứa sản phẩm với ID tương ứng không (O(N * M))
 inline bool InvoiceRepository::containsPhone(const std::string& phoneId) const {
     for (int i = 0; i < invoices.getSize(); ++i) {
         const Vector<OrderDetail>& details = invoices[i].getDetails();
@@ -208,7 +221,7 @@ inline bool InvoiceRepository::containsPhone(const std::string& phoneId) const {
     return false;
 }
 
-// Thêm hóa đơn mới (rollback RAM nếu ghi file thất bại)
+// Thêm hóa đơn mới (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool InvoiceRepository::addInvoice(const Invoice& invoice) {
     if (existsById(invoice.getID())) {
         std::cerr << "[Canh bao] ID hoa don da ton tai: " << invoice.getID() << std::endl;
@@ -217,20 +230,20 @@ inline bool InvoiceRepository::addInvoice(const Invoice& invoice) {
     Vector<Invoice> backup = invoices;
     invoices.push_back(invoice);
     if (!saveToFile()) {
-        invoices = backup; // Rollback RAM
+        invoices = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
         return false;
     }
     return true;
 }
 
-// Cập nhật hóa đơn theo ID (rollback RAM nếu ghi file thất bại)
+// Cập nhật hóa đơn theo ID (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool InvoiceRepository::updateInvoice(const Invoice& updatedInvoice) {
     for (int i = 0; i < invoices.getSize(); ++i) {
         if (invoices[i].getID() == updatedInvoice.getID()) {
             Vector<Invoice> backup = invoices;
             invoices[i] = updatedInvoice;
             if (!saveToFile()) {
-                invoices = backup; // Rollback RAM
+                invoices = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
                 return false;
             }
             return true;
@@ -240,14 +253,14 @@ inline bool InvoiceRepository::updateInvoice(const Invoice& updatedInvoice) {
     return false;
 }
 
-// Xóa hóa đơn theo ID (rollback RAM nếu ghi file thất bại)
+// Xóa hóa đơn theo ID (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool InvoiceRepository::deleteInvoice(const std::string& id) {
     for (int i = 0; i < invoices.getSize(); ++i) {
         if (invoices[i].getID() == id) {
             Vector<Invoice> backup = invoices;
             invoices.removeAt(i);
             if (!saveToFile()) {
-                invoices = backup; // Rollback RAM
+                invoices = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
                 return false;
             }
             return true;

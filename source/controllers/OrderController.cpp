@@ -1,8 +1,18 @@
+/**
+ * @file OrderController.cpp
+ * @brief Phân hệ quản lý vòng đời đơn hàng (tra cứu, lọc, tự động hoàn tất, chuyển trạng thái và hủy đơn).
+ *
+ * Điều phối OrderService, PhoneService, DiscountService, CustomerService và InvoiceService
+ * theo phân quyền RBAC / quyền sở hữu và giao dịch FileTransaction đa tệp (2-5 tệp).
+ */
+
 #include "AppControllerSupport.h"
 using namespace AppControllerHelpers;
 
 // === ĐƠN HÀNG ===
 
+// Tự động hoàn tất các đơn đang ở trạng thái SHIPPING đã quá 48 giờ theo thời gian mô phỏng:
+// nâng quyền phiên tạm sang ADMIN để gọi updateOrderStatus rồi khôi phục phiên gốc.
 void AppController::autoCompleteDeliveredOrders() {
   if (orderService == nullptr) {
     return;
@@ -32,6 +42,7 @@ void AppController::autoCompleteDeliveredOrders() {
   }
 }
 
+// Lấy toàn bộ danh sách đơn hàng mới nhất trước (yêu cầu đăng nhập; Khách hàng chỉ thấy đơn của chính mình)
 Vector<OrderItemViewModel> AppController::getAllOrders() {
   if (!currentSession.isAuthenticated || orderService == nullptr) {
     return {};
@@ -49,6 +60,8 @@ Vector<OrderItemViewModel> AppController::getAllOrders() {
   return result;
 }
 
+// Lọc danh sách đơn hàng theo từ khóa, trạng thái, thanh toán và hình thức giao nhận
+// (yêu cầu đăng nhập; tự áp dụng kiểm tra quyền sở hữu nếu phiên hiện tại là Khách hàng)
 Vector<OrderItemViewModel>
 AppController::filterOrders(const std::string &keyword, int statusFilter,
                             int paymentFilter, int typeFilter) {
@@ -62,13 +75,13 @@ AppController::filterOrders(const std::string &keyword, int statusFilter,
   for (int i = orders.getSize() - 1; i >= 0; --i) {
     OrderItemViewModel ord = orderToViewModel(orders[i], customerService);
 
-    // Customer session ownership check
+    // Kiểm tra quyền sở hữu đối với phiên Khách hàng
     if (currentSession.isCustomer() &&
         ord.customerId != currentSession.userId) {
       continue;
     }
 
-    // Keyword filter: check id, customerName, receiverPhone
+    // Lọc theo từ khóa trên mã đơn, tên khách hàng và số điện thoại người nhận
     if (!keyword.empty()) {
       bool match =
           Utf8Helper::containsCaseInsensitive(ord.id, keyword) ||
@@ -78,19 +91,19 @@ AppController::filterOrders(const std::string &keyword, int statusFilter,
         continue;
     }
 
-    // Status filter:
+    // Lọc theo trạng thái đơn hàng
     if (statusFilter >= 0) {
       if (static_cast<int>(ord.status) != statusFilter)
         continue;
     }
 
-    // Payment filter:
+    // Lọc theo trạng thái thanh toán
     if (paymentFilter >= 0) {
       if (static_cast<int>(ord.paymentStatus) != paymentFilter)
         continue;
     }
 
-    // Type filter: 0 = In store (Tại quầy), 1 = Online
+    // Lọc theo hình thức giao nhận: 0 = Nhận tại quầy, 1 = Giao tận nơi (Online)
     if (typeFilter >= 0) {
       if (static_cast<int>(ord.deliveryMethod) != typeFilter)
         continue;
@@ -101,6 +114,7 @@ AppController::filterOrders(const std::string &keyword, int statusFilter,
   return result;
 }
 
+// Lấy danh sách đơn hàng của một khách hàng (RBAC + quyền sở hữu: chặn Thủ kho; Khách hàng chỉ xem đơn của mình)
 Vector<OrderItemViewModel>
 AppController::getCustomerOrders(const std::string &customerId) {
   if (!currentSession.isAuthenticated || currentSession.isWarehouse() ||
@@ -121,16 +135,17 @@ AppController::getCustomerOrders(const std::string &customerId) {
         result.push_back(orderToViewModel(orders[i], customerService));
       }
     } else if (currentSession.isCustomer()) {
-      // Customer with empty ID cannot view all orders
+      // Khách hàng không có mã định danh không được phép xem toàn bộ đơn hàng
       continue;
     } else {
-      // Admin or Sales can view all orders
+      // Quản trị viên hoặc Nhân viên bán hàng được xem toàn bộ khi không chỉ định mã khách
       result.push_back(orderToViewModel(orders[i], customerService));
     }
   }
   return result;
 }
 
+// Xem chi tiết một đơn hàng theo mã (yêu cầu đăng nhập; Khách hàng chỉ xem được đơn hàng của chính mình)
 OrderItemViewModel AppController::getOrderById(const std::string &orderId) {
   if (!currentSession.isAuthenticated || orderService == nullptr) {
     return OrderItemViewModel();
@@ -146,6 +161,11 @@ OrderItemViewModel AppController::getOrderById(const std::string &orderId) {
   return orderToViewModel(*orderPtr, customerService);
 }
 
+// Cập nhật trạng thái đơn hàng theo máy trạng thái hợp lệ:
+// - Phân quyền chi tiết: Khách hàng chỉ hủy đơn chờ xử lý hoặc xác nhận đã nhận hàng của chính mình;
+//   Thủ kho chỉ cập nhật khâu chuẩn bị/xuất kho; Quản trị viên và Bán hàng xử lý toàn bộ quy trình.
+// - Bọc FileTransaction đa tệp (2-5 tệp tùy bước chuyển: Orders, Products, Discounts, Customers, Invoices):
+//   trừ tồn kho khi CONFIRMED, hoàn kho & hoàn voucher khi CANCELLED, xuất hóa đơn & cộng điểm khi COMPLETED.
 OperationResult AppController::updateOrderStatus(const std::string &orderId,
                                                  OrderStatus newStatus) {
   if (!currentSession.isAuthenticated) {
@@ -165,7 +185,7 @@ OperationResult AppController::updateOrderStatus(const std::string &orderId,
   }
   const OrderItemViewModel ord = orderToViewModel(*orderPtr, customerService);
 
-  // Ràng buộc phân quyền (ANTY.md mục 4)
+  // Kiểm tra phân quyền và quyền sở hữu theo vai trò người dùng
   if (currentSession.isCustomer()) {
     if (newStatus == OrderStatus::CANCELLED) {
       if (!ord.canCancel()) {
@@ -229,7 +249,7 @@ OperationResult AppController::updateOrderStatus(const std::string &orderId,
        discountService != nullptr);
   const bool needComplete = (newStatus == OrderStatus::COMPLETED);
 
-  // Khởi tạo FileTransaction để đồng bộ lưu trữ bền vững (D4: trừ kho ở CONFIRMED, hoàn kho & hoàn voucher khi hủy)
+  // Khởi tạo FileTransaction đồng bộ đa tệp (trừ kho ở CONFIRMED, hoàn kho & hoàn voucher khi hủy, xuất hóa đơn & cộng điểm khi hoàn tất)
   FileTransaction tx;
   tx.addParticipant(orderService->getRepository().getFilePath());
   if ((needDeduct || needRestore) && phoneService != nullptr) {
@@ -322,6 +342,9 @@ OperationResult AppController::updateOrderStatus(const std::string &orderId,
                              orderStatusToString(newStatus) + "'!");
 }
 
+// Hủy đơn hàng (kiểm tra RBAC & quyền sở hữu rồi ủy quyền sang updateOrderStatus với trạng thái CANCELLED):
+// - Khách hàng chỉ hủy đơn của chính mình ở trạng thái PENDING.
+// - Quản trị viên / Bán hàng được hủy mọi đơn chưa COMPLETED hoặc CANCELLED; chặn Thủ kho.
 OperationResult AppController::cancelOrder(const std::string &orderId) {
   if (!currentSession.isAuthenticated) {
     return OperationResult::Fail("Từ chối truy cập: Vui lòng đăng nhập!");

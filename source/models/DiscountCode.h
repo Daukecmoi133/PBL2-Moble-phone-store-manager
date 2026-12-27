@@ -1,4 +1,13 @@
-// ĐỐI TƯƠNG MÃ GIẢM GIÁ
+/*
+ * Tệp: DiscountCode.h
+ * Vai trò OOP: Lớp thực thể Mã giảm giá / Voucher khuyến mãi — hợp thành với `DateTime`
+ *              (`startDate`, `endDate`) và `DiscountType`, đóng gói quy tắc kiểm tra
+ *              hiệu lực, điều kiện đơn tối thiểu, quản lý hạn mức lượt dùng và tính chiết khấu
+ *              trước thuế VAT thông qua `PricingCalculator`.
+ * Định dạng tệp `Discount.txt` (chuẩn 9 cột phân tách bằng '|', tương thích ngược định dạng cũ 3 trường):
+ *   code|type|value|startDate|endDate|minOrder|maxDiscount|maxUsage|usedCount
+ *   (Quy ước cột type: 0 = PERCENTAGE, 1 = FIXED_AMOUNT)
+ */
 #ifndef DISCOUNTCODE_H
 #define DISCOUNTCODE_H
 
@@ -12,60 +21,61 @@
 #include "../utils/StringHelper.h"
 #include "../utils/TextCodec.h"
 
+// Thực thể mã giảm giá áp dụng trên giá trị hàng trước thuế VAT
 class DiscountCode {
 private:
     std::string code;               // Mã voucher (ví dụ: SALE10, GIAM500K)
-    DiscountType type;              // PERCENTAGE hoặc FIXED_AMOUNT
-    double value;                   // Giá trị (% hoặc số tiền)
-    DateTime startDate;             // Ngày bắt đầu hiệu lực
-    DateTime endDate;               // Ngày hết hạn
+    DiscountType type;              // Kiểu giảm giá (PERCENTAGE hoặc FIXED_AMOUNT)
+    double value;                   // Giá trị giảm (% hoặc số tiền VNĐ)
+    DateTime startDate;             // Thời điểm bắt đầu hiệu lực
+    DateTime endDate;               // Thời điểm hết hiệu lực
     double minOrderValue;           // Giá trị đơn hàng tối thiểu để áp dụng
-    double maxDiscountValue;        // Mức giảm giá tối đa (dành cho loại %)
-    int maxUsage;                   // Lượt sử dụng tối đa
-    int usedCount;                  // Số lượt đã dùng
+    double maxDiscountValue;        // Mức giảm tối đa (áp dụng cho loại giảm theo %)
+    int maxUsage;                   // Tổng số lượt sử dụng tối đa
+    int usedCount;                  // Số lượt đã sử dụng
 
 public:
-    DiscountCode(); // Tạo mã giảm giá với giá trị và số lượt dùng mặc định
+    DiscountCode(); // Hàm dựng mặc định
     DiscountCode(std::string code, DiscountType type, double value,
                  DateTime start, DateTime end, double minOrder = 0.0, 
-                 double maxDiscount = 0.0, int maxUsage = 100, int usedCount = 0); // Tạo mã giảm giá cùng điều kiện áp dụng
+                 double maxDiscount = 0.0, int maxUsage = 100, int usedCount = 0); // Hàm dựng khởi tạo đầy đủ điều kiện khuyến mãi
 
-    std::string getCode() const; // Lấy mã giảm giá
-    DiscountType getType() const; // Lấy kiểu giảm theo phần trăm hoặc số tiền
-    double getValue() const; // Lấy giá trị giảm
-    DateTime getStartDate() const; // Lấy thời điểm bắt đầu hiệu lực
-    DateTime getEndDate() const; // Lấy thời điểm hết hiệu lực
-    double getMinOrderValue() const; // Lấy giá trị đơn hàng tối thiểu
+    // Các phương thức truy xuất thuộc tính (Getters)
+    std::string getCode() const;       // Lấy mã giảm giá
+    DiscountType getType() const;      // Lấy kiểu giảm giá
+    double getValue() const;           // Lấy giá trị giảm (% hoặc VNĐ)
+    DateTime getStartDate() const;     // Lấy thời điểm bắt đầu hiệu lực
+    DateTime getEndDate() const;       // Lấy thời điểm hết hiệu lực
+    double getMinOrderValue() const;   // Lấy giá trị đơn tối thiểu
     double getMaxDiscountValue() const; // Lấy mức giảm tối đa
-    int getMaxUsage() const; // Lấy giới hạn số lượt sử dụng
-    int getUsedCount() const; // Lấy số lượt đã sử dụng
+    int getMaxUsage() const;           // Lấy giới hạn lượt sử dụng
+    int getUsedCount() const;          // Lấy số lượt đã sử dụng
 
+    // Các phương thức cập nhật thuộc tính (Setters)
     void setCode(const std::string& c); // Cập nhật mã giảm giá
-    void setUsedCount(int u); // Cập nhật số lượt đã sử dụng
+    void setUsedCount(int u);           // Cập nhật số lượt đã sử dụng
 
-    bool isValid(const DateTime& currentTime = AppClock::now()) const; // Kiểm tra mã còn hạn và chưa hết lượt dùng
-    bool isApplicable(double orderValue, const DateTime& currentTime = AppClock::now()) const; // Kiểm tra mã có áp dụng được cho giá trị đơn hàng
-    double calculateDiscount(double orderValue, const DateTime& currentTime = AppClock::now()) const; // Tính số tiền giảm nếu mã áp dụng được
-    void increaseUsage(); // Ghi nhận một lượt sử dụng thành công
-    void decreaseUsage(); // Hoàn lại một lượt sử dụng, không giảm dưới 0
+    // Nghiệp vụ kiểm tra hiệu lực, tính chiết khấu và quản lý lượt dùng
+    bool isValid(const DateTime& currentTime = AppClock::now()) const; // Kiểm tra mã còn trong thời hạn và chưa vượt maxUsage
+    bool isApplicable(double orderValue, const DateTime& currentTime = AppClock::now()) const; // Kiểm tra mã hợp lệ và đơn hàng đạt minOrderValue
+    double calculateDiscount(double orderValue, const DateTime& currentTime = AppClock::now()) const; // Tính số tiền chiết khấu trước VAT qua PricingCalculator
+    void increaseUsage(); // Tăng 1 lượt sử dụng khi áp mã thành công (không vượt maxUsage)
+    void decreaseUsage(); // Hoàn trả 1 lượt sử dụng khi hủy đơn áp mã (không giảm dưới 0)
 
-    // Ghi thành 1 dòng chuẩn Discount.txt
+    // Tuần tự hóa thành dòng 9 cột lưu tệp Discount.txt
     std::string toFileString() const;
 
-    // Đọc và phân tích một dòng từ Discount.txt
-    // Format: code|type|value|startDate|endDate|minOrder|maxDiscount|maxUsage|usedCount
+    // Factory Method: đọc dòng từ Discount.txt (hỗ trợ chuẩn 9 cột và định dạng cũ ID TYPE VALUE)
     static DiscountCode fromFileLine(const std::string& line);
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT LỚP DISCOUNTCODE =================
 
-// Hàm dựng mặc định
 inline DiscountCode::DiscountCode() 
     : code(""), type(DiscountType::PERCENTAGE), value(0.0),
       startDate(AppClock::now()), endDate(AppClock::now()), minOrderValue(0.0), maxDiscountValue(0.0),
       maxUsage(100), usedCount(0) {}
 
-//Hàm dựng đủ tham số
 inline DiscountCode::DiscountCode(std::string code, DiscountType type, double value,
                                   DateTime start, DateTime end, double minOrder, 
                                   double maxDiscount, int maxUsage, int usedCount)
@@ -73,51 +83,55 @@ inline DiscountCode::DiscountCode(std::string code, DiscountType type, double va
       minOrderValue(minOrder), maxDiscountValue(maxDiscount),
       maxUsage(maxUsage), usedCount(usedCount) {}
 
-// Hàm getter tất cả thuộc tính của DiscountCode
-inline std::string DiscountCode::getCode() const { return code; }                       // getter mã code
-inline DiscountType DiscountCode::getType() const { return type; }                      // getter phương thức giảm giá
-inline double DiscountCode::getValue() const { return value; }                          // getter giá trị được giảm tùy theo phương thức
-inline DateTime DiscountCode::getStartDate() const { return startDate; }                // getter thời điểm mã có hiệu lực
-inline DateTime DiscountCode::getEndDate() const { return endDate; }                    // getter thời điểm mã hết hiệu lực
-inline double DiscountCode::getMinOrderValue() const { return minOrderValue; }          // getter giá trị đơn hàng nhỏ nhất mã có hiệu lực
-inline double DiscountCode::getMaxDiscountValue() const { return maxDiscountValue; }    // getter giá trị mã giảm tối đa
-inline int DiscountCode::getMaxUsage() const { return maxUsage; }                       // getter số lượng mã được phép sử dụng
-inline int DiscountCode::getUsedCount() const { return usedCount; }                     // getter số lượng mã đã được sử dụng
+inline std::string DiscountCode::getCode() const { return code; }
+inline DiscountType DiscountCode::getType() const { return type; }
+inline double DiscountCode::getValue() const { return value; }
+inline DateTime DiscountCode::getStartDate() const { return startDate; }
+inline DateTime DiscountCode::getEndDate() const { return endDate; }
+inline double DiscountCode::getMinOrderValue() const { return minOrderValue; }
+inline double DiscountCode::getMaxDiscountValue() const { return maxDiscountValue; }
+inline int DiscountCode::getMaxUsage() const { return maxUsage; }
+inline int DiscountCode::getUsedCount() const { return usedCount; }
 
-// setter các thuộc tính
-inline void DiscountCode::setCode(const std::string& c) { code = c; }                   // setter mã code           
-inline void DiscountCode::setUsedCount(int u) { usedCount = u; }  
-                      // setter số lượng mã được phép sử dụng
-// Hàm xác minh mã còn hạn không
+inline void DiscountCode::setCode(const std::string& c) { code = c; }
+inline void DiscountCode::setUsedCount(int u) { usedCount = u; }
+
+// Kiểm tra tính hợp lệ của mốc thời gian, hạn dùng và giới hạn lượt sử dụng
 inline bool DiscountCode::isValid(const DateTime& currentTime) const {
     if (!startDate.isValid() || !endDate.isValid() || !currentTime.isValid()) return false;
     if (usedCount >= maxUsage) return false;
     if (currentTime < startDate || currentTime > endDate) return false;
     return true;
 }
-// Hàm xác minh mã hợp lệ không
+
+// Kiểm tra mã đủ điều kiện áp dụng cho giá trị đơn hàng hiện tại
 inline bool DiscountCode::isApplicable(double orderValue, const DateTime& currentTime) const {
     if (!isValid(currentTime)) return false;
     return orderValue >= minOrderValue;
 }
-// Hàm tính giá trị mã có thể giảm (tính trên giá trị trước VAT qua PricingCalculator)
+
+// Tính số tiền giảm trên giá trị đơn trước VAT thông qua PricingCalculator
 inline double DiscountCode::calculateDiscount(double orderValue, const DateTime& currentTime) const {
     if (!isApplicable(orderValue, currentTime)) return 0.0;
     return PricingCalculator::computeRawDiscount(orderValue, type, value, maxDiscountValue);
 }
-// Hàm tăng số lượng sử dụng khi mã được dùng thành công
+
+// Ghi nhận 1 lượt dùng khi đơn áp mã thành công
 inline void DiscountCode::increaseUsage() {
     if (usedCount < maxUsage) {
         ++usedCount;
     }
 }
-// Hàm hoàn trả lượt sử dụng khi đơn hàng áp mã bị hủy (D4)
+
+// Hoàn trả 1 lượt dùng khi đơn hàng đã áp mã bị hủy
 inline void DiscountCode::decreaseUsage() {
     if (usedCount > 0) {
         --usedCount;
     }
 }
 
+// Xuất dòng chuẩn 9 cột cho Discount.txt:
+// code|type|value|startDate|endDate|minOrder|maxDiscount|maxUsage|usedCount
 inline std::string DiscountCode::toFileString() const {
     std::string valueStr;
     if (type == DiscountType::PERCENTAGE) {
@@ -144,13 +158,11 @@ inline std::string DiscountCode::toFileString() const {
            std::to_string(usedCount);
 }
 
-// Phân tích dòng dữ liệu từ Discount.txt thành đối tượng DiscountCode
-// Format chuẩn: code|type|value|startDate|endDate|minOrder|maxDiscount|maxUsage|usedCount
-// Hỗ trợ định dạng cũ: ID TYPE VALUE (ví dụ: DIS00001 1 30)
+// Factory Method: đọc dòng từ Discount.txt (chuẩn 9 cột phân tách '|', hoặc định dạng cũ phân tách khoảng trắng)
 inline DiscountCode DiscountCode::fromFileLine(const std::string& line) {
     if (line.find('|') != std::string::npos) {
         Vector<std::string> parts = TextCodec::splitFields(line, '|');
-        if (parts.getSize() < 9) return DiscountCode(); // Dòng không hợp lệ
+        if (parts.getSize() < 9) return DiscountCode(); // Dòng thiếu số cột tối thiểu
 
         std::string code   = StringHelper::trim(TextCodec::unescape(parts[0]));
         int typeInt        = 0;

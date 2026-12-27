@@ -1,3 +1,13 @@
+/*
+ * Tệp: ImportReceipt.h
+ * Vai trò OOP: Lớp thực thể Phiếu nhập kho — tái sử dụng `OrderDetail` qua quan hệ
+ *              hợp thành `Vector<OrderDetail>` (trong ngữ cảnh nhập kho, `unitPrice`
+ *              của `OrderDetail` biểu diễn đơn giá nhập), hợp thành `DateTime` và liên kết
+ *              với `Supplier`, `Employee` qua mã định danh.
+ * Định dạng tệp `StockReceipts.txt` (5 cột phân tách bằng '|'):
+ *   id|supplierId|employeeId|importTime|details
+ *   Trong đó `details` có dạng `phoneId,phoneName,quantity,importPrice;...`
+ */
 #ifndef IMPORTRECEIPT_H
 #define IMPORTRECEIPT_H
 
@@ -9,38 +19,42 @@
 #include "../utils/TextCodec.h"
 #include "../core/Vector.h"
 
+// Thực thể phiếu nhập hàng từ nhà cung cấp vào kho cửa hàng
 class ImportReceipt {
 private:
-    std::string id;                   // Mã phiếu nhập hàng
-    std::string supplierId;           // Mã nhà cung cấp
-    std::string employeeId;           // Mã nhân viên lập phiếu
-    Vector<OrderDetail> details;      // Danh sách sản phẩm và số lượng nhập
+    std::string id;                   // Mã phiếu nhập kho
+    std::string supplierId;           // Mã nhà cung cấp liên kết
+    std::string employeeId;           // Mã nhân viên lập phiếu nhập
+    Vector<OrderDetail> details;      // Danh sách dòng hàng nhập (unitPrice lưu đơn giá nhập)
     DateTime importTime;              // Thời điểm lập phiếu nhập
 
 public:
-    ImportReceipt(); // Tạo phiếu nhập rỗng với thời điểm hiện tại
-    ImportReceipt(std::string id, std::string supId, std::string empId); // Tạo phiếu nhập gắn với nhà cung cấp và nhân viên
+    ImportReceipt(); // Hàm dựng mặc định lấy thời điểm hiện tại
+    ImportReceipt(std::string id, std::string supId, std::string empId); // Hàm dựng khởi tạo phiếu nhập gắn với nhà cung cấp và nhân viên
 
-    std::string getID() const; // Lấy mã phiếu nhập
-    std::string getSupplierId() const; // Lấy mã nhà cung cấp
-    std::string getEmployeeId() const; // Lấy mã nhân viên lập phiếu
-    const Vector<OrderDetail>& getDetails() const; // Lấy danh sách chi tiết nhập hàng chỉ đọc
-    DateTime getImportTime() const; // Lấy thời điểm nhập hàng
+    // Các phương thức truy xuất thuộc tính (Getters)
+    std::string getID() const;                     // Lấy mã phiếu nhập
+    std::string getSupplierId() const;             // Lấy mã nhà cung cấp
+    std::string getEmployeeId() const;             // Lấy mã nhân viên lập phiếu
+    const Vector<OrderDetail>& getDetails() const; // Lấy danh sách chi tiết nhập hàng (chỉ đọc)
+    DateTime getImportTime() const;                // Lấy thời điểm lập phiếu
 
-    void setID(const std::string& receiptId); // Cập nhật mã phiếu nhập
-    void setSupplierId(const std::string& supId); // Cập nhật nhà cung cấp
-    void setEmployeeId(const std::string& empId); // Cập nhật nhân viên lập phiếu
-    void setImportTime(const DateTime& dt); // Cập nhật thời điểm nhập
+    // Các phương thức cập nhật thuộc tính (Setters)
+    void setID(const std::string& receiptId);      // Cập nhật mã phiếu nhập
+    void setSupplierId(const std::string& supId);  // Cập nhật mã nhà cung cấp
+    void setEmployeeId(const std::string& empId);  // Cập nhật mã nhân viên lập phiếu
+    void setImportTime(const DateTime& dt);        // Cập nhật thời điểm nhập
 
-    void addDetail(const OrderDetail& detail); // Thêm một dòng sản phẩm vào phiếu
-    double calculateTotal() const; // Tính tổng tiền nhập hàng
-    std::string toFileString() const; // Chuyển phiếu nhập thành một dòng để lưu tệp
+    // Nghiệp vụ nhập hàng và tuần tự hóa
+    void addDetail(const OrderDetail& detail); // Thêm một dòng sản phẩm vào phiếu nhập
+    double calculateTotal() const;             // Tính tổng giá trị phiếu nhập kho
+    std::string toFileString() const;          // Tuần tự hóa phiếu nhập thành dòng 5 cột lưu StockReceipts.txt
 
-    // Đọc và phân tích một dòng từ StockReceipts.txt
+    // Factory Method: phân tích một dòng dữ liệu từ StockReceipts.txt thành ImportReceipt
     static ImportReceipt fromFileLine(const std::string& line);
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT LỚP IMPORTRECEIPT =================
 
 inline ImportReceipt::ImportReceipt() 
     : id(""), supplierId(""), employeeId(""), importTime(AppClock::now()) {}
@@ -71,6 +85,7 @@ inline double ImportReceipt::calculateTotal() const {
     return total;
 }
 
+// Xuất dòng chuẩn 5 cột cho StockReceipts.txt: id|supplierId|employeeId|importTime|details
 inline std::string ImportReceipt::toFileString() const {
     std::string line = TextCodec::escapeField(id) + "|" +
                        TextCodec::escapeField(supplierId) + "|" +
@@ -86,11 +101,11 @@ inline std::string ImportReceipt::toFileString() const {
     return line;
 }
 
-// Phân tích dòng dữ liệu từ StockReceipts.txt thành đối tượng ImportReceipt
-// Format: id|supplierId|employeeId|importTime|details
+// Factory Method: đọc dòng từ StockReceipts.txt thành đối tượng ImportReceipt
+// Định dạng: id|supplierId|employeeId|importTime|details
 inline ImportReceipt ImportReceipt::fromFileLine(const std::string& line) {
     Vector<std::string> parts = TextCodec::splitFields(line, '|');
-    if (parts.getSize() < 5) return ImportReceipt(); // Dòng không hợp lệ
+    if (parts.getSize() < 5) return ImportReceipt(); // Dòng thiếu số cột tối thiểu
 
     ImportReceipt rec;
     rec.setID(StringHelper::trim(TextCodec::unescape(parts[0])));
@@ -98,7 +113,7 @@ inline ImportReceipt ImportReceipt::fromFileLine(const std::string& line) {
     rec.setEmployeeId(StringHelper::trim(TextCodec::unescape(parts[2])));
     rec.setImportTime(DateTime::fromString(StringHelper::trim(parts[3])));
 
-    // Parse details: phoneId,phoneName,quantity,importPrice;...
+    // Phân tích danh sách chi tiết nhập: phoneId,phoneName,quantity,importPrice;...
     std::string detailStr = parts[4];
     if (!StringHelper::trim(detailStr).empty()) {
         Vector<std::string> detailTokens = TextCodec::splitFields(detailStr, ';');
@@ -115,7 +130,7 @@ inline ImportReceipt ImportReceipt::fromFileLine(const std::string& line) {
                     );
                     rec.addDetail(od);
                 } catch (...) {
-                    // Bỏ qua chi tiết lỗi
+                    // Bỏ qua dòng chi tiết bị lỗi định dạng
                 }
             }
         }

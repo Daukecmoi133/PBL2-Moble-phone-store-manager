@@ -1,6 +1,18 @@
-// ACCOUNT REPOSITORY - Tầng truy xuất dữ liệu tài khoản (xác thực đăng nhập)
-// AccountRepository không có file riêng - tài khoản được nhúng trong Customer và Employee.
-// Lớp này hoạt động như một facade: tổng hợp tìm kiếm từ CustomerRepository và EmployeeRepository.
+/**
+ * @file AccountRepository.h
+ * @brief Tầng truy xuất tài khoản theo mô hình Facade (tổng hợp từ Customer và Employee).
+ *
+ * - Tệp dữ liệu quản lý: KHÔNG quản lý tệp `.txt` riêng (tài khoản `Account` được nhúng
+ *   trực tiếp trong `Customer` và `Employee`).
+ * - Cấu trúc lưu trên RAM: Không sở hữu dữ liệu; chỉ giữ con trỏ tham chiếu tới
+ *   `Vector<Customer>` và `Vector<Employee*>` do bên ngoài quản lý.
+ * - Cơ chế ghi tệp & rollback: Không trực tiếp thực hiện I/O (việc ghi nguyên tử
+ *   Atomic Write và rollback RAM thuộc trách nhiệm của `CustomerRepository` và
+ *   `EmployeeRepository`).
+ * - Trạng thái sử dụng: Không gắn trực tiếp trong luồng chính (được include tại `PBL2.h`,
+ *   nhưng luồng xác thực hiện tại làm việc trực tiếp qua `CustomerRepository` và
+ *   `EmployeeRepository`).
+ */
 #ifndef ACCOUNTREPOSITORY_H
 #define ACCOUNTREPOSITORY_H
 
@@ -11,50 +23,52 @@
 #include "../models/Employee.h"
 #include "../core/Vector.h"
 
-// AccountRepository: Không đọc/ghi file riêng.
-// Nhận tham chiếu đến CustomerRepository và EmployeeRepository để tra cứu tài khoản.
-// Dùng chủ yếu trong AuthService để xác thực đăng nhập.
+/**
+ * @class AccountRepository
+ * @brief Facade tra cứu và xác thực tài khoản trên danh sách Customer và Employee.
+ *
+ * Lưu ý quyền sở hữu (ownership): Lớp này KHÔNG sở hữu và KHÔNG giải phóng
+ * `customers` hay `employees`; vòng đời con trỏ thuộc về các Repository nguồn.
+ */
 class AccountRepository {
 private:
-    Vector<Customer>* customers;    // Tham chiếu đến danh sách khách hàng (không sở hữu)
-    Vector<Employee*>* employees;   // Tham chiếu đến danh sách nhân viên (không sở hữu)
+    Vector<Customer>* customers;    // Con trỏ tham chiếu tới danh sách khách hàng (không sở hữu)
+    Vector<Employee*>* employees;   // Con trỏ tham chiếu tới danh sách nhân viên (không sở hữu)
 
 public:
-    // Hàm dựng: nhận tham chiếu đến hai danh sách từ ngoài
-    // Lưu ý: AccountRepository KHÔNG sở hữu các con trỏ này
+    // Khởi tạo với con trỏ tham chiếu tới 2 danh sách ngoài (O(1), không nhận ownership)
     AccountRepository(Vector<Customer>* custList = nullptr, 
                       Vector<Employee*>* empList = nullptr);
 
-    // Thiết lập lại nguồn dữ liệu
+    // Gán lại nguồn danh sách khách hàng / nhân viên (O(1))
     void setCustomers(Vector<Customer>* custList);
     void setEmployees(Vector<Employee*>* empList);
 
-    // Xác thực đăng nhập: tìm trong danh sách khách hàng và nhân viên theo Username hoặc Số điện thoại (khóa tài khoản)
-    // Trả về RoleType của tài khoản nếu thành công, CUSTOMER là giá trị fail-safe
-    // outId: ID của đối tượng tìm được (Customer ID hoặc Employee ID)
+    // Xác thực đăng nhập theo username hoặc số điện thoại; ưu tiên kiểm tra Employee trước Customer.
+    // Độ phức tạp: O(N_emp + N_cust). Ghi vai trò vào outRole và mã định danh vào outId nếu hợp lệ.
     bool authenticate(const std::string& usernameOrPhone, const std::string& password,
                       RoleType& outRole, std::string& outId) const;
 
-    // Tìm tài khoản nhân viên theo username
+    // Tìm tài khoản nhân viên theo username; trả về con trỏ để chỉnh sửa hoặc nullptr (O(N_emp))
     Account* findEmployeeAccount(const std::string& username);
 
-    // Tìm tài khoản nhân viên theo số điện thoại (khóa)
+    // Tìm tài khoản nhân viên theo số điện thoại định danh (O(N_emp))
     Account* findEmployeeAccountByPhone(const std::string& phone);
 
-    // Tìm tài khoản khách hàng theo username
+    // Tìm tài khoản khách hàng theo username; trả về con trỏ để chỉnh sửa hoặc nullptr (O(N_cust))
     Account* findCustomerAccount(const std::string& username);
 
-    // Tìm tài khoản khách hàng theo số điện thoại (khóa)
+    // Tìm tài khoản khách hàng theo số điện thoại định danh (O(N_cust))
     Account* findCustomerAccountByPhone(const std::string& phone);
 
-    // Kiểm tra username đã tồn tại trong hệ thống chưa (cả Customer lẫn Employee)
+    // Kiểm tra username đã tồn tại trên toàn hệ thống (Employee và Customer) hay chưa (O(N_emp + N_cust))
     bool usernameExists(const std::string& username) const;
 
-    // Kiểm tra số điện thoại đã tồn tại cho bất kỳ tài khoản nào chưa (duy nhất toàn hệ thống)
+    // Kiểm tra số điện thoại đã tồn tại trên toàn hệ thống hay chưa (O(N_emp + N_cust))
     bool phoneExists(const std::string& phone) const;
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT CHI TIẾT =================
 
 inline AccountRepository::AccountRepository(Vector<Customer>* custList,
                                              Vector<Employee*>* empList)
@@ -68,13 +82,13 @@ inline void AccountRepository::setEmployees(Vector<Employee*>* empList) {
     employees = empList;
 }
 
-// Xác thực đăng nhập: kiểm tra trong cả Employee và Customer theo username hoặc số điện thoại (khóa)
-// Ưu tiên Employee trước (nhân viên đăng nhập hệ thống quản lý)
+// Xác thực đăng nhập theo username hoặc số điện thoại (duyệt tuyến tính O(N_emp + N_cust))
+// Ưu tiên kiểm tra Employee trước để phục vụ tài khoản quản trị/nhân viên
 inline bool AccountRepository::authenticate(const std::string& usernameOrPhone,
                                              const std::string& password,
                                              RoleType& outRole,
                                              std::string& outId) const {
-    // Tìm trong danh sách nhân viên trước (theo username hoặc số điện thoại)
+    // Ưu tiên duyệt danh sách nhân viên
     if (employees != nullptr) {
         for (int i = 0; i < employees->getSize(); ++i) {
             Employee* emp = (*employees)[i];
@@ -89,7 +103,7 @@ inline bool AccountRepository::authenticate(const std::string& usernameOrPhone,
             }
         }
     }
-    // Nếu không tìm thấy trong nhân viên, tìm trong khách hàng (theo username hoặc số điện thoại)
+    // Tiếp tục duyệt danh sách khách hàng nếu chưa khớp nhân viên
     if (customers != nullptr) {
         for (int i = 0; i < customers->getSize(); ++i) {
             const Customer& cust = (*customers)[i];
@@ -102,10 +116,10 @@ inline bool AccountRepository::authenticate(const std::string& usernameOrPhone,
             }
         }
     }
-    return false; // Không tìm thấy tài khoản khớp
+    return false;
 }
 
-// Tìm Account của nhân viên theo username (trả về con trỏ để có thể sửa)
+// Tìm Account của nhân viên theo username (O(N_emp))
 inline Account* AccountRepository::findEmployeeAccount(const std::string& username) {
     if (employees == nullptr) return nullptr;
     for (int i = 0; i < employees->getSize(); ++i) {
@@ -117,7 +131,7 @@ inline Account* AccountRepository::findEmployeeAccount(const std::string& userna
     return nullptr;
 }
 
-// Tìm Account của nhân viên theo số điện thoại (khóa)
+// Tìm Account của nhân viên theo số điện thoại (O(N_emp))
 inline Account* AccountRepository::findEmployeeAccountByPhone(const std::string& phone) {
     if (employees == nullptr || phone.empty()) return nullptr;
     for (int i = 0; i < employees->getSize(); ++i) {
@@ -129,7 +143,7 @@ inline Account* AccountRepository::findEmployeeAccountByPhone(const std::string&
     return nullptr;
 }
 
-// Tìm Account của khách hàng theo username (trả về con trỏ để có thể sửa)
+// Tìm Account của khách hàng theo username (O(N_cust))
 inline Account* AccountRepository::findCustomerAccount(const std::string& username) {
     if (customers == nullptr) return nullptr;
     for (int i = 0; i < customers->getSize(); ++i) {
@@ -140,7 +154,7 @@ inline Account* AccountRepository::findCustomerAccount(const std::string& userna
     return nullptr;
 }
 
-// Tìm Account của khách hàng theo số điện thoại (khóa)
+// Tìm Account của khách hàng theo số điện thoại (O(N_cust))
 inline Account* AccountRepository::findCustomerAccountByPhone(const std::string& phone) {
     if (customers == nullptr || phone.empty()) return nullptr;
     for (int i = 0; i < customers->getSize(); ++i) {
@@ -151,7 +165,7 @@ inline Account* AccountRepository::findCustomerAccountByPhone(const std::string&
     return nullptr;
 }
 
-// Kiểm tra username đã tồn tại trong hệ thống chưa
+// Kiểm tra username đã tồn tại trên toàn hệ thống hay chưa (O(N_emp + N_cust))
 inline bool AccountRepository::usernameExists(const std::string& username) const {
     if (employees != nullptr) {
         for (int i = 0; i < employees->getSize(); ++i) {
@@ -168,7 +182,7 @@ inline bool AccountRepository::usernameExists(const std::string& username) const
     return false;
 }
 
-// Kiểm tra số điện thoại đã tồn tại cho bất kỳ tài khoản nào chưa
+// Kiểm tra số điện thoại đã tồn tại trên toàn hệ thống hay chưa (O(N_emp + N_cust))
 inline bool AccountRepository::phoneExists(const std::string& phone) const {
     if (phone.empty()) return false;
     if (employees != nullptr) {

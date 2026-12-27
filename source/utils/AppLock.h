@@ -19,17 +19,17 @@
 #endif
 
 /**
- * @class AppLock
- * @brief Khóa ứng dụng đơn phiên bản (Single-Instance Lock)
+ * @file AppLock.h
+ * @brief Hạ tầng khóa ứng dụng đơn phiên bản (Single-Instance OS Lock + RAII).
  *
- * Ngăn chặn hai hoặc nhiều tiến trình cùng chạy đồng thời và ghi vào thư mục data/,
- * tránh tình trạng ghi đè cạnh tranh (race condition) và làm hỏng file dữ liệu.
+ * Ngăn chặn hai hoặc nhiều tiến trình chạy đồng thời cùng ghi vào thư mục `data/`,
+ * loại bỏ nguy cơ tranh chấp ghi đè (race condition) và hỏng dữ liệu tệp phẳng.
  *
- * - Trên Windows: Sử dụng CreateFile với dwShareMode = 0 (exclusive lock).
- * - Trên Linux: Sử dụng flock() với cờ LOCK_EX | LOCK_NB.
- *
- * Khóa tự động giải phóng khi đối tượng bị hủy (RAII) hoặc khi tiến trình kết thúc
- * (kể cả trong trường hợp crash do hệ điều hành tự động thu hồi handle/file descriptor).
+ * Cơ chế bảo vệ đa nền tảng:
+ *  - Windows: Mở tệp khóa bằng `CreateFileA` với `dwShareMode = 0` (khóa độc quyền cấp OS).
+ *  - Linux/POSIX: Khóa không chặn bằng `flock(fd, LOCK_EX | LOCK_NB)`.
+ *  - RAII & an toàn khi crash: Khóa tự động giải phóng trong destructor `~AppLock()`, đồng thời
+ *    hệ điều hành tự động thu hồi handle/file descriptor nếu tiến trình dừng đột ngột.
  */
 class AppLock {
 private:
@@ -43,6 +43,7 @@ private:
 #endif
 
 public:
+    // Khởi tạo đối tượng quản lý khóa tại đường dẫn `path` (chưa chiếm khóa cho tới khi gọi acquire)
     explicit AppLock(const std::string& path)
         : lockFilePath(path),
           locked(false)
@@ -53,15 +54,16 @@ public:
 #endif
     {}
 
+    // Destructor theo chuẩn RAII: tự động nhả khóa và dọn tệp khóa khi đối tượng ra khỏi phạm vi
     ~AppLock() {
         release();
     }
 
-    // Không cho phép copy để đảm bảo tính duy nhất của lock
+    // Cấm sao chép để bảo đảm quyền sở hữu duy nhất đối với handle/fd khóa OS
     AppLock(const AppLock&) = delete;
     AppLock& operator=(const AppLock&) = delete;
 
-    // Cho phép move
+    // Hỗ trợ chuyển quyền sở hữu (move semantics) an toàn, vô hiệu hóa đối tượng nguồn
     AppLock(AppLock&& other) noexcept
         : lockFilePath(std::move(other.lockFilePath)),
           locked(other.locked)
@@ -104,6 +106,11 @@ public:
         return lockFilePath;
     }
 
+    /**
+     * @brief Chiếm khóa độc quyền cấp hệ điều hành và ghi PID tiến trình hiện tại vào tệp khóa.
+     * @param outErrorMessage Nhận thông báo lỗi chi tiết nếu khóa đang bị tiến trình khác giữ hoặc lỗi I/O.
+     * @return true nếu chiếm khóa thành công (hoặc đã giữ khóa trước đó), false nếu thất bại.
+     */
     bool acquire(std::string& outErrorMessage) {
         if (locked) return true;
 
@@ -170,11 +177,13 @@ public:
 #endif
     }
 
+    // Nạp chồng rút gọn của acquire() khi không cần lấy chuỗi thông báo lỗi
     bool acquire() {
         std::string err;
         return acquire(err);
     }
 
+    // Giải phóng khóa OS (CloseHandle / flock LOCK_UN + close) và xóa tệp khóa khi thoát bình thường
     void release() {
         if (!locked) return;
 

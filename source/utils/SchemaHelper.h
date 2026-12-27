@@ -8,22 +8,27 @@
 
 /**
  * @file SchemaHelper.h
- * @brief Chuẩn hóa header v2 và kiểm chứng dòng đầu tiên của các tệp dữ liệu .txt.
+ * @brief Hạ tầng quản lý chuẩn lược đồ (schema header v1/v2) và kiểm định dòng
+ *        đầu tiên của toàn bộ tệp dữ liệu `.txt` trong hệ thống.
  *
- * Phân biệt rõ 4 trường hợp khi đọc dòng đầu tiên không rỗng (đã strip UTF-8 BOM):
- *  - V2_HEADER:      Khớp đúng header chuẩn v2 -> bỏ qua dòng header.
- *  - V1_HEADER:      Khớp header cũ hợp lệ (vd: thiếu accountId|active, Email viết hoa) -> bỏ qua an toàn.
- *  - DATA_ROW:       Tệp bị mất header, dòng 1 là dữ liệu thực -> cảnh báo và KHÔNG bỏ qua dòng 1.
- *  - UNKNOWN_HEADER: Dòng header lạ / sai tên cột -> cảnh báo schema rõ ràng và bỏ qua dòng header đó.
+ * Cơ chế phân loại 4 trường hợp cho dòng đầu tiên không rỗng (sau khi strip UTF-8 BOM):
+ *  - `V2_HEADER`:      Khớp đúng header chuẩn hiện hành -> bỏ qua dòng tiêu đề.
+ *  - `V1_HEADER`:      Khớp header phiên bản cũ hợp lệ (tương thích ngược) -> bỏ qua an toàn.
+ *  - `DATA_ROW`:       Tệp bị mất dòng header, dòng 1 là bản ghi thực -> ghi cảnh báo và
+ *                      GIỮ LẠI dòng 1 để nạp dữ liệu, tránh thất thoát bản ghi đầu tiên.
+ *  - `UNKNOWN_HEADER`: Dòng tiêu đề lạ hoặc sai tên cột -> cảnh báo schema và bỏ qua dòng đó.
  */
 class SchemaHelper {
 public:
+    /// Kết quả phân loại dòng đầu tiên không rỗng khi đọc tệp dữ liệu.
     enum class FirstLineKind {
-        V2_HEADER,
-        V1_HEADER,
-        DATA_ROW,
-        UNKNOWN_HEADER
+        V2_HEADER,      ///< Header đúng chuẩn hiện hành (v2).
+        V1_HEADER,      ///< Header phiên bản cũ hợp lệ (legacy v0/v1/v2 cũ).
+        DATA_ROW,       ///< Bản ghi dữ liệu thực (tệp bị thiếu dòng header).
+        UNKNOWN_HEADER  ///< Header không nhận diện được hoặc sai cấu trúc cột.
     };
+
+    // --- Định nghĩa tập hằng số header chuẩn và header tương thích ngược cho từng bảng ---
 
     static inline constexpr const char* PRODUCTS_HEADER =
         "id|phoneName|brand|operatingSystem|importPrice|sellingPrice|quantity|manufacturer|specifications";
@@ -78,14 +83,23 @@ public:
     static inline constexpr const char* SUPPLIER_PRODUCTS_HEADER =
         "supplierId|phoneId";
 
+    /// Kiểm tra chuỗi `line` có bắt đầu bằng tiền tố `prefix` hay không.
     static bool startsWithPrefix(const std::string& line, const std::string& prefix) {
         return line.size() >= prefix.size() && line.compare(0, prefix.size(), prefix) == 0;
     }
 
+    /// Kiểm tra nhanh dòng có dạng mã bản ghi chuẩn `<idPrefix>-...` (ví dụ: `"PHN-"`, `"ORD-"`).
     static bool looksLikePrefixedRecord(const std::string& line, const std::string& idPrefix) {
         return startsWithPrefix(line, idPrefix + "-");
     }
 
+    /**
+     * @brief Phân loại dòng đầu tiên không rỗng của tệp dữ liệu thành 1 trong 4 loại.
+     *
+     * Kiểm tra lần lượt: khớp `expectedV2Header` -> khớp danh sách `legacyV1Headers` ->
+     * khớp hàm nhận diện dữ liệu `looksLikeDataRow` -> mặc định `UNKNOWN_HEADER`.
+     * Tự động xuất cảnh báo chi tiết ra `std::cerr` khi thiếu header hoặc lệch schema.
+     */
     static FirstLineKind inspectFirstLine(
         const std::string& firstLine,
         const std::string& expectedV2Header,

@@ -1,9 +1,20 @@
+/**
+ * @file ProductController.cpp
+ * @brief Phân hệ quản lý danh mục sản phẩm, biến thể, hình ảnh và đánh giá khách hàng.
+ *
+ * Phối hợp PhoneService, ProductImageRepository, ProductMarketingRepository,
+ * ProductDescriptionRepository và ReviewManager; bảo đảm CRUD sản phẩm nguyên tử trên 5 tệp
+ * dữ liệu bằng FileTransaction và kiểm tra toàn vẹn tham chiếu trước khi xóa.
+ */
+
 #include "../utils/ReviewManager.h"
 #include "AppControllerSupport.h"
 
 using namespace AppControllerHelpers;
 
 namespace {
+// Khởi tạo FileTransaction nguyên tử bao phủ đủ 5 tệp của sản phẩm
+// (Phones, Thongsokythuat, ProductImages, ProductMarketing, ProductDescriptions) kèm rollback tự reload
 bool beginProductTransaction(FileTransaction &tx, PhoneService *phoneService,
                              ProductMarketingRepository &marketingRepo,
                              ProductDescriptionRepository &descriptionRepo) {
@@ -32,6 +43,7 @@ bool beginProductTransaction(FileTransaction &tx, PhoneService *phoneService,
   return tx.begin();
 }
 
+// Tạo bản ghi cấu hình marketing & khuyến mãi từ ViewModel sản phẩm
 ProductMarketingRecord makeMarketingRecord(const ProductItemViewModel &vm) {
   ProductMarketingRecord mkt;
   mkt.productId = vm.id;
@@ -46,6 +58,7 @@ ProductMarketingRecord makeMarketingRecord(const ProductItemViewModel &vm) {
   return mkt;
 }
 
+// Tạo bản ghi mô tả chi tiết sản phẩm từ ViewModel sản phẩm
 ProductDescriptionRecord makeDescriptionRecord(const ProductItemViewModel &vm) {
   ProductDescriptionRecord desc;
   desc.productId = vm.id;
@@ -54,6 +67,7 @@ ProductDescriptionRecord makeDescriptionRecord(const ProductItemViewModel &vm) {
   return desc;
 }
 
+// Lưu thư viện nhiều ảnh hoặc đường dẫn ảnh đại diện của sản phẩm xuống ProductImageRepository
 bool persistProductImages(ProductItemViewModel &vm, PhoneService *phoneService,
                           bool isUpdate, std::string &outErr) {
   if (phoneService == nullptr) return true;
@@ -97,6 +111,7 @@ bool persistProductImages(ProductItemViewModel &vm, PhoneService *phoneService,
 
 // === SẢN PHẨM ===
 
+// Tra cứu, lọc đa tiêu chí (khoảng giá, thương hiệu, từ khóa UTF-8, còn hàng khả dụng) và sắp xếp danh sách sản phẩm
 Vector<ProductItemViewModel>
 AppController::getProducts(const ProductFilterRequest &filter) {
   Vector<ProductItemViewModel> result;
@@ -126,7 +141,7 @@ AppController::getProducts(const ProductFilterRequest &filter) {
   for (int i = 0; i < phones.getSize(); ++i) {
     const Phone &phone = phones[i];
 
-    // Pre-filter raw Phone fields before constructing full ViewModel
+    // Lọc sơ bộ trên các trường nguyên bản của Phone trước khi dựng đầy đủ ViewModel
     if (hasBrandFilter && phone.getBrand() != filter.brand) {
       continue;
     }
@@ -157,7 +172,7 @@ AppController::getProducts(const ProductFilterRequest &filter) {
     result.push_back(std::move(vm));
   }
 
-  // Sort
+  // Sắp xếp kết quả theo tiêu chí yêu cầu (giá tăng/giảm, tồn kho giảm dần hoặc tên A-Z)
   if (filter.sortBy == "price_asc") {
     CoreAlgo::sort(result,
                    [](const ProductItemViewModel &a, const ProductItemViewModel &b) {
@@ -183,6 +198,7 @@ AppController::getProducts(const ProductFilterRequest &filter) {
   return result;
 }
 
+// Lấy thông tin chi tiết một sản phẩm theo mã (kèm ảnh, marketing, mô tả và số lượng đang giữ chỗ)
 ProductItemViewModel AppController::getProductById(const std::string &id) {
   if (phoneService == nullptr) {
     return ProductItemViewModel();
@@ -195,6 +211,7 @@ ProductItemViewModel AppController::getProductById(const std::string &id) {
                           computeReservedStockForPhone(id));
 }
 
+// Lấy danh sách các biến thể (màu sắc / dung lượng) cùng dòng máy (baseModel)
 Vector<ProductItemViewModel>
 AppController::getProductVariants(const std::string &phoneIdOrBaseModel) {
   Vector<ProductItemViewModel> variants;
@@ -228,6 +245,9 @@ AppController::getProductVariants(const std::string &phoneIdOrBaseModel) {
   return variants;
 }
 
+// Thêm sản phẩm mới (RBAC: chỉ Quản trị viên):
+// - Xác thực tên, thương hiệu, giá nhập/bán/niêm yết, tồn kho và thời hạn bảo hành/đổi trả.
+// - Sinh mã PHN mới và bọc FileTransaction 5 tệp để lưu đồng bộ Phone, thông số, ảnh, marketing và mô tả.
 OperationResult
 AppController::addProduct(const ProductItemViewModel &rawProduct) {
   REQUIRE_ADMIN_ROLE();
@@ -322,6 +342,9 @@ AppController::addProduct(const ProductItemViewModel &rawProduct) {
                              "' thành công!");
 }
 
+// Cập nhật sản phẩm hiện có (RBAC: chỉ Quản trị viên):
+// - Kiểm tra hợp lệ dữ liệu đầu vào và sự tồn tại của mã sản phẩm.
+// - Bọc FileTransaction 5 tệp để cập nhật đồng bộ toàn bộ thông tin sản phẩm, ảnh, marketing và mô tả.
 OperationResult
 AppController::updateProduct(const ProductItemViewModel &rawProduct) {
   REQUIRE_ADMIN_ROLE();
@@ -403,6 +426,9 @@ AppController::updateProduct(const ProductItemViewModel &rawProduct) {
                              "' thành công!");
 }
 
+// Xóa sản phẩm khỏi hệ thống (RBAC: chỉ Quản trị viên):
+// - Kiểm tra toàn vẹn tham chiếu trên OrderService, InvoiceService, SupplierService và WarrantyService.
+// - Bọc FileTransaction 5 tệp để xóa đồng bộ bản ghi sản phẩm cùng thông số, ảnh, marketing và mô tả.
 OperationResult AppController::deleteProduct(const std::string &id) {
   REQUIRE_ADMIN_ROLE();
   if (!IdGenerator::isValidId(id, "PHN")) {
@@ -515,6 +541,7 @@ OperationResult AppController::deleteProduct(const std::string &id) {
                              (deletedName.empty() ? id : deletedName) + "'!");
 }
 
+// Cập nhật riêng đường dẫn ảnh đại diện của một sản phẩm (RBAC: chỉ Quản trị viên)
 OperationResult
 AppController::updateProductImage(const std::string &productId,
                                   const std::string &imageFilePath) {
@@ -536,6 +563,7 @@ AppController::updateProductImage(const std::string &productId,
   return OperationResult::Ok("Cập nhật ảnh sản phẩm thành công!");
 }
 
+// Lấy danh sách đánh giá của sản phẩm, gom thêm đánh giá từ các biến thể cùng dòng máy (tránh trùng khách hàng)
 Vector<ProductReviewViewModel>
 AppController::getProductReviews(const std::string &phoneId) {
   if (phoneId.empty()) return {};
@@ -564,6 +592,7 @@ AppController::getProductReviews(const std::string &phoneId) {
   return res;
 }
 
+// Kiểm tra khách hàng đã từng mua và hoàn tất đơn hàng (COMPLETED) chứa sản phẩm này hay chưa
 bool AppController::canCustomerReviewProduct(const std::string &customerId,
                                              const std::string &phoneId) {
   if (customerId.empty() || phoneId.empty() || orderService == nullptr)
@@ -583,6 +612,7 @@ bool AppController::canCustomerReviewProduct(const std::string &customerId,
   return false;
 }
 
+// Gửi hoặc cập nhật đánh giá 1-5 sao cho sản phẩm (yêu cầu đã đăng nhập và đã mua hoàn tất sản phẩm đó)
 OperationResult AppController::addProductReview(const std::string &phoneId,
                                                 int ratingStars,
                                                 const std::string &comment) {

@@ -28,11 +28,20 @@
 
 /**
  * @file ExportHelper.h
- * @brief Tiện ích định dạng và xuất dữ liệu sang file .CSV (Excel UTF-8 BOM)
- *        và xuất các loại hóa đơn / phiếu chứng từ sang file .TXT (chuẩn 80 ký tự UTF-8).
+ * @brief Tiện ích định dạng và xuất dữ liệu báo cáo `.CSV` (Excel UTF-8 BOM)
+ *        và xuất hóa đơn / phiếu chứng từ `.TXT` (khổ chuẩn 80 ký tự UTF-8).
+ *
+ * Cơ chế kỹ thuật & bảo đảm hiển thị tiếng Việt:
+ *  - Xử lý chuỗi UTF-8 theo số lượng codepoint (`utf8DisplayWidth`, `utf8SubstrByCodepoints`,
+ *    `padRightUtf8`, `padLeftUtf8`, `centerUtf8`, `wrapUtf8`) thay vì độ dài byte để căn cột
+ *    thẳng hàng khi có chữ tiếng Việt có dấu và tránh cắt đứt giữa chừng chuỗi byte UTF-8.
+ *  - Xuất `.CSV` chuẩn RFC 4180 (thoát dấu phẩy, ngoặc kép, xuống dòng + CRLF) và ghi UTF-8 BOM
+ *    (`\xEF\xBB\xBF`) đầu tệp giúp Microsoft Excel nhận diện đúng phông tiếng Việt.
+ *  - Mọi thao tác tạo tệp đầu ra đều đi qua `FileHelper::atomicWrite` nhằm tránh tệp xuất dở dang.
  */
 namespace ExportHelper {
 
+// Ngữ cảnh siêu dữ liệu chung (thông tin cửa hàng, chính sách, thời gian/người xuất) đính kèm vào báo cáo & chứng từ
 struct ExportContext {
     std::string storeName = "D&N PHONE STORE";
     std::string storeSubtitle = "HỆ THỐNG BÁN LẺ ĐIỆN THOẠI CHÍNH HÃNG";
@@ -51,6 +60,7 @@ struct ExportContext {
 // 1. TIỆN ÍCH CHUỖI UTF-8 & ĐỊNH DẠNG SỐ TIỀN (CĂN LỀ CHUẨN TIẾNG VIỆT)
 // ============================================================================
 
+// Đếm số ký tự hiển thị (codepoint UTF-8) bằng cách bỏ qua các continuation byte (dạng 10xxxxxx)
 inline size_t utf8DisplayWidth(const std::string& s) {
     size_t count = 0;
     for (unsigned char c : s) {
@@ -61,6 +71,7 @@ inline size_t utf8DisplayWidth(const std::string& s) {
     return count;
 }
 
+// Cắt chuỗi con tối đa `maxCp` codepoint UTF-8 mà không làm vỡ ký tự đa byte
 inline std::string utf8SubstrByCodepoints(const std::string& s, size_t maxCp) {
     size_t cp = 0;
     size_t i = 0;
@@ -79,12 +90,14 @@ inline std::string utf8SubstrByCodepoints(const std::string& s, size_t maxCp) {
     return s.substr(0, i);
 }
 
+// Rút gọn chuỗi vượt quá độ rộng `maxWidth` và thêm dấu "..." theo đúng biên codepoint UTF-8
 inline std::string truncateUtf8(const std::string& s, size_t maxWidth) {
     if (utf8DisplayWidth(s) <= maxWidth) return s;
     if (maxWidth <= 3) return utf8SubstrByCodepoints(s, maxWidth);
     return utf8SubstrByCodepoints(s, maxWidth - 3) + "...";
 }
 
+// Căn trái chuỗi UTF-8 trong khung độ rộng `width` (đệm khoảng trắng bên phải)
 inline std::string padRightUtf8(const std::string& s, size_t width) {
     std::string t = truncateUtf8(s, width);
     size_t w = utf8DisplayWidth(t);
@@ -92,6 +105,7 @@ inline std::string padRightUtf8(const std::string& s, size_t width) {
     return t + std::string(width - w, ' ');
 }
 
+// Căn phải chuỗi UTF-8 trong khung độ rộng `width` (đệm khoảng trắng bên trái, dùng cho cột số/tiền)
 inline std::string padLeftUtf8(const std::string& s, size_t width) {
     std::string t = truncateUtf8(s, width);
     size_t w = utf8DisplayWidth(t);
@@ -99,6 +113,7 @@ inline std::string padLeftUtf8(const std::string& s, size_t width) {
     return std::string(width - w, ' ') + t;
 }
 
+// Căn giữa chuỗi UTF-8 trong khung độ rộng `width`
 inline std::string centerUtf8(const std::string& s, size_t width) {
     std::string t = truncateUtf8(s, width);
     size_t w = utf8DisplayWidth(t);
@@ -108,6 +123,7 @@ inline std::string centerUtf8(const std::string& s, size_t width) {
     return std::string(left, ' ') + t + std::string(right, ' ');
 }
 
+// Tự động ngắt dòng văn bản UTF-8 theo ranh giới từ trong độ rộng `maxWidth` (tự tách từ quá dài theo codepoint)
 inline Vector<std::string> wrapUtf8(const std::string& text, size_t maxWidth) {
     Vector<std::string> lines;
     if (maxWidth == 0) {
@@ -165,6 +181,7 @@ inline Vector<std::string> wrapUtf8(const std::string& text, size_t maxWidth) {
     return lines;
 }
 
+// Định dạng số nguyên có dấu chấm ngăn cách hàng nghìn (ví dụ: 15.990.000)
 inline std::string formatIntegerDots(long long value) {
     bool neg = value < 0;
     unsigned long long absVal = neg ? static_cast<unsigned long long>(-value)
@@ -200,6 +217,7 @@ inline std::string formatPercent(double pct) {
     return std::string(buf);
 }
 
+// Thoát giá trị ô CSV theo chuẩn RFC 4180 (bọc ngoặc kép và nhân đôi `"` khi chứa `,`, `"`, `\n`, `\r`)
 inline std::string csvEscape(const std::string& field) {
     bool needQuotes = false;
     for (char c : field) {
@@ -220,6 +238,7 @@ inline std::string csvEscape(const std::string& field) {
     return out;
 }
 
+// Ghi một dòng CSV chuẩn RFC 4180 kết thúc bằng CRLF (`\r\n`) để tương thích tốt với Excel
 inline void writeCsvRow(std::ostream& out, const Vector<std::string>& cols) {
     for (size_t i = 0; i < cols.size(); ++i) {
         if (i > 0) out << ',';
@@ -228,6 +247,7 @@ inline void writeCsvRow(std::ostream& out, const Vector<std::string>& cols) {
     out << "\r\n";
 }
 
+// Ghi phần đầu tệp CSV gồm UTF-8 BOM (`\xEF\xBB\xBF`) và thông tin cửa hàng, tiêu đề, bộ lọc, tổng bản ghi
 inline void writeCsvHeaderMeta(std::ostream& out,
                                const std::string& reportTitle,
                                size_t recordCount,
@@ -252,6 +272,7 @@ inline std::string stockStatusToVietnamese(StockDisplayStatus st) {
     }
 }
 
+// Chuẩn hóa phần mở rộng tệp (`.csv`/`.txt`) và tự động tạo thư mục cha nếu chưa tồn tại
 inline std::string ensureParentDirAndExtension(const std::string& filePath,
                                                const std::string& requiredExt) {
     std::string path = StringHelper::trim(filePath);
@@ -281,9 +302,10 @@ inline std::string makeSafeDateToken(const std::string& dateStr) {
 }
 
 // ============================================================================
-// 2. XUẤT DANH SÁCH & BÁO CÁO DOANH THU SANG FILE .CSV
+// 2. XUẤT DANH SÁCH & BÁO CÁO DOANH THU SANG FILE .CSV (GHI NGUYÊN TỬ + UTF-8 BOM)
 // ============================================================================
 
+// Xuất danh sách khách hàng và tổng điểm tích lũy ra tệp .CSV
 inline bool exportCustomersToCsv(const std::string& filePath,
                                  const Vector<CustomerItemViewModel>& customers,
                                  const ExportContext& ctx) {
@@ -605,6 +627,7 @@ inline bool exportAccountsToCsv(const std::string& filePath,
     });
 }
 
+// Xuất báo cáo tổng hợp doanh thu, thuế VAT, lợi nhuận gộp, cơ cấu thương hiệu & top sản phẩm ra tệp .CSV
 inline bool exportRevenueReportToCsv(const std::string& filePath,
                                      const DashboardStatsViewModel& stats,
                                      const std::string& fromDate,
@@ -770,11 +793,8 @@ inline void writeTxtWrappedField(std::ostream& out, const std::string& label, co
     }
 }
 
-// Bảng sản phẩm 80 ký tự:
-// STT (4) | Tên sản phẩm (35) | SL (4) | Đơn giá (14) | Thành tiền (15) => 4+3+35+3+4+3+14+3+11?
-// Tính chính xác:
-// " 1  | " (4) + " | " (3) + 32 + " | " (3) + 4 + " | " (3) + 14 + " | " (3) + 14 = 80!
-// Kiểm tra: 4 + 3 + 32 + 3 + 4 + 3 + 14 + 3 + 14 = 80 ký tự chẵn!
+// Bảng sản phẩm chuẩn 80 ký tự:
+// STT (4) + " | " (3) + Tên SP (32) + " | " (3) + SL (4) + " | " (3) + Đơn giá (14) + " | " (3) + Thành tiền (14) = 80 ký tự chẵn
 inline void writeTxtItemTableHeader(std::ostream& out, const std::string& priceColTitle) {
     out << std::string(kTxtWidth, '=') << "\n";
     out << centerUtf8("STT", 4) << " | "
@@ -821,8 +841,8 @@ inline void writeTxtItemRow(std::ostream& out,
     }
 }
 
+// Ghi một dòng tổng kết căn phải (38 khoảng trắng + 21 nhãn + ": " + 19 giá trị = 80 ký tự)
 inline void writeTxtSummaryLine(std::ostream& out, const std::string& label, const std::string& value) {
-    // 40 spaces + 20 label + ": " + 18 right-aligned value = 80
     out << std::string(38, ' ') << padRightUtf8(label, 21) << ": " << padLeftUtf8(value, 19) << "\n";
 }
 

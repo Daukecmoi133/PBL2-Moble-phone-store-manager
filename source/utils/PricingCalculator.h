@@ -11,32 +11,45 @@
 
 /**
  * @file PricingCalculator.h
- * @brief Bộ tính giá, giảm giá và thuế VAT duy nhất dùng chung cho Giỏ hàng,
- *        Checkout, POS, Order, Invoice và Báo cáo (D1, AUD-02, AUD-12).
+ * @brief Nguồn chân lý duy nhất (Single Source of Truth) cho nghiệp vụ tính giá,
+ *        giảm giá và thuế VAT dùng chung giữa Giỏ hàng, Checkout, POS, Order,
+ *        Invoice và Báo cáo (D1, AUD-02, AUD-12).
  *
- * Quy tắc chính thức:
- *  1. Tiền hàng (subtotal) tính trước VAT.
- *  2. Mã giảm giá (% hoặc số tiền cố định) giảm TRƯỚC trên subtotal (kẹp <= subtotal).
- *  3. Thuế suất VAT cấu hình trong StoreSettings.txt (mặc định 8% = 0.08) nhân trên
- *     phần tiền sau giảm giá: taxableAmount = max(0, subtotal - discount).
- *  4. Chỉ làm tròn MỘT LẦN ở kết quả cuối bằng std::llround, đồng thời đảm bảo
- *     nhất quán nguyên VND: subtotal - discountAmount + vatAmount == grandTotal.
- *  5. Chứng từ cũ trước khi áp dụng VAT giữ nguyên (vatApplied = false), KHÔNG tính lại.
+ * Quy tắc kế toán và làm tròn chính thức:
+ *  1. Tiền hàng (subtotal) được tính trước thuế VAT.
+ *  2. Giảm giá (% có trần hoặc số tiền cố định) áp dụng TRƯỚC VAT trên subtotal
+ *     và được kẹp không vượt quá subtotal.
+ *  3. Thuế suất VAT cấu hình trong StoreSettings.txt (mặc định 8% = 0.08) nhân
+ *     trên phần tiền sau giảm giá: taxableAmount = max(0, subtotal - discount).
+ *  4. Chỉ làm tròn MỘT LẦN ở kết quả tổng cuối bằng `std::llround`, bảo toàn bất
+ *     biến số nguyên VND: `subtotal - discountAmount + vatAmount == grandTotal`.
+ *  5. Chứng từ cũ trước khi áp dụng VAT giữ nguyên trạng thái (`vatApplied = false`),
+ *     KHÔNG tự ý tính lại làm sai lệch dữ liệu lịch sử.
  */
+
+/// Cấu trúc lưu chi tiết các thành phần giá sau khi tính toán (đơn vị VND nguyên).
 struct PricingBreakdown {
-    double subtotal = 0.0;
-    double discountAmount = 0.0;
-    double taxableAmount = 0.0;
-    double vatRate = 0.0;
-    double vatAmount = 0.0;
-    double grandTotal = 0.0;
-    bool vatApplied = true;
+    double subtotal = 0.0;       ///< Tổng tiền hàng trước giảm giá và trước VAT.
+    double discountAmount = 0.0; ///< Số tiền giảm giá thực tế đã được kẹp <= subtotal.
+    double taxableAmount = 0.0;  ///< Cơ sở tính thuế VAT (= subtotal - discountAmount).
+    double vatRate = 0.0;        ///< Thuế suất VAT dạng hệ số trong đoạn [0.0, 1.0].
+    double vatAmount = 0.0;      ///< Tiền thuế VAT đã đồng bộ với tổng cuối nguyên VND.
+    double grandTotal = 0.0;     ///< Tổng tiền khách phải thanh toán cuối cùng.
+    bool vatApplied = true;      ///< Cờ xác định chứng từ có áp dụng VAT hay là dữ liệu cũ.
 };
 
+/**
+ * @class PricingCalculator
+ * @brief Tập hợp hàm tĩnh thuần túy (stateless) thực thi công thức tính giá,
+ *        định dạng thuế suất và phân bổ doanh thu theo tỷ lệ.
+ */
 class PricingCalculator {
 public:
     static constexpr double DEFAULT_VAT_RATE = 0.08;
 
+    /**
+     * @brief Chuẩn hóa thuế suất VAT về đoạn hợp lệ [0.0, 1.0], loại bỏ NaN/Inf/số âm.
+     */
     static double sanitizeVatRate(double rate) {
         if (std::isnan(rate) || std::isinf(rate) || rate < 0.0) {
             return 0.0;
@@ -44,6 +57,12 @@ public:
         return CoreAlgo::minVal(rate, 1.0);
     }
 
+    /**
+     * @brief Phân tích chuỗi cấu hình thuế suất VAT (hỗ trợ cả `"8%"`, `"8"` lẫn `"0.08"`).
+     * @param raw Chuỗi đầu vào từ UI hoặc tệp cấu hình.
+     * @param outRate Kết quả thuế suất chuẩn hóa dạng hệ số [0.0, 1.0].
+     * @return true nếu chuỗi hợp lệ, ngược lại trả về false.
+     */
     static bool tryParseVatRate(const std::string& raw, double& outRate) {
         std::string s = StringHelper::trim(raw);
         if (s.empty()) return false;
@@ -73,6 +92,7 @@ public:
         }
     }
 
+    /// Định dạng thuế suất VAT dạng hệ số gọn sạch để ghi xuống tệp cấu hình (ví dụ: `"0.08"`).
     static std::string formatVatRateDisk(double rate) {
         const double r = sanitizeVatRate(rate);
         std::ostringstream oss;
@@ -93,6 +113,7 @@ public:
         return s;
     }
 
+    /// Định dạng thuế suất VAT sang chuỗi phần trăm hiển thị trên UI (ví dụ: `"8%"`, `"10.5%"`).
     static std::string formatVatPercent(double rate) {
         const double pct = sanitizeVatRate(rate) * 100.0;
         long long roundedPct = std::llround(pct);
@@ -109,6 +130,12 @@ public:
         return s + "%";
     }
 
+    /**
+     * @brief Tính số tiền giảm giá thô trước làm tròn theo loại voucher (% hoặc cố định).
+     *
+     * Áp dụng trần `maxDiscountValue` nếu là giảm theo phần trăm và luôn kẹp kết quả
+     * trong đoạn [0, subtotal] để tránh giảm âm hoặc vượt tiền hàng.
+     */
     static double computeRawDiscount(double subtotal,
                                      DiscountType type,
                                      double value,
@@ -128,6 +155,13 @@ public:
         return raw;
     }
 
+    /**
+     * @brief Hàm lõi tính giá đầy đủ: giảm giá trước VAT và làm tròn 1 lần ở tổng cuối.
+     *
+     * Thực hiện `grandTotalInt = std::llround(taxableRaw * (1 + rate))` rồi suy ngược
+     * `vatInt = grandTotalInt - taxableInt` (có kiểm soát trường hợp âm biên) để bảo đảm
+     * tuyệt đối bất biến số nguyên VND: `subtotal - discountAmount + vatAmount == grandTotal`.
+     */
     static PricingBreakdown compute(double subtotal, double rawDiscount, double vatRate) {
         PricingBreakdown pb;
         const double cleanSub = (subtotal > 0.0) ? subtotal : 0.0;
@@ -168,6 +202,7 @@ public:
         return pb;
     }
 
+    /// Tính bảng kê giá đầy đủ khi áp dụng trực tiếp thông số mã giảm giá (voucher).
     static PricingBreakdown computeWithVoucher(double subtotal,
                                                DiscountType type,
                                                double value,
@@ -177,12 +212,19 @@ public:
         return compute(subtotal, rawDisc, vatRate);
     }
 
+    /// Tính bảng kê giá đầy đủ từ số tiền giảm giá đã biết trước.
     static PricingBreakdown computeFromDiscountAmount(double subtotal,
                                                       double discountAmount,
                                                       double vatRate) {
         return compute(subtotal, discountAmount, vatRate);
     }
 
+    /**
+     * @brief Tái dựng PricingBreakdown từ dữ liệu chứng từ đã lưu trên đĩa.
+     *
+     * Bảo toàn nguyên trạng chứng từ lịch sử (nếu `vatApplied == false` thì giữ
+     * `vatRate = 0`, `vatAmount = 0` và không áp thuế suất hiện hành lên đơn cũ).
+     */
     static PricingBreakdown fromStored(double subtotal,
                                        double storedDiscount,
                                        double storedVatRate,
@@ -204,12 +246,20 @@ public:
         return pb;
     }
 
+    /// Tính doanh thu thuần sau giảm giá (chưa gồm thuế VAT) phục vụ thống kê báo cáo.
     static double computeNetRevenue(double subtotal, double discountAmount) {
         const long long subInt = std::llround(CoreAlgo::maxVal(0.0, subtotal));
         const long long discInt = CoreAlgo::clampVal(std::llround(CoreAlgo::maxVal(0.0, discountAmount)), 0LL, subInt);
         return static_cast<double>(CoreAlgo::maxVal(0LL, subInt - discInt));
     }
 
+    /**
+     * @brief Phân bổ tổng số tiền thuần (`targetNetTotal`) xuống từng dòng sản phẩm
+     *        theo tỷ lệ giá trị gộp của từng dòng.
+     *
+     * Phần chênh lệch còn lại được dồn vào dòng cuối cùng (`targetNetTotal - allocated`)
+     * để bảo đảm tổng các dòng sau phân bổ khớp chính xác 100% với `targetNetTotal`.
+     */
     static Vector<double> allocateLineAmounts(const Vector<double>& lineGrossAmounts,
                                               double targetNetTotal) {
         const size_t n = lineGrossAmounts.size();

@@ -1,9 +1,18 @@
+/**
+ * @file ReportController.cpp
+ * @brief Phân hệ thống kê quản trị (Dashboard) và xuất báo cáo CSV / chứng từ TXT.
+ *
+ * Phối hợp ReportService, OrderService, PhoneService, CustomerService, EmployeeService
+ * và ExportHelper để tính doanh thu/lợi nhuận/tồn kho cũng như xuất dữ liệu có kiểm soát phân quyền.
+ */
+
 #include "AppControllerSupport.h"
 #include "../utils/ExportHelper.h"
 using namespace AppControllerHelpers;
 
 // === THỐNG KÊ & BÁO CÁO ===
 
+// Xác thực khoảng ngày báo cáo (định dạng DD/MM/YYYY và đảm bảo Từ ngày <= Đến ngày)
 OperationResult AppController::validateReportRange(const std::string& fromDate, const std::string& toDate) {
     int d = 0, m = 0, y = 0;
     if (!fromDate.empty() && !parseDateDMY(fromDate, d, m, y)) {
@@ -19,6 +28,10 @@ OperationResult AppController::validateReportRange(const std::string& fromDate, 
     return OperationResult::Ok("Khoảng thời gian hợp lệ.");
 }
 
+// Tổng hợp số liệu bảng điều khiển quản trị theo khoảng ngày (RBAC: chỉ Quản trị viên):
+// - Thống kê số lượng đơn hàng theo trạng thái, tổng sản phẩm/khách hàng/nhân viên.
+// - Ủy quyền tính tài chính (doanh thu thuần, VAT, doanh thu gộp, lợi nhuận, chuỗi thời gian, thương hiệu, top bán chạy)
+//   cho ReportService::computeFinancialSummary và tính tổng tồn kho / giá trị kho / hàng sắp hết.
 DashboardStatsViewModel AppController::getDashboardStats(const std::string& fromDate, const std::string& toDate, int timelineMode, int topN) {
     if (!currentSession.isAuthenticated || !currentSession.isAdmin()) {
         return DashboardStatsViewModel();
@@ -62,7 +75,7 @@ DashboardStatsViewModel AppController::getDashboardStats(const std::string& from
     stats.totalCustomers = customerService ? customerService->getAllCustomers().getSize() : 0;
     stats.totalEmployees = employeeService ? employeeService->getAllEmployees().getSize() : 0;
 
-    // Tài chính thống nhất qua ReportService::computeFinancialSummary (E1, AUD-03, AUD-13)
+    // Tổng hợp số liệu tài chính thống nhất thông qua ReportService::computeFinancialSummary
     if (reportService != nullptr) {
         const FinancialSummary fin =
             reportService->computeFinancialSummary(fromDate, toDate, timelineMode, topN);
@@ -115,6 +128,7 @@ DashboardStatsViewModel AppController::getDashboardStats(const std::string& from
 
 namespace {
 
+// Tạo ngữ cảnh thông tin xuất tệp (thời điểm mô phỏng, người xuất, điều kiện lọc và chính sách cửa hàng)
 ExportHelper::ExportContext buildExportContext(AppController* ctrl,
                                                const UserSessionViewModel& session,
                                                const StoreSettingsRepository& settings,
@@ -138,6 +152,7 @@ ExportHelper::ExportContext buildExportContext(AppController* ctrl,
     return ctx;
 }
 
+// Kiểm tra mốc thời gian chứng từ có nằm trong khoảng [fromDate, toDate] để lọc khi xuất báo cáo
 bool matchDateRangeExport(const std::string& timeStr,
                           const std::string& fromDate,
                           const std::string& toDate) {
@@ -149,6 +164,7 @@ bool matchDateRangeExport(const std::string& timeStr,
     return true;
 }
 
+// Ghép chuỗi mô tả điều kiện lọc (từ khóa, khoảng ngày, tiêu chí phụ) để ghi vào tiêu đề tệp xuất
 std::string buildFilterText(const std::string& keyword,
                             const std::string& fromDate = "",
                             const std::string& toDate = "",
@@ -174,6 +190,7 @@ std::string buildFilterText(const std::string& keyword,
 
 } // namespace
 
+// Xuất danh sách khách hàng ra tệp CSV theo từ khóa lọc (RBAC: Quản trị viên hoặc Bán hàng)
 OperationResult AppController::exportCustomersCsv(const std::string& filePath,
                                                   const std::string& keyword) {
     if (!currentSession.isAuthenticated ||
@@ -191,6 +208,7 @@ OperationResult AppController::exportCustomersCsv(const std::string& filePath,
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " khách hàng ra file:\n" + target);
 }
 
+// Xuất danh sách nhân viên ra tệp CSV theo từ khóa lọc (RBAC: chỉ Quản trị viên)
 OperationResult AppController::exportEmployeesCsv(const std::string& filePath,
                                                   const std::string& keyword) {
     if (!currentSession.isAuthenticated || !currentSession.isAdmin()) {
@@ -207,6 +225,7 @@ OperationResult AppController::exportEmployeesCsv(const std::string& filePath,
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " nhân viên ra file:\n" + target);
 }
 
+// Xuất danh sách sản phẩm ra tệp CSV theo bộ lọc (RBAC: nhân sự nội bộ, chặn Khách hàng)
 OperationResult AppController::exportProductsCsv(const std::string& filePath,
                                                  const ProductFilterRequest& filter) {
     if (!currentSession.isAuthenticated || currentSession.isCustomer()) {
@@ -228,6 +247,7 @@ OperationResult AppController::exportProductsCsv(const std::string& filePath,
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " sản phẩm ra file:\n" + target);
 }
 
+// Xuất danh sách nhà cung cấp ra tệp CSV theo từ khóa lọc (RBAC: Quản trị viên hoặc Thủ kho)
 OperationResult AppController::exportSuppliersCsv(const std::string& filePath,
                                                   const std::string& keyword) {
     if (!currentSession.isAuthenticated ||
@@ -245,6 +265,7 @@ OperationResult AppController::exportSuppliersCsv(const std::string& filePath,
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " nhà cung cấp ra file:\n" + target);
 }
 
+// Xuất toàn bộ danh sách mã giảm giá ra tệp CSV (RBAC: Quản trị viên hoặc Bán hàng)
 OperationResult AppController::exportDiscountsCsv(const std::string& filePath) {
     if (!currentSession.isAuthenticated ||
         (!currentSession.isAdmin() && !currentSession.isSales())) {
@@ -261,6 +282,7 @@ OperationResult AppController::exportDiscountsCsv(const std::string& filePath) {
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " mã giảm giá ra file:\n" + target);
 }
 
+// Xuất danh sách đơn hàng ra tệp CSV có lọc từ khóa, trạng thái, thanh toán và khoảng ngày (RBAC: chặn Khách hàng)
 OperationResult AppController::exportOrdersCsv(const std::string& filePath,
                                                const std::string& keyword,
                                                int statusFilter,
@@ -288,6 +310,7 @@ OperationResult AppController::exportOrdersCsv(const std::string& filePath,
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " đơn hàng ra file:\n" + target);
 }
 
+// Xuất danh sách hóa đơn ra tệp CSV có lọc từ khóa và khoảng ngày (RBAC: Quản trị viên hoặc Bán hàng)
 OperationResult AppController::exportInvoicesCsv(const std::string& filePath,
                                                  const std::string& keyword,
                                                  const std::string& fromDate,
@@ -320,6 +343,7 @@ OperationResult AppController::exportInvoicesCsv(const std::string& filePath,
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " hóa đơn ra file:\n" + target);
 }
 
+// Xuất danh sách phiếu nhập kho ra tệp CSV có lọc từ khóa và khoảng ngày (RBAC: Quản trị viên hoặc Thủ kho)
 OperationResult AppController::exportGoodsReceiptsCsv(const std::string& filePath,
                                                       const std::string& keyword,
                                                       const std::string& fromDate,
@@ -351,6 +375,7 @@ OperationResult AppController::exportGoodsReceiptsCsv(const std::string& filePat
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " phiếu nhập kho ra file:\n" + target);
 }
 
+// Xuất danh sách phiếu bảo hành ra tệp CSV có lọc từ khóa và trạng thái (RBAC: Quản trị viên hoặc Bán hàng)
 OperationResult AppController::exportWarrantiesCsv(const std::string& filePath,
                                                    const std::string& keyword,
                                                    int statusFilter) {
@@ -382,6 +407,7 @@ OperationResult AppController::exportWarrantiesCsv(const std::string& filePath,
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " phiếu bảo hành ra file:\n" + target);
 }
 
+// Xuất danh sách toàn bộ tài khoản hệ thống ra tệp CSV (RBAC: chỉ Quản trị viên)
 OperationResult AppController::exportAccountsCsv(const std::string& filePath) {
     if (!currentSession.isAuthenticated || !currentSession.isAdmin()) {
         return OperationResult::Fail("Chỉ Quản trị viên mới có quyền xuất danh sách tài khoản!");
@@ -397,6 +423,7 @@ OperationResult AppController::exportAccountsCsv(const std::string& filePath) {
     return OperationResult::Ok("Đã xuất " + std::to_string(list.size()) + " tài khoản ra file:\n" + target);
 }
 
+// Xuất báo cáo tổng hợp doanh thu & lợi nhuận ra tệp CSV sau khi kiểm tra hợp lệ khoảng ngày (RBAC: chỉ Quản trị viên)
 OperationResult AppController::exportRevenueReportCsv(const std::string& filePath,
                                                       const std::string& fromDate,
                                                       const std::string& toDate,
@@ -420,6 +447,7 @@ OperationResult AppController::exportRevenueReportCsv(const std::string& filePat
     return OperationResult::Ok("Đã xuất báo cáo doanh thu & lợi nhuận ra file:\n" + target);
 }
 
+// Xuất chứng từ hóa đơn định dạng TXT (RBAC + quyền sở hữu: chặn Thủ kho; Khách hàng chỉ xuất hóa đơn của mình)
 OperationResult AppController::exportInvoiceTxt(const std::string& filePath,
                                                 const std::string& invoiceId) {
     if (!currentSession.isAuthenticated || currentSession.isWarehouse()) {
@@ -450,6 +478,7 @@ OperationResult AppController::exportInvoiceTxt(const std::string& filePath,
     return OperationResult::Ok("Đã xuất hóa đơn " + inv.id + " ra file:\n" + target);
 }
 
+// Xuất phiếu đơn hàng định dạng TXT (yêu cầu đăng nhập; Khách hàng chỉ xuất đơn hàng của chính mình)
 OperationResult AppController::exportOrderTxt(const std::string& filePath,
                                               const std::string& orderId) {
     if (!currentSession.isAuthenticated) {
@@ -474,6 +503,7 @@ OperationResult AppController::exportOrderTxt(const std::string& filePath,
     return OperationResult::Ok("Đã xuất phiếu đơn hàng " + ord.id + " ra file:\n" + target);
 }
 
+// Xuất chứng từ phiếu nhập kho định dạng TXT kèm thông tin nhà cung cấp (RBAC: Quản trị viên hoặc Thủ kho)
 OperationResult AppController::exportGoodsReceiptTxt(const std::string& filePath,
                                                      const std::string& receiptId) {
     if (!currentSession.isAuthenticated ||
@@ -511,6 +541,7 @@ OperationResult AppController::exportGoodsReceiptTxt(const std::string& filePath
     return OperationResult::Ok("Đã xuất phiếu nhập kho " + found.id + " ra file:\n" + target);
 }
 
+// Xuất phiếu bảo hành định dạng TXT (RBAC + quyền sở hữu: chặn Thủ kho; Khách hàng chỉ xuất phiếu của chính mình)
 OperationResult AppController::exportWarrantyTxt(const std::string& filePath,
                                                  const std::string& warrantyId) {
     if (!currentSession.isAuthenticated || currentSession.isWarehouse()) {

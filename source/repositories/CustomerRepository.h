@@ -1,4 +1,13 @@
-// CUSTOMER REPOSITORY - Tầng truy xuất dữ liệu khách hàng
+/**
+ * @file CustomerRepository.h
+ * @brief Tầng truy xuất dữ liệu khách hàng (Customer).
+ *
+ * - Tệp dữ liệu quản lý: `data/people/Customers.txt` (12 cột theo `SchemaHelper::CUSTOMERS_HEADER`).
+ * - Cấu trúc lưu trên RAM: `Vector<Customer>` (mảng động tự cài đặt, lưu trực tiếp theo giá trị).
+ * - Cơ chế toàn vẹn dữ liệu: Ghi nguyên tử (Atomic Write qua `FileHelper::atomicWrite`) và
+ *   sao lưu snapshot RAM để rollback khi ghi tệp thất bại; hỗ trợ lọc UTF-8 BOM và kiểm tra
+ *   tương thích ngược schema header V1 qua `SchemaHelper::inspectFirstLine`.
+ */
 #ifndef CUSTOMERREPOSITORY_H
 #define CUSTOMERREPOSITORY_H
 
@@ -12,66 +21,71 @@
 #include "../utils/FileHelper.h"
 #include "../utils/SchemaHelper.h"
 
-// Tầng Repository: CHỈ chịu trách nhiệm nạp và lưu dữ liệu khách hàng từ/vào tệp tin.
-// Lưu trữ danh sách Customer trên RAM bằng Vector<Customer>.
+/**
+ * @class CustomerRepository
+ * @brief Quản lý nạp, lưu và CRUD danh sách khách hàng trên tệp `Customers.txt`.
+ *
+ * Tầng Repository chỉ xử lý lưu trữ và truy vấn cơ bản, tách biệt khỏi nghiệp vụ tầng Service.
+ * Các phép tìm kiếm theo ID, username, số điện thoại và họ tên có độ phức tạp tuyến tính O(N).
+ */
 class CustomerRepository {
 private:
-    std::string filePath;       // Đường dẫn đến file Customers.txt
-    Vector<Customer> customers; // Danh sách khách hàng trên RAM
-    bool loadAttempted = false; // Đã gọi loadFromFile() chưa
-    bool loadSucceeded = false; // Lần nạp gần nhất có đọc được dữ liệu không
+    std::string filePath;       // Đường dẫn tuyệt đối đã chuẩn hóa tới Customers.txt
+    Vector<Customer> customers; // Danh sách khách hàng lưu trên RAM
+    bool loadAttempted = false; // Cờ đánh dấu đã gọi loadFromFile() hay chưa
+    bool loadSucceeded = false; // Cờ đánh dấu lần nạp gần nhất thành công hay thất bại
 
-    // Tạo file mới với header nếu file chưa tồn tại
+    // Tạo tệp Customers.txt mới kèm header chuẩn 12 cột khi tệp chưa tồn tại
     bool createEmptyFile() const;
 
 public:
-    // Hàm dựng: nhận đường dẫn file (mặc định là path chuẩn)
+    // Khởi tạo Repository và chuẩn hóa đường dẫn tệp qua PathHelper
     CustomerRepository(std::string path = "data/people/Customers.txt");
 
-    // Nạp dữ liệu từ file vào RAM. Tự tạo file nếu chưa có.
+    // Nạp toàn bộ khách hàng từ tệp vào RAM (O(N)); xử lý UTF-8 BOM, CRLF và kiểm tra schema V1
     bool loadFromFile();
 
-    // Ghi toàn bộ danh sách RAM xuống file (ghi đè).
+    // Ghi toàn bộ danh sách RAM xuống tệp qua cơ chế Atomic Write (O(N))
     bool saveToFile() const;
     const std::string& getFilePath() const { return filePath; }
 
-    // true nếu đã gọi loadFromFile() nhưng KHÔNG đọc/tạo được file dữ liệu (xác thực phải báo lỗi lưu trữ,
-    // không được coi như "tài khoản không tồn tại")
+    // Trả về true nếu đã gọi loadFromFile() nhưng không đọc/tạo được tệp dữ liệu
+    // (dùng để tầng xác thực báo lỗi lưu trữ thay vì hiểu nhầm là tài khoản không tồn tại)
     bool hasLoadError() const { return loadAttempted && !loadSucceeded; }
 
-    // Trả về toàn bộ danh sách (chỉ đọc / cho phép sửa)
+    // Truy xuất toàn bộ danh sách khách hàng trên RAM (O(1))
     const Vector<Customer>& getAll() const;
     Vector<Customer>& getAll();
 
-    // Tìm theo ID khách hàng
+    // Tìm khách hàng theo mã ID; trả về con trỏ vào phần tử trên RAM hoặc nullptr (O(N))
     Customer* findById(const std::string& id);
     const Customer* findById(const std::string& id) const;
 
-    // Tìm theo username tài khoản (dùng cho đăng nhập)
+    // Tìm khách hàng theo tên đăng nhập username (O(N))
     Customer* findByUsername(const std::string& username);
     const Customer* findByUsername(const std::string& username) const;
 
-    // Tìm theo số điện thoại (khóa định danh tài khoản)
+    // Tìm khách hàng theo số điện thoại định danh (O(N))
     Customer* findByPhone(const std::string& phone);
     const Customer* findByPhone(const std::string& phone) const;
 
-    // Tìm kiếm theo tên (không phân biệt hoa thường)
+    // Tìm kiếm khách hàng theo họ tên chứa từ khóa, không phân biệt hoa thường (O(N))
     Vector<Customer> searchByName(const std::string& keyword) const;
 
-    // CRUD: Thêm, cập nhật, xóa
+    // CRUD kèm đồng bộ đĩa ngay và rollback snapshot RAM nếu saveToFile() thất bại (O(N))
     bool addCustomer(const Customer& cust);
     bool updateCustomer(const Customer& updatedCust);
     bool deleteCustomer(const std::string& id);
 
-    // Kiểm tra ID / username / số điện thoại có tồn tại không
+    // Kiểm tra sự tồn tại theo ID / username / số điện thoại (O(N))
     bool existsById(const std::string& id) const;
     bool existsByUsername(const std::string& username) const;
     bool existsByPhone(const std::string& phone) const;
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT CHI TIẾT =================
 
-// Tạo file Customers.txt mới với header chuẩn (12 cột)
+// Tạo tệp Customers.txt mới với dòng tiêu đề chuẩn 12 cột
 inline bool CustomerRepository::createEmptyFile() const {
     return FileHelper::createEmptyFileWithHeader(
         filePath,
@@ -82,9 +96,10 @@ inline bool CustomerRepository::createEmptyFile() const {
 inline CustomerRepository::CustomerRepository(std::string path)
     : filePath(PathHelper::resolveDataPath(path)) {}
 
-// Nạp dữ liệu từ Customers.txt vào RAM
-// - Nếu file không tồn tại: tự tạo file mới và trả về true (danh sách rỗng)
-// - Nếu một dòng bị lỗi: in cảnh báo, bỏ qua và đọc tiếp
+// Nạp dữ liệu từ Customers.txt vào RAM (O(N)):
+// - Tự tạo tệp rỗng kèm header nếu chưa tồn tại.
+// - Lọc UTF-8 BOM ở dòng đầu, kiểm tra header chuẩn/legacy V1 qua SchemaHelper.
+// - Cảnh báo an ninh nếu phát hiện mật khẩu chưa băm; bỏ qua dòng lỗi để đọc tiếp.
 inline bool CustomerRepository::loadFromFile() {
     loadAttempted = true;
     loadSucceeded = false;
@@ -145,10 +160,10 @@ inline bool CustomerRepository::loadFromFile() {
     return true;
 }
 
-// Ghi toàn bộ danh sách customers xuống file (ghi đè)
+// Ghi toàn bộ danh sách khách hàng xuống tệp qua cơ chế Atomic Write (O(N))
 inline bool CustomerRepository::saveToFile() const {
     return FileHelper::atomicWrite(filePath, [&](std::ofstream& file) {
-        // Header khớp với định dạng Customer::toFileString() (12 cột)
+        // Ghi dòng tiêu đề khớp định dạng Customer::toFileString() (12 cột)
         file << SchemaHelper::CUSTOMERS_HEADER << "\n";
         for (int i = 0; i < customers.getSize(); ++i) {
             file << customers[i].toFileString() << "\n";
@@ -160,7 +175,7 @@ inline bool CustomerRepository::saveToFile() const {
 inline const Vector<Customer>& CustomerRepository::getAll() const { return customers; }
 inline Vector<Customer>& CustomerRepository::getAll() { return customers; }
 
-// Tìm Customer theo ID
+// Tìm Customer theo ID bằng duyệt tuyến tính O(N)
 inline Customer* CustomerRepository::findById(const std::string& id) {
     for (int i = 0; i < customers.getSize(); ++i) {
         if (customers[i].getID() == id) return &customers[i];
@@ -175,7 +190,7 @@ inline const Customer* CustomerRepository::findById(const std::string& id) const
     return nullptr;
 }
 
-// Tìm Customer theo username (dùng để xác thực đăng nhập)
+// Tìm Customer theo username bằng duyệt tuyến tính O(N)
 inline Customer* CustomerRepository::findByUsername(const std::string& username) {
     for (int i = 0; i < customers.getSize(); ++i) {
         if (customers[i].getAccount().getUsername() == username) return &customers[i];
@@ -190,7 +205,7 @@ inline const Customer* CustomerRepository::findByUsername(const std::string& use
     return nullptr;
 }
 
-// Tìm Customer theo số điện thoại (khóa định danh tài khoản)
+// Tìm Customer theo số điện thoại bằng duyệt tuyến tính O(N)
 inline Customer* CustomerRepository::findByPhone(const std::string& phone) {
     for (int i = 0; i < customers.getSize(); ++i) {
         if (customers[i].getPhoneNumber() == phone) return &customers[i];
@@ -209,7 +224,7 @@ inline bool CustomerRepository::existsByPhone(const std::string& phone) const {
     return findByPhone(phone) != nullptr;
 }
 
-// Tìm kiếm theo tên khách hàng (không phân biệt hoa thường)
+// Tìm kiếm theo họ tên khách hàng, không phân biệt hoa thường (O(N))
 inline Vector<Customer> CustomerRepository::searchByName(const std::string& keyword) const {
     Vector<Customer> result;
     for (int i = 0; i < customers.getSize(); ++i) {
@@ -220,7 +235,7 @@ inline Vector<Customer> CustomerRepository::searchByName(const std::string& keyw
     return result;
 }
 
-// Thêm khách hàng mới (kiểm tra ID trùng trước, rollback RAM nếu ghi file thất bại)
+// Thêm khách hàng mới (kiểm tra trùng ID trước, rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool CustomerRepository::addCustomer(const Customer& cust) {
     if (existsById(cust.getID())) {
         std::cerr << "[Canh bao] ID khach hang da ton tai: " << cust.getID() << std::endl;
@@ -229,20 +244,20 @@ inline bool CustomerRepository::addCustomer(const Customer& cust) {
     Vector<Customer> backup = customers;
     customers.push_back(cust);
     if (!saveToFile()) {
-        customers = backup; // Rollback RAM
+        customers = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
         return false;
     }
     return true;
 }
 
-// Cập nhật khách hàng theo ID (rollback RAM nếu ghi file thất bại)
+// Cập nhật khách hàng theo ID (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool CustomerRepository::updateCustomer(const Customer& updatedCust) {
     for (int i = 0; i < customers.getSize(); ++i) {
         if (customers[i].getID() == updatedCust.getID()) {
             Vector<Customer> backup = customers;
             customers[i] = updatedCust;
             if (!saveToFile()) {
-                customers = backup; // Rollback RAM
+                customers = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
                 return false;
             }
             return true;
@@ -252,14 +267,14 @@ inline bool CustomerRepository::updateCustomer(const Customer& updatedCust) {
     return false;
 }
 
-// Xóa khách hàng theo ID (rollback RAM nếu ghi file thất bại)
+// Xóa khách hàng theo ID (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool CustomerRepository::deleteCustomer(const std::string& id) {
     for (int i = 0; i < customers.getSize(); ++i) {
         if (customers[i].getID() == id) {
             Vector<Customer> backup = customers;
             customers.removeAt(i);
             if (!saveToFile()) {
-                customers = backup; // Rollback RAM
+                customers = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
                 return false;
             }
             return true;

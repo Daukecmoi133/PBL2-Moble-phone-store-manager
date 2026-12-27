@@ -35,21 +35,24 @@
 
 /**
  * @file DataMigrator.h
- * @brief Bộ di trú dữ liệu idempotent (v1/v2 -> v3) kèm kiểm đếm bản ghi TRƯỚC/SAU.
+ * @brief Hạ tầng di trú lược đồ dữ liệu idempotent (v1/v2 -> v3) trong 1 giao dịch nguyên tử kèm đối chiếu số bản ghi.
  *
- * Bảo đảm:
- *  - Nếu schema_version >= CURRENT_SCHEMA_VERSION: KHÔNG ghi lại bất kỳ file nào (idempotent 100%).
- *  - Nếu cần di trú v1/v2 -> v3:
- *      + Toàn bộ 19 file dữ liệu nằm trong 1 FileTransaction duy nhất.
- *      + Chuẩn hóa header v2/v3 (Customers 12 cột, Employee 13 cột, Orders 14 cột, Invoices 11 cột...).
- *      + Backfill giá vốn snapshot unitCost vào Order/Invoice chưa có từ Products.txt; giữ nguyên trạng thái LEGACY|0 cho hóa đơn cũ trước VAT.
- *      + Bổ sung vat_rate|0.08 vào StoreSettings.txt nếu chưa có và cập nhật schema_version|3.
- *      + Nạp lại toàn bộ file từ đĩa sau khi ghi để đối chiếu số bản ghi TRƯỚC == SAU; rollback nếu sai lệch.
+ * Cơ chế bảo vệ toàn vẹn dữ liệu:
+ *  - Tính lũy đẳng (Idempotent 100%): Nếu `schema_version >= CURRENT_SCHEMA_VERSION`, bỏ qua hoàn toàn
+ *    và không ghi đè bất kỳ tệp nào trên đĩa.
+ *  - Tính nguyên tử đa tệp: Khi nâng cấp v1/v2 -> v3, gom toàn bộ tối đa 19 tệp dữ liệu vào đúng một
+ *    `FileTransaction` duy nhất; mọi lỗi ghi đĩa đều kích hoạt `rollback()` khôi phục trạng thái cũ.
+ *  - Bảo toàn ngữ nghĩa nghiệp vụ: Chuẩn hóa header lược đồ mới, backfill giá vốn snapshot `unitCost`
+ *    vào các dòng Order/Invoice chưa có từ `Products.txt`, giữ nguyên cờ `LEGACY|0` cho hóa đơn cũ
+ *    trước khi áp thuế VAT, bổ sung `vat_rate` và cập nhật `schema_version|3`.
+ *  - Hậu kiểm nghiêm ngặt: Nạp lại toàn bộ dữ liệu từ đĩa sau khi ghi để đối chiếu số bản ghi
+ *    TRƯỚC == KỲ VỌNG == SAU trên từng tệp; tự động `rollback()` nếu phát hiện bất kỳ sai lệch nào.
  */
 class DataMigrator {
 public:
     static constexpr int CURRENT_SCHEMA_VERSION = 3;
 
+    // Báo cáo đối chiếu số lượng bản ghi TRƯỚC / KỲ VỌNG / SAU của một tệp dữ liệu tham gia di trú
     struct FileCountReport {
         std::string relativePath;
         int beforeCount = 0;
@@ -60,6 +63,7 @@ public:
         std::string note;
     };
 
+    // Kết quả tổng hợp của một phiên chạy di trú lược đồ dữ liệu
     struct MigrationResult {
         bool success = false;
         bool migrated = false;
@@ -70,6 +74,7 @@ public:
     };
 
 private:
+    // Lớp bảo vệ theo mẫu RAII: tạm trỏ `PathHelper::dataRoot` sang thư mục cần di trú và tự khôi phục khi rời hàm
     struct PathRootGuard {
         std::string previousRoot;
         explicit PathRootGuard(const std::string& temporaryRoot)
@@ -85,6 +90,7 @@ private:
         }
     };
 
+    // Ghép đường dẫn thư mục gốc và đường dẫn tương đối của tệp dữ liệu
     static std::string joinPath(const std::string& root, const std::string& rel) {
         if (root.empty()) return rel;
         char last = root.back();
@@ -92,6 +98,7 @@ private:
         return root + "/" + rel;
     }
 
+    // Đọc các cặp khóa|giá trị thô trong `StoreSettings.txt` (bỏ qua BOM/header, gộp khóa trùng)
     static Vector<std::pair<std::string, std::string>> readRawStoreSettings(const std::string& path) {
         Vector<std::pair<std::string, std::string>> pairs;
         std::ifstream file(path);
@@ -141,6 +148,7 @@ private:
         return pairs;
     }
 
+    // Ghi nguyên tử `StoreSettings.txt` kèm dòng header chuẩn và thoát ký tự phân tách
     static bool writeRawStoreSettings(
         const std::string& path,
         const Vector<std::pair<std::string, std::string>>& pairs) {
@@ -154,6 +162,7 @@ private:
         });
     }
 
+    // Đọc bảng liên kết Nhà cung cấp - Sản phẩm (`SupplierProducts.txt`) tương thích cả bản có/không có header
     static Vector<std::pair<std::string, std::string>> readSupplierProducts(const std::string& path) {
         Vector<std::pair<std::string, std::string>> pairs;
         std::ifstream mf(path);
@@ -193,6 +202,7 @@ private:
         return pairs;
     }
 
+    // Ghi nguyên tử bảng liên kết `SupplierProducts.txt` theo header chuẩn mới
     static bool writeSupplierProducts(
         const std::string& path,
         const Vector<std::pair<std::string, std::string>>& pairs) {
@@ -206,6 +216,7 @@ private:
         });
     }
 
+    // Đọc danh sách dòng sạch (loại bỏ BOM, CR và dòng trống) cho các tệp cấu hình/bộ đếm đơn giản
     static Vector<std::string> readRawLinesClean(const std::string& path) {
         Vector<std::string> lines;
         std::ifstream in(path);
@@ -222,6 +233,7 @@ private:
         return lines;
     }
 
+    // Ghi nguyên tử danh sách dòng sạch với kết thúc dòng LF thống nhất
     static bool writeRawLinesClean(const std::string& path, const Vector<std::string>& lines) {
         return FileHelper::atomicWrite(path, [&](std::ofstream& out) {
             for (const auto& l : lines) {
@@ -231,6 +243,7 @@ private:
         });
     }
 
+    // Đọc và phân tích mốc đồng hồ mô phỏng trong `realTime.txt`
     static bool readRealTimeValue(const std::string& path, DateTime& outDt) {
         std::ifstream in(path);
         if (!in.is_open()) return false;
@@ -243,6 +256,7 @@ private:
         return false;
     }
 
+    // Ghi nguyên tử mốc đồng hồ mô phỏng về chuẩn `"DD/MM/YYYY HH:MM:SS"`
     static bool writeRealTimeValue(const std::string& path, const DateTime& dt) {
         return FileHelper::atomicWrite(path, [&](std::ofstream& out) {
             out << dt.toString() << "\n";
@@ -250,6 +264,7 @@ private:
         });
     }
 
+    // Đếm số điện thoại có khối thông số kỹ thuật chi tiết được ghép từ `Thongsokythuat.txt`
     static int countDetailedSpecPhones(const PhoneRepository& repo) {
         int count = 0;
         const Vector<Phone>& all = repo.getAll();
@@ -261,6 +276,7 @@ private:
         return count;
     }
 
+    // Quét và thống kê số bản ghi thực tế của toàn bộ 19 tệp dữ liệu từ đĩa để đối chiếu TRƯỚC/SAU
     static Vector<FileCountReport> collectCurrentCounts(const std::string& dataRoot) {
         namespace fs = std::filesystem;
         std::error_code ec;
@@ -356,6 +372,7 @@ private:
     }
 
 public:
+    // Đọc phiên bản lược đồ hiện tại (`schema_version`) trong `system/StoreSettings.txt` (mặc định v1 nếu chưa có)
     static int readSchemaVersion(const std::string& dataRoot) {
         const std::string settingsPath = joinPath(dataRoot, "system/StoreSettings.txt");
         auto pairs = readRawStoreSettings(settingsPath);
@@ -371,6 +388,11 @@ public:
         return 1;
     }
 
+    /**
+     * @brief Thực thi quy trình di trú dữ liệu lên `CURRENT_SCHEMA_VERSION` theo 4 bước an toàn:
+     *        (1) Nạp toàn bộ dữ liệu & backfill `unitCost`, (2) Mở 1 `FileTransaction`,
+     *        (3) Ghi toàn bộ tệp chuẩn mới, (4) Đọc lại từ đĩa đối chiếu số bản ghi TRƯỚC/SAU và commit/rollback.
+     */
     static MigrationResult migrateToLatest(const std::string& dataRoot) {
         MigrationResult res;
         namespace fs = std::filesystem;
@@ -546,7 +568,7 @@ public:
             return res;
         }
 
-        // 3. Ghi toàn bộ theo chuẩn v2
+        // 3. Ghi toàn bộ tệp theo chuẩn lược đồ mới nhất
         bool allSaved = true;
         auto checkSave = [&](bool ok, const std::string& label) {
             if (!ok) {
@@ -630,6 +652,7 @@ public:
         return res;
     }
 
+    // In bảng báo cáo đối chiếu số bản ghi TRƯỚC / KỲ VỌNG / SAU của quá trình di trú
     static void printReport(const MigrationResult& res, std::ostream& out = std::cout) {
         out << "[DataMigrator] schema_version: v" << res.versionBefore
             << " -> v" << res.versionAfter

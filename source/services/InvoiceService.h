@@ -1,7 +1,19 @@
+// ============================================================================
 // INVOICE SERVICE - Tầng nghiệp vụ quản lý hóa đơn thanh toán
-// InvoiceService tạo hóa đơn từ đơn hàng đã xác nhận, liên kết khách hàng và
-// nhân viên. Business rule: Mỗi đơn hàng chỉ được có tối đa 1 hóa đơn (one
-// invoice per order).
+// ----------------------------------------------------------------------------
+// Vai trò:
+// - Xuất hóa đơn từ đơn hàng đã xác nhận/hoàn tất, liên kết khách hàng và nhân
+//   viên lập hóa đơn, đồng thời cung cấp các thao tác tra cứu và quản trị hóa đơn.
+// Cấu trúc dữ liệu tự cài đặt sử dụng:
+// - Vector: lưu trữ và lọc danh sách hóa đơn, chi tiết đơn hàng khi sinh mã và
+//   truy vấn theo khách hàng/nhân viên.
+// Ràng buộc nghiệp vụ cốt lõi:
+// - Quan hệ 1-1: mỗi đơn hàng chỉ được xuất tối đa 1 hóa đơn (one invoice per order).
+// - Chỉ cho phép xuất hóa đơn từ đơn hàng ở trạng thái CONFIRMED hoặc COMPLETED.
+// - Tiền chiết khấu không âm và không vượt quá tổng tạm tính (subtotal) đơn hàng.
+// - Kế thừa nguyên vẹn chi tiết kèm COGS snapshot (unitCost) và cấu hình thuế VAT
+//   từ Order (chứng từ cũ pre-VAT giữ nguyên vatApplied = false, không tính lại VAT).
+// ============================================================================
 #ifndef INVOICESERVICE_H
 #define INVOICESERVICE_H
 
@@ -20,14 +32,14 @@
 #include <string>
 
 
-// Tầng Service: Nghiệp vụ tạo, tra cứu và quản lý hóa đơn thanh toán.
-// Đảm bảo: một đơn hàng chỉ có một hóa đơn; chỉ tạo được từ đơn
-// CONFIRMED/COMPLETED.
+// Tầng Service: Nghiệp vụ xuất, tra cứu và quản lý hóa đơn thanh toán.
+// Ràng buộc chính: một đơn hàng tối đa một hóa đơn; chỉ xuất từ đơn CONFIRMED/COMPLETED.
 class InvoiceService {
 private:
   InvoiceRepository &invoiceRepo;
   OrderRepository &orderRepo;
 
+  // Sinh mã hóa đơn mới theo định dạng INV-ddmmyyyy-000001
   bool generateInvoiceId(std::string &id, std::string &errorMessage) const;
 
 public:
@@ -36,23 +48,24 @@ public:
   const Vector<Invoice> &getAll() const;
   InvoiceRepository &getRepository() { return invoiceRepo; }
   const InvoiceRepository &getRepository() const { return invoiceRepo; }
+  // Nạp lại danh sách hóa đơn từ tệp lưu trữ
   void reload() { invoiceRepo.loadFromFile(); }
 
+  // Tra cứu hóa đơn theo mã hóa đơn hoặc theo mã đơn hàng gắn kết
   Invoice *getById(const std::string &invoiceId);
   Invoice *getByOrderId(const std::string &orderId);
 
-  // Lọc hóa đơn theo khách hàng / nhân viên
+  // Lọc danh sách hóa đơn theo mã khách hàng hoặc mã nhân viên lập hóa đơn
   Vector<Invoice> getByCustomerId(const std::string &customerId) const;
   Vector<Invoice> getByEmployeeId(const std::string &employeeId) const;
 
   // ==== NGHIỆP VỤ CỐT LÕI ====
 
-  // Tạo hóa đơn từ đơn hàng đã xác nhận
-  // Business rules:
-  //   - orderId phải tồn tại và ở trạng thái CONFIRMED/COMPLETED
-  //   - Mỗi orderId chỉ được xuất 1 hóa đơn (one invoice per order)
-  //   - employeeId, paymentMethod phải hợp lệ
-  //   - discountAmount không được âm và không vượt subtotal
+  // Xuất hóa đơn từ đơn hàng đã xác nhận/hoàn tất:
+  //   - orderId tồn tại và đang ở trạng thái CONFIRMED hoặc COMPLETED
+  //   - Mỗi orderId chỉ được xuất tối đa 1 hóa đơn
+  //   - employeeId không rỗng; discountAmount hợp lệ trong [0, subtotal]
+  //   - Kế thừa unitCost snapshot và thông số VAT từ đơn hàng gốc
   bool createInvoiceFromOrder(const std::string &orderId,
                               const std::string &employeeId,
                               PaymentMethod payMethod, double discountAmount,
@@ -62,7 +75,7 @@ public:
                               const std::string &employeeId,
                               PaymentMethod payMethod, double discountAmount);
 
-  // Xóa hóa đơn (hiếm khi dùng, cần quyền Admin)
+  // Xóa hóa đơn theo mã (thao tác quản trị nhạy cảm, chỉ dành cho quyền Admin)
   bool deleteInvoice(const std::string &invoiceId, std::string &errorMessage);
 };
 
@@ -109,13 +122,12 @@ InvoiceService::getByEmployeeId(const std::string &employeeId) const {
   return invoiceRepo.findByEmployeeId(employeeId);
 }
 
-// Tạo hóa đơn từ đơn hàng đã xác nhận
-// Business rules được kiểm tra theo thứ tự:
-//  1. orderId không rỗng, tồn tại trong hệ thống
-//  2. Trạng thái đơn phải là CONFIRMED hoặc COMPLETED (đã xử lý)
-//  3. Chưa có hóa đơn nào cho orderId này (one invoice per order)
+// Tạo hóa đơn từ đơn hàng đã xác nhận/hoàn tất theo 5 quy tắc nghiệp vụ:
+//  1. orderId không rỗng và tồn tại trong hệ thống
+//  2. Trạng thái đơn là CONFIRMED hoặc COMPLETED
+//  3. Chưa từng xuất hóa đơn cho orderId này (quan hệ 1-1)
 //  4. employeeId không rỗng
-//  5. discountAmount không âm, không vượt subtotal đơn hàng
+//  5. discountAmount nằm trong khoảng [0, subtotal] của đơn hàng
 inline bool InvoiceService::createInvoiceFromOrder(
     const std::string &orderId, const std::string &employeeId,
     PaymentMethod payMethod, double discountAmount, std::string &errorMessage) {
@@ -203,7 +215,7 @@ inline bool InvoiceService::createInvoiceFromOrder(
                                 err);
 }
 
-// Xóa hóa đơn (tối thiểu, cần xem xét policy nghiệp vụ khi triển khai thực tế)
+// Xóa hóa đơn theo mã (cần cân nhắc chặt chẽ chính sách kế toán khi dùng thực tế)
 inline bool InvoiceService::deleteInvoice(const std::string &invoiceId,
                                           std::string &errorMessage) {
   if (invoiceRepo.findById(invoiceId) == nullptr) {

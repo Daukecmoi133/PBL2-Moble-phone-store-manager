@@ -1,4 +1,14 @@
-// ĐỐI TƯỢNG NHÂN VIÊN
+/*
+ * Tệp: Employee.h
+ * Vai trò OOP: Lớp cơ sở trừu tượng (Abstract Base Class) `Employee` kế thừa từ `People`
+ *              và hợp thành với `Account`, thể hiện rõ tính trừu tượng và đa hình thông qua
+ *              3 phương thức thuần ảo: `getRole()`, `getRoleType()`, và `clone()` (mẫu Prototype).
+ *              Các lớp dẫn xuất cụ thể: `AdminEmployee`, `SalesEmployee`, `WarehouseEmployee`.
+ *              Cung cấp Factory Method `fromFileLine` cấp phát đúng lớp con theo mã chức vụ.
+ * Định dạng tệp `Employee.txt` (13 cột phân tách bằng '|', tương thích ngược bản ghi 10–12 cột):
+ *   id|firstName|middleName|lastName|phoneNumber|email|username|passwordHash|role|address|salary|accountId|active
+ *   (Quy ước mã cột role: 1 = Admin, 2 = Bán hàng, 3 = Kho)
+ */
 #ifndef EMPLOYEE_H
 #define EMPLOYEE_H
 
@@ -7,107 +17,104 @@
 #include "../utils/StringHelper.h"
 #include "../utils/TextCodec.h"
 
+// Lớp trừu tượng đại diện cho nhân viên hệ thống (không thể khởi tạo trực tiếp)
 class Employee : public People {
 protected:
-    Account account; // Tài khoản đăng nhập của nhân viên
-    double salary;   // Mức lương cơ bản
+    Account account; // Tài khoản đăng nhập và quyền hạn của nhân viên (quan hệ hợp thành)
+    double salary;   // Mức lương cơ bản (VNĐ)
 
 public:
     Employee(); // Hàm dựng mặc định
     Employee(std::string id, Name name, std::string phone, std::string email, 
              std::string address, std::string username, std::string password, 
-             RoleType roleType, double salary = 0.0); // Hàm dựng đủ tham số
-    virtual ~Employee() = default; // Hàm hủy ảo đảm bảo hủy đúng đối tượng lớp dẫn xuất
-    Employee(const Employee&) = default;
-    Employee& operator=(const Employee&) = default;
-    virtual Employee* clone() const = 0; // Tạo bản sao đa hình an toàn khi cập nhật hồ sơ
+             RoleType roleType, double salary = 0.0); // Hàm dựng khởi tạo đầy đủ thông tin nhân viên
+    virtual ~Employee() = default; // Hàm hủy ảo bảo đảm giải phóng đúng lớp con qua con trỏ Employee*
+    Employee(const Employee&) = default; // Hàm dựng sao chép mặc định phục vụ clone() của lớp con
+    Employee& operator=(const Employee&) = default; // Toán tử gán sao chép mặc định
 
-    Account& getAccount(); // Hàm trả về tài khoản nhân viên - cho phép sửa
-    const Account& getAccount() const; // Hàm trả về tài khoản nhân viên - chỉ đọc
-    void setAccount(const Account& acc); // Hàm gán tài khoản nhân viên
+    // Mẫu thiết kế Prototype: tạo bản sao đa hình trên heap, tránh cắt xén đối tượng (object slicing)
+    virtual Employee* clone() const = 0;
 
-    double getSalary() const; // Hàm trả về mức lương
-    void setSalary(double s); // Hàm gán mức lương
+    // Truy xuất và cập nhật tài khoản, mức lương
+    Account& getAccount();               // Lấy tham chiếu tài khoản để chỉnh sửa
+    const Account& getAccount() const;   // Lấy tham chiếu hằng tài khoản (chỉ đọc)
+    void setAccount(const Account& acc); // Gán đối tượng tài khoản mới
 
-    // Phương thức thuần ảo biểu diễn tính Đa hình (Polymorphism)
-    virtual std::string getRole() const = 0; // Phương thức thuần ảo trả về chuỗi tên chức vụ
-    virtual RoleType getRoleType() const = 0; // Phương thức thuần ảo trả về loại chức vụ RoleType
+    double getSalary() const; // Lấy mức lương cơ bản
+    void setSalary(double s); // Cập nhật mức lương cơ bản
 
-    virtual std::string toFileString() const; // Hàm chuyển thông tin nhân viên thành định dạng lưu file
+    // Hai phương thức thuần ảo định danh chức vụ đa hình theo từng lớp con
+    virtual std::string getRole() const = 0;  // Trả về tên chức vụ hiển thị tiếng Việt
+    virtual RoleType getRoleType() const = 0; // Trả về mã enum RoleType tương ứng
 
-    // Đọc và phân tích một dòng từ Employee.txt, tạo đối tượng Employee*
-    // Caller phải tự quản lý vòng đời của con trỏ (delete sau khi dùng)
+    // Tuần tự hóa thông tin nhân viên thành dòng lưu tệp Employee.txt (có thể ghi đè ở lớp con)
+    virtual std::string toFileString() const;
+
+    // Factory Method: đọc dòng từ Employee.txt và cấp phát đúng đối tượng lớp dẫn xuất (Admin/Sales/Warehouse).
+    // Lưu ý quản lý bộ nhớ: bên gọi chịu trách nhiệm giải phóng (delete) con trỏ trả về khi không còn dùng.
     static Employee* fromFileLine(const std::string& line);
 };
 
-// Role ADMIN - Quản trị viên cửa hàng (kế thừa từ Employee)
+// Lớp dẫn xuất cụ thể: Quản trị viên cửa hàng (RoleType::ADMIN)
 class AdminEmployee : public Employee { 
 public:
-    AdminEmployee(); // Hàm dựng mặc định cho Quản trị viên
+    AdminEmployee(); // Hàm dựng mặc định với vai trò Quản trị viên
     AdminEmployee(std::string id, Name name, std::string phone, std::string email, 
                   std::string address, std::string username, std::string password, double salary = 0.0); // Hàm dựng đủ tham số
 
-    std::string getRole() const override; // Ghi đè phương thức trả về tên chức danh Admin
-    RoleType getRoleType() const override; // Ghi đè phương thức trả về mã RoleType::ADMIN
-    Employee* clone() const override; // Tạo bản sao đa hình của quản trị viên
+    std::string getRole() const override;  // Ghi đè trả về tên chức vụ Quản trị viên
+    RoleType getRoleType() const override; // Ghi đè trả về RoleType::ADMIN
+    Employee* clone() const override;      // Mẫu Prototype: sao chép đa hình AdminEmployee
 };
 
-// Role SALESEMPLOYEE - Nhân viên bán hàng (kế thừa từ Employee)
+// Lớp dẫn xuất cụ thể: Nhân viên bán hàng (RoleType::SALE_EMPLOYEE)
 class SalesEmployee : public Employee {
 public:
-    SalesEmployee(); // Hàm dựng mặc định cho Nhân viên bán hàng
+    SalesEmployee(); // Hàm dựng mặc định với vai trò Nhân viên bán hàng
     SalesEmployee(std::string id, Name name, std::string phone, std::string email, 
                   std::string address, std::string username, std::string password, double salary = 0.0); // Hàm dựng đủ tham số
 
-    std::string getRole() const override; // Ghi đè phương thức trả về tên chức danh Nhân viên bán hàng
-    RoleType getRoleType() const override; // Ghi đè phương thức trả về mã RoleType::SALE_EMPLOYEE
-    Employee* clone() const override; // Tạo bản sao đa hình của nhân viên bán hàng
+    std::string getRole() const override;  // Ghi đè trả về tên chức vụ Nhân viên bán hàng
+    RoleType getRoleType() const override; // Ghi đè trả về RoleType::SALE_EMPLOYEE
+    Employee* clone() const override;      // Mẫu Prototype: sao chép đa hình SalesEmployee
 };
 
-// Role WAREHOUSEEMPLOYEE - Nhân viên kho (kế thừa từ Employee)
+// Lớp dẫn xuất cụ thể: Nhân viên quản lý kho (RoleType::WAREHOUSE_EMPLOYEE)
 class WarehouseEmployee : public Employee {
 public:
-    WarehouseEmployee(); // Hàm dựng mặc định cho Nhân viên kho
+    WarehouseEmployee(); // Hàm dựng mặc định với vai trò Nhân viên kho
     WarehouseEmployee(std::string id, Name name, std::string phone, std::string email, 
                       std::string address, std::string username, std::string password, double salary = 0.0); // Hàm dựng đủ tham số
 
-    std::string getRole() const override; // Ghi đè phương thức trả về tên chức danh Nhân viên kho
-    RoleType getRoleType() const override; // Ghi đè phương thức trả về mã RoleType::WAREHOUSE_EMPLOYEE
-    Employee* clone() const override; // Tạo bản sao đa hình của nhân viên kho
+    std::string getRole() const override;  // Ghi đè trả về tên chức vụ Nhân viên kho
+    RoleType getRoleType() const override; // Ghi đè trả về RoleType::WAREHOUSE_EMPLOYEE
+    Employee* clone() const override;      // Mẫu Prototype: sao chép đa hình WarehouseEmployee
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT LỚP EMPLOYEE & CÁC LỚP DẪN XUẤT =================
 
-// --- Employee ---
+// --- Cài đặt Employee ---
 
-// Hàm dựng mặc định
 inline Employee::Employee() 
     : People(), account("", "", RoleType::SALE_EMPLOYEE), salary(0.0) {}
 
-// Hàm dựng đủ tham số
 inline Employee::Employee(std::string id, Name name, std::string phone, std::string email, 
                           std::string address, std::string username, std::string password, 
                           RoleType roleType, double salary)
     : People(id, name, phone, email, address), 
       account(username, password, roleType), salary(salary) {}
 
-// Hàm trả về tài khoản - cho phép thay đổi
 inline Account& Employee::getAccount() { return account; }
-
-// Hàm trả về tài khoản - không cho phép thay đổi
 inline const Account& Employee::getAccount() const { return account; }
-
-// Hàm setter tài khoản
 inline void Employee::setAccount(const Account& acc) { account = acc; }
 
-// Hàm getter / setter cho mức lương
 inline double Employee::getSalary() const { return salary; }
 inline void Employee::setSalary(double s) { salary = s; }
 
-// Hàm chuyển thông tin nhân viên thành định dạng chuỗi lưu file Employee.txt
-// Format: id|firstName|middleName|lastName|phoneNumber|email|username|passwordHash|role|address|salary|accountId|active
+// Xuất dòng chuẩn 13 cột cho Employee.txt:
+// id|firstName|middleName|lastName|phoneNumber|email|username|passwordHash|role|address|salary|accountId|active
 inline std::string Employee::toFileString() const {
-    // FIX LỖI: Chuyển đổi RoleType sang mã file chuẩn (1=Admin, 2=Sale, 3=Warehouse) theo DATA_FORMAT_GUIDE.md
+    // Ánh xạ RoleType sang mã số lưu tệp chuẩn (1=Admin, 2=Bán hàng, 3=Kho)
     int fileRoleCode = 0;
     if (getRoleType() == RoleType::ADMIN) {
         fileRoleCode = 1;
@@ -132,20 +139,20 @@ inline std::string Employee::toFileString() const {
            (account.isActive() ? "1" : "0");
 }
 
-// Phân tích dòng dữ liệu từ Employee.txt, trả về con trỏ Employee* đúng kiểu
-// Note: Caller có trách nhiệm gọi delete sau khi sử dụng xong
+// Factory Method: phân tích dòng từ Employee.txt và khởi tạo đúng lớp dẫn xuất tương ứng.
+// Trả về nullptr nếu dòng lỗi, dữ liệu số không hợp lệ hoặc mã vai trò không xác định.
 inline Employee* Employee::fromFileLine(const std::string& line) {
     Vector<std::string> parts = TextCodec::splitFields(line, '|');
-    if (parts.getSize() < 10) return nullptr; // Dòng không hợp lệ
+    if (parts.getSize() < 10) return nullptr; // Dòng thiếu số cột tối thiểu
 
     std::string id       = StringHelper::trim(TextCodec::unescape(parts[0]));
     Name name(TextCodec::unescape(parts[1]), TextCodec::unescape(parts[2]), TextCodec::unescape(parts[3]));
     std::string phone    = StringHelper::trim(TextCodec::unescape(parts[4]));
     std::string email    = StringHelper::trim(TextCodec::unescape(parts[5]));
     std::string username = TextCodec::unescape(parts[6]);
-    std::string password = TextCodec::unescape(parts[7]); // Giá trị đã lưu: hash PBKDF2 hoặc plaintext cũ
+    std::string password = TextCodec::unescape(parts[7]); // Thông tin xác thực đã lưu: hash PBKDF2 hoặc plaintext cũ
     
-    // FIX LỖI: Bắt ngoại lệ chuyển đổi kiểu số an toàn, tránh crash ứng dụng khi gặp dữ liệu lỗi
+    // Chuyển đổi an toàn mã chức vụ và mức lương, bắt ngoại lệ để tránh dừng chương trình khi tệp hỏng
     int roleInt = 0;
     double salary = 0.0;
     try {
@@ -154,11 +161,11 @@ inline Employee* Employee::fromFileLine(const std::string& line) {
             salary = std::stod(StringHelper::trim(parts[10]));
         }
     } catch (...) {
-        return nullptr; // Dòng dữ liệu số không hợp lệ
+        return nullptr; // Dữ liệu số không hợp lệ
     }
     std::string address  = TextCodec::unescape(parts[9]);
 
-    // Mapper từ số role sang RoleType (1=Admin, 2=Sale, 3=Warehouse)
+    // Ánh xạ mã vai trò sang lớp dẫn xuất cụ thể (1=Admin, 2=Bán hàng, 3=Kho)
     Employee* employee = nullptr;
     if (roleInt == 1) {
         employee = new AdminEmployee(id, name, phone, email, address, username, password, salary);
@@ -171,30 +178,26 @@ inline Employee* Employee::fromFileLine(const std::string& line) {
         employee->getAccount().setID(StringHelper::trim(TextCodec::unescape(parts[11])));
     }
     if (employee != nullptr && parts.getSize() >= 13) {
-        // Chỉ "0" mới là tài khoản bị vô hiệu hóa; thiếu/giá trị khác = đang hoạt động
+        // Quy ước: chỉ "0" là tài khoản bị khóa; thiếu cột hoặc giá trị khác được hiểu là đang hoạt động
         employee->getAccount().setActive(StringHelper::trim(parts[12]) != "0");
     }
-    return employee; // Role không xác định
+    return employee; // Trả về nullptr nếu mã vai trò không khớp 1..3
 }
 
-// --- AdminEmployee ---
+// --- Cài đặt AdminEmployee ---
 
-// Hàm dựng mặc định Admin
 inline AdminEmployee::AdminEmployee() : Employee() {
     account.setRole(Role(RoleType::ADMIN));
 }
 
-// Hàm dựng đủ tham số Admin
 inline AdminEmployee::AdminEmployee(std::string id, Name name, std::string phone, std::string email, 
                                     std::string address, std::string username, std::string password, double salary)
     : Employee(id, name, phone, email, address, username, password, RoleType::ADMIN, salary) {}
 
-// Trả về tên hiển thị chức vụ Admin
 inline std::string AdminEmployee::getRole() const {
     return "Quản trị viên (Admin)";
 }
 
-// Trả về mã chức vụ Admin
 inline RoleType AdminEmployee::getRoleType() const {
     return RoleType::ADMIN;
 }
@@ -203,24 +206,20 @@ inline Employee* AdminEmployee::clone() const {
     return new AdminEmployee(*this);
 }
 
-// --- SalesEmployee ---
+// --- Cài đặt SalesEmployee ---
 
-// Hàm dựng mặc định Nhân viên bán hàng
 inline SalesEmployee::SalesEmployee() : Employee() {
     account.setRole(Role(RoleType::SALE_EMPLOYEE));
 }
 
-// Hàm dựng đủ tham số Nhân viên bán hàng
 inline SalesEmployee::SalesEmployee(std::string id, Name name, std::string phone, std::string email, 
                                     std::string address, std::string username, std::string password, double salary)
     : Employee(id, name, phone, email, address, username, password, RoleType::SALE_EMPLOYEE, salary) {}
 
-// Trả về tên hiển thị chức vụ Nhân viên bán hàng
 inline std::string SalesEmployee::getRole() const {
     return "Nhân viên Bán hàng";
 }
 
-// Trả về mã chức vụ Nhân viên bán hàng
 inline RoleType SalesEmployee::getRoleType() const {
     return RoleType::SALE_EMPLOYEE;
 }
@@ -229,24 +228,20 @@ inline Employee* SalesEmployee::clone() const {
     return new SalesEmployee(*this);
 }
 
-// --- WarehouseEmployee ---
+// --- Cài đặt WarehouseEmployee ---
 
-// Hàm dựng mặc định Nhân viên kho
 inline WarehouseEmployee::WarehouseEmployee() : Employee() {
     account.setRole(Role(RoleType::WAREHOUSE_EMPLOYEE));
 }
 
-// Hàm dựng đủ tham số Nhân viên kho
 inline WarehouseEmployee::WarehouseEmployee(std::string id, Name name, std::string phone, std::string email, 
                                             std::string address, std::string username, std::string password, double salary)
     : Employee(id, name, phone, email, address, username, password, RoleType::WAREHOUSE_EMPLOYEE, salary) {}
 
-// Trả về tên hiển thị chức vụ Nhân viên kho
 inline std::string WarehouseEmployee::getRole() const {
     return "Nhân viên Kho";
 }
 
-// Trả về mã chức vụ Nhân viên kho
 inline RoleType WarehouseEmployee::getRoleType() const {
     return RoleType::WAREHOUSE_EMPLOYEE;
 }

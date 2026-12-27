@@ -1,4 +1,16 @@
-// PHONE REPOSITORY - Tầng truy xuất dữ liệu sản phẩm điện thoại
+/**
+ * @file PhoneRepository.h
+ * @brief Tầng truy xuất dữ liệu sản phẩm điện thoại (Phone) và thông số kỹ thuật chi tiết.
+ *
+ * - Tệp dữ liệu quản lý:
+ *   + `data/Device/Products.txt` (9 cột theo `SchemaHelper::PRODUCTS_HEADER`).
+ *   + `data/Device/Thongsokythuat.txt` (khối văn bản nhiều dòng chứa thông số kỹ thuật chi tiết
+ *     gắn theo mã sản phẩm `PHN-xxxxxx|`).
+ * - Cấu trúc lưu trên RAM: `Vector<Phone>` (lưu trực tiếp theo giá trị).
+ * - Cơ chế toàn vẹn dữ liệu: Ghi nguyên tử (Atomic Write qua `FileHelper::atomicWrite`) cho cả
+ *   2 tệp, rollback snapshot RAM và hoàn tác `Products.txt` nếu ghi `Thongsokythuat.txt` thất bại;
+ *   hỗ trợ lọc UTF-8 BOM và kiểm tra header qua `SchemaHelper::inspectFirstLine`.
+ */
 #ifndef PHONEREPOSITORY_H
 #define PHONEREPOSITORY_H
 
@@ -12,61 +24,68 @@
 #include "../utils/FileHelper.h"
 #include "../utils/SchemaHelper.h"
 
-// Tầng Repository: CHỈ chịu trách nhiệm nạp và lưu dữ liệu sản phẩm từ/vào tệp tin.
-// Lưu trữ danh sách Phone trên RAM bằng Vector<Phone>.
+/**
+ * @class PhoneRepository
+ * @brief Quản lý nạp, lưu và CRUD danh sách sản phẩm điện thoại từ `Products.txt` và `Thongsokythuat.txt`.
+ *
+ * Các phép tìm kiếm theo ID, tên sản phẩm và hãng sản xuất sử dụng duyệt tuyến tính O(N).
+ */
 class PhoneRepository {
 private:
-    std::string filePath;    // Đường dẫn đến file Products.txt
-    std::string specificationsFilePath;
-    Vector<Phone> phones;    // Danh sách sản phẩm trên RAM
+    std::string filePath;               // Đường dẫn đã chuẩn hóa tới Products.txt
+    std::string specificationsFilePath; // Đường dẫn đã chuẩn hóa tới Thongsokythuat.txt
+    Vector<Phone> phones;               // Danh sách sản phẩm lưu trên RAM
 
-    // Tạo file mới với header nếu file chưa tồn tại
+    // Tạo tệp Products.txt mới kèm header chuẩn 9 cột khi tệp chưa tồn tại
     bool createEmptyFile() const;
+
+    // Nạp khối thông số kỹ thuật chi tiết từ Thongsokythuat.txt và ghép vào từng Phone theo ID
     void loadDetailedSpecifications();
 
 public:
-    // Hàm dựng: nhận đường dẫn file (mặc định là path chuẩn)
+    // Khởi tạo Repository và chuẩn hóa đường dẫn 2 tệp dữ liệu qua PathHelper
     PhoneRepository(
         std::string path = "data/Device/Products.txt",
         std::string specsPath = "data/Device/Thongsokythuat.txt");
 
-    // Nạp dữ liệu từ file vào RAM. Tự tạo file mới nếu file chưa tồn tại.
+    // Nạp sản phẩm từ Products.txt và thông số chi tiết từ Thongsokythuat.txt vào RAM;
+    // xử lý UTF-8 BOM, CRLF và kiểm tra header qua SchemaHelper
     bool loadFromFile();
 
-    // Ghi toàn bộ danh sách RAM xuống file (ghi đè).
+    // Ghi toàn bộ danh sách sản phẩm xuống Products.txt qua Atomic Write (O(N))
     bool saveToFile() const;
     const std::string& getFilePath() const { return filePath; }
     const std::string& getSpecificationsFilePath() const { return specificationsFilePath; }
 
-    // Trả về toàn bộ danh sách (chỉ đọc / cho phép sửa)
+    // Truy xuất toàn bộ danh sách sản phẩm trên RAM (O(1))
     const Vector<Phone>& getAll() const;
     Vector<Phone>& getAll();
 
-    // Tìm theo ID - trả về con trỏ (nullptr nếu không tìm thấy)
+    // Tìm sản phẩm theo ID; trả về con trỏ vào phần tử trên RAM hoặc nullptr (O(N))
     Phone* findById(const std::string& id);
     const Phone* findById(const std::string& id) const;
 
-    // Tìm kiếm theo tên (không phân biệt hoa thường, tìm substring)
+    // Tìm kiếm sản phẩm theo tên chứa từ khóa, không phân biệt hoa thường (O(N))
     Vector<Phone> searchByName(const std::string& keyword) const;
 
-    // Tìm kiếm theo hãng sản xuất
+    // Lọc sản phẩm theo hãng sản xuất, không phân biệt hoa thường (O(N))
     Vector<Phone> findByBrand(const std::string& brand) const;
 
-    // CRUD: Thêm, cập nhật, xóa (đều lưu file ngay sau khi thay đổi)
+    // CRUD kèm đồng bộ ngay cả 2 tệp và rollback snapshot RAM nếu ghi đĩa thất bại (O(N))
     bool addPhone(const Phone& phone);
     bool updatePhone(const Phone& updatedPhone);
     bool deletePhone(const std::string& id);
 
-    // Lưu thông số kỹ thuật chi tiết ra file Thongsokythuat.txt
+    // Ghi thông số kỹ thuật chi tiết xuống Thongsokythuat.txt qua Atomic Write (O(N))
     bool saveDetailedSpecifications() const;
 
-    // Kiểm tra ID có tồn tại không (tiện cho validation)
+    // Kiểm tra mã sản phẩm đã tồn tại hay chưa (O(N))
     bool existsById(const std::string& id) const;
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT CHI TIẾT =================
 
-// Tạo file mới với dòng header chuẩn
+// Tạo tệp Products.txt mới với dòng tiêu đề chuẩn 9 cột
 inline bool PhoneRepository::createEmptyFile() const {
     return FileHelper::createEmptyFileWithHeader(
         filePath,
@@ -78,9 +97,9 @@ inline PhoneRepository::PhoneRepository(std::string path, std::string specsPath)
     : filePath(PathHelper::resolveDataPath(path)),
       specificationsFilePath(PathHelper::resolveDataPath(specsPath)) {}
 
-// Nạp dữ liệu từ Products.txt vào RAM
-// - Nếu file không tồn tại: tự tạo file mới và trả về true (danh sách rỗng)
-// - Nếu một dòng bị lỗi: in cảnh báo, bỏ qua và đọc tiếp
+// Nạp dữ liệu từ Products.txt vào RAM rồi ghép thêm thông số chi tiết từ Thongsokythuat.txt:
+// - Tự tạo tệp rỗng kèm header nếu Products.txt chưa tồn tại.
+// - Lọc UTF-8 BOM, kiểm tra dòng đầu qua SchemaHelper, bỏ qua dòng lỗi định dạng.
 inline bool PhoneRepository::loadFromFile() {
     std::ifstream file(filePath);
     if (!file.is_open()) {
@@ -133,9 +152,9 @@ inline bool PhoneRepository::loadFromFile() {
     return true;
 }
 
-// Ghep moi khoi thong so voi san pham co ID tuong ung.
-// Noi dung chi tiet duoc giu trong Phone rieng, khong ghi de cot specifications
-// ngan trong Products.txt.
+// Ghép mỗi khối thông số kỹ thuật chi tiết từ Thongsokythuat.txt vào sản phẩm có ID tương ứng.
+// Nội dung chi tiết được lưu ở trường riêng của Phone, không ghi đè cột specifications tóm tắt
+// trong Products.txt. Độ phức tạp: O(L * N) với L là số khối ID trong tệp thông số.
 inline void PhoneRepository::loadDetailedSpecifications() {
     std::ifstream file(specificationsFilePath);
     if (!file.is_open()) {
@@ -213,10 +232,10 @@ inline void PhoneRepository::loadDetailedSpecifications() {
     saveCurrentDetails();
 }
 
-// Ghi toàn bộ danh sách phones xuống file (ghi đè an toàn qua Atomic File Write)
+// Ghi toàn bộ danh sách sản phẩm xuống Products.txt qua cơ chế Atomic Write (O(N))
 inline bool PhoneRepository::saveToFile() const {
     return FileHelper::atomicWrite(filePath, [&](std::ofstream& file) {
-        // Ghi header đúng với định dạng 9 cột
+        // Ghi dòng tiêu đề chuẩn 9 cột
         file << SchemaHelper::PRODUCTS_HEADER << "\n";
         for (int i = 0; i < phones.getSize(); ++i) {
             file << phones[i].toFileString() << "\n";
@@ -228,7 +247,7 @@ inline bool PhoneRepository::saveToFile() const {
 inline const Vector<Phone>& PhoneRepository::getAll() const { return phones; }
 inline Vector<Phone>& PhoneRepository::getAll() { return phones; }
 
-// Tìm Phone theo ID (trả về con trỏ trực tiếp vào RAM để có thể sửa)
+// Tìm Phone theo ID bằng duyệt tuyến tính O(N)
 inline Phone* PhoneRepository::findById(const std::string& id) {
     for (int i = 0; i < phones.getSize(); ++i) {
         if (phones[i].getID() == id) return &phones[i];
@@ -243,7 +262,7 @@ inline const Phone* PhoneRepository::findById(const std::string& id) const {
     return nullptr;
 }
 
-// Tìm kiếm theo tên sản phẩm (không phân biệt hoa thường)
+// Tìm kiếm theo tên sản phẩm, không phân biệt hoa thường (O(N))
 inline Vector<Phone> PhoneRepository::searchByName(const std::string& keyword) const {
     Vector<Phone> result;
     for (int i = 0; i < phones.getSize(); ++i) {
@@ -254,7 +273,7 @@ inline Vector<Phone> PhoneRepository::searchByName(const std::string& keyword) c
     return result;
 }
 
-// Lọc theo hãng sản xuất
+// Lọc sản phẩm theo hãng sản xuất, không phân biệt hoa thường (O(N))
 inline Vector<Phone> PhoneRepository::findByBrand(const std::string& brand) const {
     Vector<Phone> result;
     for (int i = 0; i < phones.getSize(); ++i) {
@@ -265,17 +284,18 @@ inline Vector<Phone> PhoneRepository::findByBrand(const std::string& brand) cons
     return result;
 }
 
-// Thêm sản phẩm mới và lưu ngay
+// Thêm sản phẩm mới và đồng bộ xuống cả Products.txt lẫn Thongsokythuat.txt;
+// rollback snapshot RAM (và hoàn tác Products.txt) nếu bất kỳ bước ghi đĩa nào thất bại
 inline bool PhoneRepository::addPhone(const Phone& phone) {
     if (existsById(phone.getID())) {
         std::cerr << "[Canh bao] ID da ton tai: " << phone.getID() << std::endl;
         return false;
     }
-    // FIX LỖI: Luu snapshot RAM de rollback neu ghi file that bai
+    // Lưu snapshot RAM để rollback nếu ghi tệp thất bại
     Vector<Phone> backup = phones;
     phones.push_back(phone);
     if (!saveToFile()) {
-        phones = backup; // Rollback
+        phones = backup; // Khôi phục snapshot RAM
         return false;
     }
     if (!phone.getDetailedSpecifications().empty() && !saveDetailedSpecifications()) {
@@ -286,11 +306,12 @@ inline bool PhoneRepository::addPhone(const Phone& phone) {
     return true;
 }
 
-// Cập nhật thông tin sản phẩm và lưu ngay
+// Cập nhật sản phẩm theo ID (giữ lại thông số chi tiết cũ nếu bản cập nhật bỏ trống);
+// rollback snapshot RAM và tệp Products.txt nếu ghi đĩa thất bại
 inline bool PhoneRepository::updatePhone(const Phone& updatedPhone) {
     for (int i = 0; i < phones.getSize(); ++i) {
         if (phones[i].getID() == updatedPhone.getID()) {
-            // FIX LỖI: Luu snapshot RAM de rollback neu ghi file that bai
+            // Lưu snapshot RAM để rollback nếu ghi tệp thất bại
             Vector<Phone> backup = phones;
             Phone replacement = updatedPhone;
             if (replacement.getDetailedSpecifications().empty()) {
@@ -299,7 +320,7 @@ inline bool PhoneRepository::updatePhone(const Phone& updatedPhone) {
             }
             phones[i] = replacement;
             if (!saveToFile()) {
-                phones = backup; // Rollback
+                phones = backup; // Khôi phục snapshot RAM
                 return false;
             }
             if (!saveDetailedSpecifications()) {
@@ -314,7 +335,7 @@ inline bool PhoneRepository::updatePhone(const Phone& updatedPhone) {
     return false;
 }
 
-// Lưu thông số kỹ thuật chi tiết ra file Thongsokythuat.txt
+// Lưu thông số kỹ thuật chi tiết xuống tệp Thongsokythuat.txt qua Atomic Write (O(N))
 inline bool PhoneRepository::saveDetailedSpecifications() const {
     if (specificationsFilePath.empty()) return true;
     return FileHelper::atomicWrite(specificationsFilePath, [&](std::ofstream& file) {
@@ -332,16 +353,16 @@ inline bool PhoneRepository::saveDetailedSpecifications() const {
     });
 }
 
-// Xóa sản phẩm theo ID và lưu ngay
+// Xóa sản phẩm theo ID và đồng bộ xuống đĩa; rollback RAM và Products.txt nếu ghi tệp lỗi
 inline bool PhoneRepository::deletePhone(const std::string& id) {
     for (int i = 0; i < phones.getSize(); ++i) {
         if (phones[i].getID() == id) {
-            // FIX LỖI: Luu snapshot RAM de rollback neu ghi file that bai
+            // Lưu snapshot RAM để rollback nếu ghi tệp thất bại
             Vector<Phone> backup = phones;
             bool hadDetails = !phones[i].getDetailedSpecifications().empty();
             phones.removeAt(i);
             if (!saveToFile()) {
-                phones = backup; // Rollback
+                phones = backup; // Khôi phục snapshot RAM
                 return false;
             }
             if (hadDetails && !saveDetailedSpecifications()) {
@@ -356,7 +377,7 @@ inline bool PhoneRepository::deletePhone(const std::string& id) {
     return false;
 }
 
-// Kiểm tra ID có tồn tại không
+// Kiểm tra mã sản phẩm có tồn tại trong danh sách hay không (O(N))
 inline bool PhoneRepository::existsById(const std::string& id) const {
     return findById(id) != nullptr;
 }

@@ -1,6 +1,17 @@
+// ============================================================================
 // AUTH SERVICE - Tầng xác thực và phân quyền đăng nhập
-// AuthService điều phối EmployeeService và CustomerService để xác thực;
-// KHÔNG copy lại logic credential – chỉ gọi các service đã có.
+// ----------------------------------------------------------------------------
+// Vai trò:
+// - Điều phối quá trình xác thực người dùng thông qua EmployeeService và
+//   CustomerService; không sao chép logic xử lý mật khẩu/tài khoản.
+// Cấu trúc dữ liệu sử dụng (gián tiếp qua EmployeeService & CustomerService):
+// - HashTable O(1) tra cứu theo tên đăng nhập (username) và số điện thoại.
+// Ràng buộc nghiệp vụ cốt lõi:
+// - Ưu tiên kiểm tra tài khoản Nhân viên trước Khách hàng (hệ thống quản trị).
+// - Hỗ trợ đăng nhập bằng tên đăng nhập hoặc số điện thoại (đã cắt khoảng trắng).
+// - Kiểm tra lỗi nạp tệp dữ liệu, trạng thái kích hoạt (isActive) và đối chiếu
+//   mật khẩu đã băm (verifyPassword).
+// ============================================================================
 #ifndef AUTHSERVICE_H
 #define AUTHSERVICE_H
 
@@ -10,19 +21,19 @@
 #include "EmployeeService.h"
 #include "CustomerService.h"
 
-// Kết quả đăng nhập – chứa đủ thông tin để UI phân luồng sau login
+// Kết quả đăng nhập – chứa đầy đủ thông tin để tầng UI phân luồng theo vai trò
 struct LoginResult {
-    bool success;           // Đăng nhập thành công hay không
-    RoleType role;          // Chức vụ của người dùng
-    std::string userId;     // ID thực thể (Employee ID hoặc Customer ID)
-    std::string fullName;   // Tên hiển thị
-    std::string errorMessage; // Thông báo lỗi nếu thất bại
+    bool success;             // Trạng thái đăng nhập (thành công / thất bại)
+    RoleType role;            // Vai trò/chức vụ của người dùng sau xác thực
+    std::string userId;       // Mã thực thể (EMP-... hoặc CUS-...)
+    std::string fullName;     // Họ tên hiển thị trên giao diện
+    std::string errorMessage; // Thông báo kết quả hoặc lý do thất bại
 
     LoginResult() : success(false), role(RoleType::CUSTOMER) {}
 };
 
-// AuthService: Điều phối xác thực từ EmployeeService + CustomerService
-// Ưu tiên kiểm tra Employee trước (hệ thống quản lý ưu tiên nhân viên)
+// AuthService: Điều phối xác thực tập trung từ EmployeeService và CustomerService
+// Quy tắc ưu tiên: kiểm tra tài khoản Nhân viên trước, sau đó đến Khách hàng
 class AuthService {
 private:
     EmployeeService& empService;
@@ -31,21 +42,20 @@ private:
 public:
     AuthService(EmployeeService& es, CustomerService& cs);
 
-    // Đăng nhập: tìm theo Username hoặc Số điện thoại (khóa) trong Employee trước, rồi Customer
-    // Trả về LoginResult với đầy đủ thông tin về tài khoản
+    // Đăng nhập bằng tên đăng nhập hoặc số điện thoại; kiểm tra Nhân viên trước rồi Khách hàng
     LoginResult login(const std::string& usernameOrPhone, const std::string& password);
 
-    // Kiểm tra username đã tồn tại trong hệ thống chưa (cả 2 nhóm)
+    // Kiểm tra tên đăng nhập đã tồn tại ở nhóm Nhân viên hoặc Khách hàng hay chưa (O(1))
     bool usernameExists(const std::string& username) const;
 
-    // Kiểm tra số điện thoại đã tồn tại trong hệ thống chưa (cả 2 nhóm: Employee và Customer)
+    // Kiểm tra số điện thoại đã tồn tại ở nhóm Nhân viên hoặc Khách hàng hay chưa (O(1))
     bool phoneExists(const std::string& phone) const;
 
-    // Lấy Employee đang đăng nhập (nullptr nếu không phải nhân viên)
+    // Tra cứu đối tượng Employee theo username hoặc số điện thoại (nullptr nếu không tồn tại)
     Employee* getEmployee(const std::string& username);
     Employee* getEmployeeByPhone(const std::string& phone);
 
-    // Lấy Customer đang đăng nhập (nullptr nếu không phải khách hàng)
+    // Tra cứu đối tượng Customer theo username hoặc số điện thoại (nullptr nếu không tồn tại)
     Customer* getCustomer(const std::string& username);
     Customer* getCustomerByPhone(const std::string& phone);
 };
@@ -55,14 +65,13 @@ public:
 inline AuthService::AuthService(EmployeeService& es, CustomerService& cs)
     : empService(es), custService(cs) {}
 
-// Đăng nhập: kiểm tra nhân viên trước, sau đó khách hàng theo Username hoặc Số điện thoại (khóa)
-// Phân biệt rõ lý do thất bại (tài khoản không tồn tại, bị vô hiệu hóa, sai mật khẩu, lỗi I/O)
+// Thực hiện xác thực đăng nhập: kiểm tra đầu vào, trạng thái nạp tệp,
+// ưu tiên tra cứu Nhân viên trước rồi đến Khách hàng; phân biệt rõ nguyên nhân lỗi
 inline LoginResult AuthService::login(const std::string& usernameOrPhone, const std::string& password) {
     LoginResult result;
 
-    // Validate input cơ bản
+    // Cắt khoảng trắng đầu/cuối khóa đăng nhập (tránh phụ thuộc trực tiếp vào StringHelper)
     std::string uname = usernameOrPhone;
-    // trim đơn giản (tránh phụ thuộc StringHelper ở đây)
     while (!uname.empty() && (uname.front() == ' ' || uname.front() == '\t')) uname.erase(uname.begin());
     while (!uname.empty() && (uname.back() == ' ' || uname.back() == '\t')) uname.pop_back();
 

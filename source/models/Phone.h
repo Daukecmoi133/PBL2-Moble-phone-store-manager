@@ -1,4 +1,12 @@
-// ĐỐI TƯỢNG SẢN PHẨM ĐIỆN THOẠI
+/*
+ * Tệp: Phone.h
+ * Vai trò OOP: Lớp thực thể Sản phẩm điện thoại (Entity trung tâm của kho hàng và bán lẻ).
+ *              Được hợp thành trong `CartItem` và tham chiếu qua mã sản phẩm từ `OrderDetail`,
+ *              `Warranty`, `WarrantyRequest`. Đóng gói thông tin kỹ thuật, giá nhập/bán và
+ *              nghiệp vụ kiểm soát tồn kho (`isAvailable`, `reduceStock`, `addStock`).
+ * Định dạng tệp `Products.txt` (9 cột phân tách bằng '|', tương thích ngược bản ghi 7 cột cũ):
+ *   id|phoneName|brand|operatingSystem|importPrice|sellingPrice|quantity|manufacturer|specifications
+ */
 #ifndef PHONE_H
 #define PHONE_H
 
@@ -8,6 +16,7 @@
 #include <iostream>
 #include <string>
 
+// Thực thể sản phẩm điện thoại trong danh mục kinh doanh và tồn kho
 class Phone {
 private:
   std::string id;              // Mã sản phẩm
@@ -15,67 +24,65 @@ private:
   std::string brand;           // Thương hiệu (Apple, Samsung, Oppo,...)
   std::string manufacturer;    // Nhà sản xuất
   std::string operatingSystem; // Hệ điều hành
-  std::string specifications;  // Thông số kỹ thuật tóm tắt
-  std::string detailedSpecifications; // Thông số kỹ thuật chi tiết từ tệp riêng
-  double importPrice;          // Giá nhập hàng
-  double sellingPrice;         // Giá bán lẻ
-  int quantity;                // Số lượng tồn kho
+  std::string specifications;  // Thông số kỹ thuật tóm tắt (lưu trong Products.txt)
+  std::string detailedSpecifications; // Thông số kỹ thuật chi tiết nạp bổ sung từ tệp mô tả riêng
+  double importPrice;          // Giá nhập hàng (VNĐ)
+  double sellingPrice;         // Giá bán lẻ niêm yết (VNĐ)
+  int quantity;                // Số lượng tồn kho hiện tại
 
 public:
   Phone(); // Hàm dựng mặc định
   Phone(std::string id, std::string name, std::string brand, std::string os,
         double importPrice, double sellingPrice, int quantity,
         std::string manufacturer = "",
-        std::string specs = ""); // Hàm dựng đủ tham số
+        std::string specs = ""); // Hàm dựng khởi tạo đầy đủ thông tin sản phẩm
 
-  // Getters
-  std::string getID() const;              // Hàm trả về mã sản phẩm
-  std::string getName() const;            // Hàm trả về tên sản phẩm
-  std::string getBrand() const;           // Hàm trả về thương hiệu
-  std::string getManufacturer() const;    // Hàm trả về nhà sản xuất
-  std::string getOperatingSystem() const; // Hàm trả về hệ điều hành
-  std::string getSpecifications() const;  // Hàm trả về thông số kỹ thuật
-  std::string getDetailedSpecifications() const; // Hàm trả về thông số kỹ thuật chi tiết
-  double getImportPrice() const;          // Hàm trả về giá nhập
-  double getSellingPrice() const;         // Hàm trả về giá bán lẻ
-  int getQuantity() const;                // Hàm trả về số lượng tồn kho
+  // Các phương thức truy xuất thuộc tính (Getters)
+  std::string getID() const;                     // Lấy mã sản phẩm
+  std::string getName() const;                   // Lấy tên sản phẩm
+  std::string getBrand() const;                  // Lấy thương hiệu
+  std::string getManufacturer() const;           // Lấy nhà sản xuất
+  std::string getOperatingSystem() const;        // Lấy hệ điều hành
+  std::string getSpecifications() const;         // Lấy thông số kỹ thuật tóm tắt
+  std::string getDetailedSpecifications() const; // Lấy thông số kỹ thuật chi tiết
+  double getImportPrice() const;                 // Lấy giá nhập
+  double getSellingPrice() const;                // Lấy giá bán lẻ
+  int getQuantity() const;                       // Lấy số lượng tồn kho
 
-  // Setters
-  void setID(const std::string &id);       // Hàm thiết lập mã sản phẩm
-  void setName(const std::string &name);   // Hàm thiết lập tên sản phẩm
-  void setBrand(const std::string &brand); // Hàm thiết lập thương hiệu
+  // Các phương thức cập nhật thuộc tính (Setters)
+  void setID(const std::string &id);       // Cập nhật mã sản phẩm
+  void setName(const std::string &name);   // Cập nhật tên sản phẩm
+  void setBrand(const std::string &brand); // Cập nhật thương hiệu
   void setManufacturer(
-      const std::string &manufacturer);           // Hàm thiết lập nhà sản xuất
-  void setOperatingSystem(const std::string &os); // Hàm thiết lập hệ điều hành
+      const std::string &manufacturer);           // Cập nhật nhà sản xuất
+  void setOperatingSystem(const std::string &os); // Cập nhật hệ điều hành
   void setSpecifications(
-      const std::string &specs);      // Hàm thiết lập thông số kỹ thuật
-  void setDetailedSpecifications(const std::string &specs); // Hàm cập nhật thông số kỹ thuật chi tiết
-  void setImportPrice(double price);  // Hàm thiết lập giá nhập
-  void setSellingPrice(double price); // Hàm thiết lập giá bán
-  void setQuantity(int qty);          // Hàm thiết lập số lượng tồn kho
+      const std::string &specs);      // Cập nhật thông số kỹ thuật tóm tắt
+  void setDetailedSpecifications(const std::string &specs); // Cập nhật thông số kỹ thuật chi tiết
+  void setImportPrice(double price);  // Cập nhật giá nhập
+  void setSellingPrice(double price); // Cập nhật giá bán lẻ
+  void setQuantity(int qty);          // Cập nhật số lượng tồn kho
 
-  // Nghiệp vụ tồn kho
-  bool isAvailable() const; // Hàm kiểm tra sản phẩm còn hàng để bán không
+  // Nghiệp vụ quản lý tồn kho
+  bool isAvailable() const; // Kiểm tra sản phẩm còn hàng trong kho (quantity > 0)
   bool reduceStock(
-      int qty); // Hàm trừ bớt số lượng tồn kho (khi bán hàng thành công)
-  void addStock(int qty); // Hàm cộng thêm số lượng tồn kho (khi nhập thêm hàng)
+      int qty); // Trừ tồn kho khi bán hàng; trả về false nếu số lượng không hợp lệ hoặc không đủ hàng
+  void addStock(int qty); // Cộng thêm tồn kho khi nhập hàng hoặc hoàn kho (chỉ nhận qty > 0)
 
-  // Chuyển đối tượng thành dòng văn bản ghi vào Products.txt
-  std::string toFileString() const; // Hàm xuất chuỗi dữ liệu theo định dạng lưu file Products.txt
+  // Tuần tự hóa thành dòng 9 cột lưu tệp Products.txt
+  std::string toFileString() const;
 
-  // Đọc và phân tích một dòng từ Products.txt, trả về đối tượng Phone
+  // Factory Method: phân tích dòng từ Products.txt thành đối tượng Phone (hỗ trợ cả 7 và 9 cột)
   static Phone fromFileLine(const std::string& line);
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT LỚP PHONE =================
 
-// Hàm dựng mặc định
 inline Phone::Phone()
     : id(""), name(""), brand(""), manufacturer(""), operatingSystem(""),
       specifications(""), detailedSpecifications(""), importPrice(0.0),
       sellingPrice(0.0), quantity(0) {}
 
-// Hàm dựng đủ tham số
 inline Phone::Phone(std::string id, std::string name, std::string brand,
                     std::string os, double importPrice, double sellingPrice,
                     int quantity, std::string manufacturer, std::string specs)
@@ -83,7 +90,6 @@ inline Phone::Phone(std::string id, std::string name, std::string brand,
       operatingSystem(os), specifications(specs), detailedSpecifications(""),
       importPrice(importPrice), sellingPrice(sellingPrice), quantity(quantity) {}
 
-// Hàm getter các thuộc tính
 inline std::string Phone::getID() const { return id; }
 inline std::string Phone::getName() const { return name; }
 inline std::string Phone::getBrand() const { return brand; }
@@ -97,7 +103,6 @@ inline double Phone::getImportPrice() const { return importPrice; }
 inline double Phone::getSellingPrice() const { return sellingPrice; }
 inline int Phone::getQuantity() const { return quantity; }
 
-// Hàm setter các thuộc tính
 inline void Phone::setID(const std::string &id) { this->id = id; }
 inline void Phone::setName(const std::string &name) { this->name = name; }
 inline void Phone::setBrand(const std::string &brand) { this->brand = brand; }
@@ -117,10 +122,9 @@ inline void Phone::setImportPrice(double price) { this->importPrice = price; }
 inline void Phone::setSellingPrice(double price) { this->sellingPrice = price; }
 inline void Phone::setQuantity(int qty) { this->quantity = qty; }
 
-// Kiểm tra số lượng tồn kho còn lớn hơn 0 không
 inline bool Phone::isAvailable() const { return quantity > 0; }
 
-// Giảm số lượng tồn kho khi mua hàng (trả về false nếu qty <= 0 hoặc không đủ hàng)
+// Trừ tồn kho an toàn: từ chối nếu qty <= 0 hoặc vượt quá lượng tồn hiện tại
 inline bool Phone::reduceStock(int qty) {
   if (qty <= 0 || qty > quantity) {
     return false;
@@ -129,15 +133,15 @@ inline bool Phone::reduceStock(int qty) {
   return true;
 }
 
-// Tăng số lượng tồn kho khi nhập thêm hàng
+// Cộng tồn kho an toàn: bỏ qua giá trị không dương
 inline void Phone::addStock(int qty) {
   if (qty > 0) {
     quantity += qty;
   }
 }
 
-// Định dạng lưu trữ dữ liệu dòng vào tệp tin Products.txt (giá nguyên VND, có escape TextCodec)
-// Format: id|phoneName|brand|operatingSystem|importPrice|sellingPrice|quantity|manufacturer|specifications
+// Xuất dòng chuẩn 9 cột vào Products.txt (giá nguyên VNĐ, mã hóa ký tự đặc biệt qua TextCodec):
+// id|phoneName|brand|operatingSystem|importPrice|sellingPrice|quantity|manufacturer|specifications
 inline std::string Phone::toFileString() const {
   return TextCodec::escapeField(id) + "|" +
          TextCodec::escapeField(name) + "|" +
@@ -150,11 +154,10 @@ inline std::string Phone::toFileString() const {
          TextCodec::escapeField(specifications);
 }
 
-// Phân tích dòng dữ liệu từ Products.txt thành đối tượng Phone
-// Hỗ trợ cả định dạng 7 trường (cũ) và 9 trường (mới có manufacturer, specs)
+// Factory Method: đọc dòng từ Products.txt (tương thích ngược bản ghi 7 cột cũ và 9 cột mới)
 inline Phone Phone::fromFileLine(const std::string& line) {
   Vector<std::string> parts = TextCodec::splitFields(line, '|');
-  if (parts.getSize() < 7) return Phone(); // Dòng không hợp lệ
+  if (parts.getSize() < 7) return Phone(); // Dòng thiếu số cột tối thiểu
 
   Phone p;
   p.setID(StringHelper::trim(TextCodec::unescape(parts[0])));

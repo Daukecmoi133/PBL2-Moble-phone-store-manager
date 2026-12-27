@@ -10,15 +10,33 @@
 
 /**
  * @file PathHelper.h
- * @brief Tiện ích giải quyết đường dẫn dữ liệu độc lập với working directory (CWD)
+ * @brief Tiện ích hạ tầng phân giải đường dẫn tệp dữ liệu độc lập với thư mục
+ *        làm việc hiện tại (CWD) và hỗ trợ cô lập môi trường kiểm thử (sandbox).
+ *
+ * Cơ chế phân giải theo thứ tự ưu tiên:
+ *  1. Thư mục gốc dữ liệu cấu hình động (`setDataRoot`) hoặc biến môi trường
+ *     `PBL2_DATA_DIR` / `PBL2_TEST_SANDBOX` (dùng cho test sandbox).
+ *  2. Đường dẫn tuyệt đối đã tồn tại (trên Windows).
+ *  3. Đường dẫn tương đối so với thư mục chứa tệp thực thi (`.exe`) và thư mục
+ *     cha của nó (trường hợp chạy từ `bin/`, `build/` hoặc `tests/`).
+ *  4. Dự phòng (fallback) theo thư mục làm việc hiện tại (CWD).
  */
 class PathHelper {
 private:
     inline static std::string s_customDataDir = "";
 
 public:
+    /// Thiết lập thư mục gốc dữ liệu tùy chỉnh trong bộ nhớ (ưu tiên cao nhất).
     static void setDataRoot(const std::string& dir) { s_customDataDir = dir; }
+
+    /// Xóa cấu hình thư mục gốc dữ liệu tùy chỉnh để quay về cơ chế mặc định.
     static void clearDataRoot() { s_customDataDir = ""; }
+
+    /**
+     * @brief Lấy thư mục gốc dữ liệu hiện hành theo thứ tự ưu tiên:
+     *        `s_customDataDir` -> `PBL2_DATA_DIR` -> `PBL2_TEST_SANDBOX`.
+     * @return Đường dẫn thư mục gốc dữ liệu, hoặc chuỗi rỗng nếu không cấu hình.
+     */
     static std::string getDataRoot() {
         if (!s_customDataDir.empty()) return s_customDataDir;
         const char* envData = std::getenv("PBL2_DATA_DIR");
@@ -28,6 +46,16 @@ public:
         return "";
     }
 
+    /**
+     * @brief Phân giải đường dẫn tương đối của tệp dữ liệu sang đường dẫn thực tế.
+     *
+     * Tự động ánh xạ tiền tố `data/` vào thư mục sandbox khi có `getDataRoot()`,
+     * đồng thời hỗ trợ định vị dữ liệu theo vị trí file thực thi `.exe` hoặc CWD
+     * để ứng dụng chạy ổn định bất kể được khởi chạy từ thư mục nào.
+     *
+     * @param relativePath Đường dẫn tương đối (ví dụ: `"data/Device/Products.txt"`).
+     * @return Đường dẫn đã phân giải sẵn sàng cho thao tác đọc/ghi tệp.
+     */
     static std::string resolveDataPath(const std::string& relativePath) {
         if (relativePath.empty()) return "";
         std::string effectiveRoot = getDataRoot();

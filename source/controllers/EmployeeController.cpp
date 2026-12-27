@@ -1,8 +1,18 @@
+/**
+ * @file EmployeeController.cpp
+ * @brief Phân hệ quản lý nhân sự (tra cứu, thêm mới/thăng cấp tài khoản, cập nhật, xóa nhân viên).
+ *
+ * Phối hợp EmployeeService, CustomerService, InvoiceService và SupplierService để quản lý
+ * các lớp nhân viên đa hình (Admin, Bán hàng, Thủ kho), bảo đảm giao dịch đa tệp khi chuyển đổi
+ * tài khoản và toàn vẹn tham chiếu chứng từ khi xóa.
+ */
+
 #include "AppControllerSupport.h"
 using namespace AppControllerHelpers;
 
 // === NHÂN VIÊN ===
 
+// Lấy danh sách toàn bộ nhân viên có lọc từ khóa UTF-8 không phân biệt hoa thường (RBAC: chỉ Quản trị viên)
 Vector<EmployeeItemViewModel> AppController::getEmployees(const std::string& keyword) {
     if (!currentSession.isAuthenticated || !currentSession.isAdmin() ||
         employeeService == nullptr) {
@@ -26,6 +36,7 @@ Vector<EmployeeItemViewModel> AppController::getEmployees(const std::string& key
     return result;
 }
 
+// Lấy chi tiết nhân viên theo mã (RBAC + quyền sở hữu: Quản trị viên xem tất cả, nhân viên chỉ xem chính mình)
 EmployeeItemViewModel AppController::getEmployeeById(const std::string& id) {
     if (!currentSession.isAuthenticated || (!currentSession.isAdmin() && currentSession.userId != id) ||
         employeeService == nullptr) {
@@ -35,6 +46,11 @@ EmployeeItemViewModel AppController::getEmployeeById(const std::string& id) {
     return (e != nullptr) ? employeeToViewModel(e) : EmployeeItemViewModel();
 }
 
+// Thêm nhân viên mới hoặc cấp quyền nhân sự cho tài khoản đã đăng ký (RBAC: chỉ Quản trị viên):
+// - Luồng 1 (chỉ nhập username + role): nếu đã là nhân viên thì đổi quyền; nếu đang là khách hàng thì
+//   bọc FileTransaction 2 tệp (Employee.txt + Customers.txt) để thêm nhân viên đa hình và gỡ khỏi
+//   bảng khách hàng nguyên tử, giữ ràng buộc duy nhất username/SĐT.
+// - Luồng 2 (nhập đầy đủ biểu mẫu): kiểm tra trùng username/SĐT toàn hệ thống, tự sinh mã EMP/ACC và lưu.
 OperationResult AppController::addEmployee(const EmployeeFormRequest& req) {
     REQUIRE_ADMIN_ROLE();
     std::string targetUsername = trimCopy(req.username);
@@ -206,6 +222,8 @@ OperationResult AppController::addEmployee(const EmployeeFormRequest& req) {
     return OperationResult::Ok("Thêm nhân viên '" + name.getFullName() + "' thành công!");
 }
 
+// Cập nhật hồ sơ, mức lương và chức vụ nhân viên (RBAC: chỉ Quản trị viên):
+// - Kiểm tra SĐT duy nhất toàn hệ thống và tái tạo đúng lớp dẫn xuất đa hình theo vai trò mới.
 OperationResult AppController::updateEmployee(const EmployeeFormRequest& req) {
     REQUIRE_ADMIN_ROLE();
     std::string empPhone = trimCopy(req.phone);
@@ -258,6 +276,9 @@ OperationResult AppController::updateEmployee(const EmployeeFormRequest& req) {
     return OperationResult::Ok("Cập nhật thông tin nhân viên thành công!");
 }
 
+// Xóa nhân viên (RBAC: chỉ Quản trị viên):
+// - Chặn tự xóa tài khoản đang đăng nhập.
+// - Kiểm tra toàn vẹn tham chiếu trên InvoiceService (hóa đơn) và SupplierService (phiếu nhập) trước khi xóa.
 OperationResult AppController::deleteEmployee(const std::string& id) {
     REQUIRE_ADMIN_ROLE();
     if (!IdGenerator::isValidId(id, "EMP")) {

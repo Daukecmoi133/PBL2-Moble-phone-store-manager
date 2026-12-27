@@ -1,3 +1,23 @@
+// ============================================================================
+// PHONE SERVICE - Tầng nghiệp vụ quản lý danh mục sản phẩm, tồn kho và ảnh
+// ----------------------------------------------------------------------------
+// Vai trò:
+// - Quản lý CRUD sản phẩm điện thoại, tra cứu/lọc theo ID, khoảng giá, tên,
+//   thương hiệu, điều chỉnh tồn kho vật lý, đồng bộ giá vốn nhập kho và ảnh.
+// Cấu trúc dữ liệu tự cài đặt sử dụng:
+// - HashTable<std::string, Phone> idTable: tra cứu sản phẩm O(1) theo mã ID.
+// - AVL<PhonePriceKey, Phone> priceTree: lọc sản phẩm theo khoảng giá O(log N)
+//   dùng Composite Key (price, id) để lưu giữ đầy đủ các sản phẩm trùng giá bán.
+// - Vector: duyệt danh sách khi dựng chỉ mục, tìm kiếm văn bản và trả kết quả lọc.
+// Ràng buộc nghiệp vụ cốt lõi:
+// - Mã sản phẩm đúng định dạng PHN-000001 (tự sinh nếu rỗng), giá bán > 0,
+//   số lượng tồn kho thuộc [0, INT_MAX] (chống âm và chống tràn số nguyên).
+// - Cập nhật tăng dần trên HashTable O(1) và AVL O(log N) thay vì dựng lại toàn bộ.
+// - ReferenceChecker chặn xóa sản phẩm đã phát sinh giao dịch (đơn hàng, hóa đơn,
+//   phiếu nhập kho, yêu cầu bảo hành).
+// - receiveStockWithCost cập nhật tồn kho kèm giá vốn nhập mới nhất xuống Products.txt.
+// - updateProductImage sao chép ảnh an toàn kèm cơ chế rollback tệp & mapping nếu lỗi.
+// ============================================================================
 #ifndef PHONESERVICE_H
 #define PHONESERVICE_H
 
@@ -18,7 +38,8 @@
 #include "../utils/FileHelper.h"
 #include "Check.h"
 
-// FIX LỖI: Key tổ hợp (Composite Key) cho AVL để hỗ trợ nhiều sản phẩm có cùng giá bán
+// Khóa tổ hợp (Composite Key) cho cây AVL theo cặp (price, id):
+// đảm bảo thứ tự toàn phần duy nhất, tránh ghi đè khi nhiều sản phẩm có cùng giá bán
 struct PhonePriceKey {
     double price;
     std::string id;
@@ -39,15 +60,15 @@ struct PhonePriceKey {
     bool operator!=(const PhonePriceKey& other) const { return !(*this == other); }
 };
 
-// Tầng Service: Chịu trách nhiệm toàn bộ nghiệp vụ xử lý dữ liệu sản phẩm,
-// cài đặt và vận hành các cấu trúc dữ liệu giải thuật (HashTable O(1), AVL O(log N)).
+// Tầng Service: Quản lý nghiệp vụ sản phẩm, vận hành đồng bộ các chỉ mục
+// HashTable O(1) theo ID và cây AVL O(log N) theo Composite Key (price, id).
 class PhoneService {
 private:
     PhoneRepository& repo;
-    HashTable<std::string, Phone> idTable;        // Bảng băm để tìm kiếm theo ID với O(1)
-    AVL<PhonePriceKey, Phone> priceTree;          // FIX LỖI: Cây AVL dùng PhonePriceKey để không mất sản phẩm trùng giá
-    ReferenceChecker* refChecker;                 // FIX LỖI: Ràng buộc toàn vẹn tham chiếu trước khi xóa
-    ProductImageRepository* imgRepo;              // Quản lý ánh xạ ảnh sản phẩm (BUG-HIGH-05)
+    HashTable<std::string, Phone> idTable;        // Bảng băm tra cứu sản phẩm O(1) theo mã ID
+    AVL<PhonePriceKey, Phone> priceTree;          // Cây AVL dùng Composite Key (price, id) lọc khoảng giá O(log N)
+    ReferenceChecker* refChecker;                 // Kiểm tra ràng buộc toàn vẹn tham chiếu trước khi xóa
+    ProductImageRepository* imgRepo;              // Quản lý ánh xạ đường dẫn ảnh sản phẩm
 
 public:
     PhoneService(PhoneRepository& repository, ReferenceChecker* checker = nullptr, ProductImageRepository* imageRepository = nullptr);
@@ -57,50 +78,51 @@ public:
     ProductImageRepository* getProductImageRepository() { return imgRepo; }
     const ProductImageRepository* getProductImageRepository() const { return imgRepo; }
 
-    // Tái cấu trúc các chỉ mục DSA (HashTable, AVL) từ dữ liệu kho
+    // Dựng lại các chỉ mục HashTable và AVL từ dữ liệu kho trong Repository
     void rebuildIndices();
+    // Nạp lại dữ liệu từ tệp và đồng bộ lại các chỉ mục bộ nhớ
     void reload() { repo.loadFromFile(); rebuildIndices(); }
     PhoneRepository& getRepository() { return repo; }
     const PhoneRepository& getRepository() const { return repo; }
 
     const Vector<Phone>& getAllPhones() const;
 
-    // Tra cứu O(1) qua bảng băm
+    // Tra cứu sản phẩm O(1) theo mã ID qua bảng băm
     Phone* getPhoneById(const std::string& id);
 
-    // Lọc theo khoảng giá O(log N) qua cây nhị phân cân bằng AVL
+    // Lọc sản phẩm trong khoảng giá [minPrice, maxPrice] với độ phức tạp O(log N + K) trên cây AVL
     Vector<Phone> filterByPriceRange(double minPrice, double maxPrice) const;
 
-    // Tìm kiếm theo tên sản phẩm (không phân biệt hoa thường)
+    // Tìm kiếm sản phẩm theo từ khóa tên (không phân biệt chữ hoa/thường)
     Vector<Phone> searchByName(const std::string& keyword) const;
 
-    // Tìm kiếm theo thương hiệu
+    // Tìm kiếm sản phẩm theo thương hiệu (không phân biệt chữ hoa/thường)
     Vector<Phone> searchByBrand(const std::string& brand) const;
 
-    // Quản lý ảnh sản phẩm (BUG-HIGH-05)
+    // Lấy đường dẫn ảnh và cập nhật ảnh sản phẩm (kiểm tra định dạng, sao chép, rollback nếu lưu lỗi)
     std::string getProductImagePath(const std::string& productId) const;
     bool updateProductImage(const std::string& productId, const std::string& sourceFilePath, std::string& errorMessage);
 
-    // Nghiệp vụ thêm sản phẩm: Kiểm tra trùng ID, kiểm tra giá > 0, số lượng >= 0
+    // Thêm sản phẩm mới: tự sinh/kiểm tra mã PHN, kiểm tra trùng ID, giá bán > 0, tồn kho >= 0
     bool addPhone(const Phone& phone, std::string& errorMessage);
     bool addPhone(const Phone& phone);
 
-    // Nghiệp vụ cập nhật sản phẩm
+    // Cập nhật thông tin sản phẩm và đồng bộ tăng dần trên AVL O(log N) & HashTable O(1)
     bool updatePhone(const Phone& phone, std::string& errorMessage);
     bool updatePhone(const Phone& phone);
 
-    // Nghiệp vụ xóa sản phẩm
+    // Xóa sản phẩm: chặn xóa nếu đang được tham chiếu giao dịch (ReferenceChecker)
     bool deletePhone(const std::string& id, std::string& errorMessage);
     bool deletePhone(const std::string& id);
 
-    // Nghiệp vụ kiểm tra tồn kho
+    // Kiểm tra sản phẩm còn đủ tồn kho vật lý đáp ứng số lượng yêu cầu hay không
     bool hasStock(const std::string& id, int requestedQuantity);
 
-    // Nghiệp vụ thay đổi số lượng tồn kho (nhập thêm hoặc bán ra)
+    // Điều chỉnh tồn kho vật lý theo lượng thay đổi quantityDelta (chặn âm và chặn tràn INT_MAX)
     bool updateStock(const std::string& id, int quantityDelta, std::string& errorMessage);
     bool updateStock(const std::string& id, int quantityDelta);
 
-    // Nghiệp vụ nhập kho đồng bộ giá vốn mới nhất xuống Products.txt (AUD-03)
+    // Nhập kho đồng thời đồng bộ giá vốn nhập mới nhất xuống Products.txt và các chỉ mục bộ nhớ
     bool receiveStockWithCost(const std::string& id, int quantityDelta, double newImportPrice,
                               std::string& errorMessage);
 };
@@ -214,12 +236,12 @@ inline bool PhoneService::updateProductImage(const std::string& productId, const
     }
     FileHelper::flushFile(destPhysical.string());
 
-    // 8. Cập nhật mapping trong ProductImageRepository (Transaction & Rollback)
+    // 8. Cập nhật ánh xạ ảnh trong ProductImageRepository (tự hoàn nguyên tệp & ánh xạ nếu ghi lỗi)
     std::string oldRelative = imgRepo->getImagePath(productId);
     imgRepo->setImagePath(productId, newRelativePath);
 
     if (!imgRepo->saveToFile()) {
-        // ROLLBACK:
+        // Hoàn nguyên ánh xạ trong RAM và xóa tệp ảnh mới sao chép khi ghi tệp thất bại
         if (oldRelative.empty()) {
             imgRepo->removeImagePath(productId);
         } else {
@@ -239,7 +261,7 @@ inline void PhoneService::rebuildIndices() {
     const Vector<Phone>& list = repo.getAll();
     for (int i = 0; i < list.getSize(); ++i) {
         idTable.insert(list[i].getID(), list[i]);
-        // FIX LỖI: Chèn vào AVL với Composite Key (price, id)
+        // Chèn vào cây AVL với Composite Key (price, id) để bảo toàn các sản phẩm trùng giá
         priceTree.insert(PhonePriceKey{list[i].getSellingPrice(), list[i].getID()}, list[i]);
     }
 }
@@ -254,7 +276,7 @@ inline Phone* PhoneService::getPhoneById(const std::string& id) {
 
 inline Vector<Phone> PhoneService::filterByPriceRange(double minPrice, double maxPrice) const {
     if (minPrice > maxPrice) return Vector<Phone>();
-    // FIX LỖI: Biên min lấy từ id rỗng "", biên max lấy từ chuỗi ký tự kết thúc
+    // Tạo khóa cận dưới (id rỗng "") và cận trên (chuỗi ký tự ASCII lớn nhất) để bao trùm mọi mã trùng biên giá
     PhonePriceKey minKey{minPrice, ""};
     PhonePriceKey maxKey{maxPrice, "\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F"};
     return priceTree.findRange(minKey, maxKey);
@@ -372,7 +394,7 @@ inline bool PhoneService::deletePhone(const std::string& id, std::string& errorM
         return false;
     }
 
-    // FIX LỖI: Kiểm tra toàn vẹn tham chiếu, ngăn xóa sản phẩm đã có đơn hàng/hóa đơn/phiếu nhập
+    // Kiểm tra ràng buộc toàn vẹn tham chiếu: chặn xóa sản phẩm đã có đơn hàng, hóa đơn, phiếu nhập hoặc bảo hành
     if (refChecker != nullptr && refChecker->isPhoneReferenced(id)) {
         errorMessage = "Không thể xóa sản phẩm [" + id + "] vì đã phát sinh giao dịch trong Đơn hàng, Hóa đơn hoặc Phiếu nhập!";
         return false;

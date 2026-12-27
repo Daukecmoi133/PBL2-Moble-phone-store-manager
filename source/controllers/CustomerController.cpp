@@ -1,8 +1,18 @@
+/**
+ * @file CustomerController.cpp
+ * @brief Phân hệ quản lý hồ sơ khách hàng (tra cứu, thêm mới, cập nhật, xóa).
+ *
+ * Điều phối CustomerService cùng các dịch vụ liên quan (EmployeeService, OrderService,
+ * InvoiceService, WarrantyService) để bảo đảm phân quyền RBAC, tính duy nhất của số điện thoại
+ * toàn hệ thống và toàn vẹn tham chiếu trước khi xóa khách hàng.
+ */
+
 #include "AppControllerSupport.h"
 using namespace AppControllerHelpers;
 
 // === KHÁCH HÀNG ===
 
+// Lấy danh sách khách hàng có lọc từ khóa UTF-8 không phân biệt hoa thường (RBAC: Quản trị viên hoặc Bán hàng)
 Vector<CustomerItemViewModel>
 AppController::getCustomers(const std::string &keyword) {
   if (!currentSession.isAuthenticated ||
@@ -27,6 +37,7 @@ AppController::getCustomers(const std::string &keyword) {
   return result;
 }
 
+// Lấy thông tin chi tiết một khách hàng theo mã (RBAC + quyền sở hữu: chặn Thủ kho; Khách hàng chỉ xem hồ sơ của mình)
 CustomerItemViewModel AppController::getCustomerById(const std::string &id) {
   if (!currentSession.isAuthenticated || currentSession.isWarehouse() ||
       (currentSession.isCustomer() && currentSession.userId != id) ||
@@ -37,6 +48,9 @@ CustomerItemViewModel AppController::getCustomerById(const std::string &id) {
   return (c != nullptr) ? customerToViewModel(*c) : CustomerItemViewModel();
 }
 
+// Thêm khách hàng mới (RBAC: Quản trị viên hoặc Bán hàng):
+// - Kiểm tra SĐT chuẩn 10 số và duy nhất trên cả EmployeeService lẫn CustomerService.
+// - Tự sinh mã CUS và ACC mới, sau đó đăng ký xuống tệp qua CustomerService.
 OperationResult AppController::addCustomer(const CustomerFormRequest &req) {
   REQUIRE_ADMIN_OR_SALES_ROLE();
   std::string phone = trimCopy(req.phone);
@@ -93,6 +107,9 @@ OperationResult AppController::addCustomer(const CustomerFormRequest &req) {
                              "' thành công!");
 }
 
+// Cập nhật thông tin khách hàng (RBAC: Quản trị viên hoặc Bán hàng):
+// - Kiểm tra SĐT hợp lệ và không trùng với nhân viên hay khách hàng khác.
+// - Giữ nguyên tài khoản, mã băm mật khẩu, trạng thái hoạt động và điểm tích lũy hiện có.
 OperationResult AppController::updateCustomer(const CustomerFormRequest &req) {
   REQUIRE_ADMIN_OR_SALES_ROLE();
   std::string phone = trimCopy(req.phone);
@@ -142,6 +159,9 @@ OperationResult AppController::updateCustomer(const CustomerFormRequest &req) {
   return OperationResult::Ok("Cập nhật thông tin khách hàng thành công!");
 }
 
+// Xóa khách hàng (RBAC: chỉ Quản trị viên):
+// - Kiểm tra toàn vẹn tham chiếu trên OrderService, InvoiceService và WarrantyService;
+//   chặn xóa nếu khách hàng đã phát sinh đơn hàng, hóa đơn hoặc phiếu bảo hành.
 OperationResult AppController::deleteCustomer(const std::string &id) {
   REQUIRE_ADMIN_ROLE();
   if (!IdGenerator::isValidId(id, "CUS")) {

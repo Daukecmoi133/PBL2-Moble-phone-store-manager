@@ -15,39 +15,40 @@
 
 /**
  * @file TransactionCoordinator.h
- * @brief Điều phối giao dịch phân tán trên nhiều file (Multi-file Transaction
- * Coordinator)
+ * @brief Bộ điều phối giao dịch đa tệp (Multi-file Transaction Coordinator) bảo đảm
+ *        tính nguyên tử (Atomicity) và bền vững (Durability) khi ghi đồng thời nhiều tệp.
  *
- * Cung cấp cơ chế:
- * 1. Transaction Manifest & Commit Marker (.tx_manifest) ghi lại vòng đời giao
- * dịch:
- *    - PREPARING: Đang tạo bản sao lưu snapshot bền vững (.tx_bak).
- *    - ACTIVE: Đã snapshot xong, giao dịch đang diễn ra.
- *    - COMMITTED: Tất cả các bước ghi file đã thành công 100%. Điểm commit
- * không thể đảo ngược.
- * 2. Durable Snapshot: Bản sao lưu được ghi qua .tmp, gọi FlushFileBuffers()
- * trước khi rename.
- * 3. Crash Recovery chống Rollback nhầm: Khi khởi động lại, nếu status là
- * COMMITTED thì KHÔNG rollback, chỉ dọn dẹp snapshot thừa; nếu status là ACTIVE
- * thì mới rollback an toàn; nếu PREPARING thì bỏ qua.
+ * Kiến trúc kỹ thuật cốt lõi:
+ *  1. Máy trạng thái 3 bước ghi trên Transaction Manifest (`.tx_manifest`):
+ *     - `PREPARING`: Đang tạo các bản sao lưu snapshot bền vững (`.tx_bak`).
+ *     - `ACTIVE`:    Toàn bộ snapshot đã đồng bộ xuống đĩa; giao dịch đang thực thi.
+ *     - `COMMITTED`: Commit Marker không thể đảo ngược đánh dấu mọi bước ghi đã xong 100%.
+ *  2. Durable Snapshot & RAII Rollback:
+ *     - Snapshot được tạo qua tệp tạm `.tx_bak.tmp`, ép ghi đĩa (`flushFile`) rồi đổi tên nguyên tử.
+ *     - Khi rollback (chủ động hoặc tự động trong destructor), khôi phục tệp đĩa và chạy
+ *       các callback hoàn nguyên RAM theo thứ tự ngược (`Stack` LIFO).
+ *  3. Crash Recovery 3 kịch bản chống rollback nhầm khi khởi động lại:
+ *     - `COMMITTED`: Tuyệt đối không rollback, bảo toàn dữ liệu mới và chỉ dọn snapshot thừa.
+ *     - `ACTIVE`:    Bắt buộc rollback toàn bộ tệp về bản snapshot trước giao dịch.
+ *     - `PREPARING`: Tệp gốc chưa bị sửa đổi; hủy snapshot dở dang và không restore từ bản hỏng.
  */
 class FileTransaction {
 public:
+  /// Mô tả một tệp dữ liệu tham gia vào phiên giao dịch đa tệp.
   struct ParticipantRecord {
-    std::string originalPath;
-    std::string backupPath;
-    bool existedBefore = false;
+    std::string originalPath;  ///< Đường dẫn tệp dữ liệu chính.
+    std::string backupPath;    ///< Đường dẫn tệp snapshot dự phòng (`.tx_bak`).
+    bool existedBefore = false;///< Tệp chính có tồn tại trước khi giao dịch bắt đầu hay không.
   };
 
 private:
   Vector<ParticipantRecord> participants;
-  Stack<std::function<void()>> rollbackCallbacks;
+  Stack<std::function<void()>> rollbackCallbacks; ///< Ngăn xếp LIFO chứa callback hoàn nguyên bộ nhớ RAM.
   std::string manifestPath = "";
   bool active = false;
   bool committed = false;
 
-  // Tìm thư mục gốc quản lý dữ liệu (data/ hoặc sandbox_data/ hoặc parent
-  // folder)
+  /// Tìm thư mục gốc quản lý dữ liệu (`data/`, `sandbox*` hoặc thư mục cha) để đặt `.tx_manifest`.
   static std::string findRootDataDir(const std::string &filePath) {
     std::filesystem::path cur =
         std::filesystem::absolute(filePath).parent_path();
@@ -65,6 +66,7 @@ private:
     return std::filesystem::path(filePath).parent_path().string();
   }
 
+  /// Ghi tệp `.tx_manifest` một cách nguyên tử và ép flush xuống đĩa với trạng thái `status`.
   bool writeManifest(const std::string &status) {
     if (manifestPath.empty())
       return false;
@@ -85,6 +87,7 @@ private:
     return true;
   }
 
+  /// Dọn dẹp toàn bộ tệp snapshot `.tx_bak` và tệp `.tx_manifest` sau khi kết thúc giao dịch.
   void cleanupBackups() {
     std::error_code ec;
     for (const auto &p : participants) {
@@ -100,13 +103,14 @@ private:
 public:
   FileTransaction() = default;
 
+  /// Destructor theo mẫu RAII: tự động rollback nếu giao dịch vẫn đang mở khi thoát phạm vi.
   ~FileTransaction() {
     if (active && !committed) {
       rollback();
     }
   }
 
-  // Đăng ký file tham gia giao dịch
+  /// Đăng ký một tệp dữ liệu tham gia giao dịch (tự loại trùng đường dẫn).
   void addParticipant(const std::string &filePath) {
     if (filePath.empty())
       return;
@@ -124,10 +128,14 @@ public:
     }
   }
 
-  // Đăng ký callback hoàn nguyên RAM (ví dụ: reload lại repository)
+  /// Đăng ký callback hoàn nguyên trạng thái RAM vào Stack (sẽ chạy theo thứ tự LIFO khi rollback).
   void onRollback(std::function<void()> cb) { rollbackCallbacks.push(cb); }
 
-  // Bắt đầu giao dịch: tạo bản sao lưu an toàn .tx_bak và ghi manifest
+  /**
+   * @brief Bắt đầu giao dịch: ghi trạng thái `PREPARING`, tạo snapshot `.tx_bak`
+   *        bền vững cho mọi tệp tham gia, rồi chuyển manifest sang `ACTIVE`.
+   * @return true nếu toàn bộ snapshot đã sẵn sàng trên đĩa.
+   */
   bool begin() {
     if (participants.empty()) {
       active = true;
@@ -195,7 +203,10 @@ public:
     return true;
   }
 
-  // Commit giao dịch: Đánh dấu COMMIT MARKER trước khi dọn dẹp backups
+  /**
+   * @brief Xác nhận giao dịch thành công: ghi Commit Marker `COMMITTED` xuống đĩa
+   *        trước khi xóa các bản sao lưu để bảo vệ trước sự cố mất điện giữa chừng.
+   */
   bool commit() {
     if (!active || committed)
       return false;
@@ -212,8 +223,13 @@ public:
     return true;
   }
 
-  // Rollback giao dịch: khôi phục nguyên trạng toàn bộ file từ backup và gọi
-  // callbacks hoàn nguyên RAM
+  /**
+   * @brief Hoàn nguyên giao dịch khi thất bại hoặc hủy giữa chừng.
+   *
+   * Khôi phục từng tệp gốc từ snapshot `.tx_bak` (hoặc xóa tệp mới tạo trong giao dịch),
+   * giữ lại manifest/snapshot nếu có lỗi I/O để lần khởi động sau tiếp tục khôi phục,
+   * sau đó thực thi các callback hoàn nguyên RAM theo thứ tự LIFO từ `Stack`.
+   */
   void rollback() {
     if (!active || committed)
       return;
@@ -286,8 +302,10 @@ public:
   bool isCommitted() const { return committed; }
 
   /**
-   * @brief Tự động quét và khôi phục sự cố dựa trên Transaction Manifest
-   * (.tx_manifest)
+   * @brief Quét thư mục dữ liệu khi khởi động để khôi phục các giao dịch bị ngắt đột ngột.
+   *
+   * Xử lý đầy đủ 3 kịch bản Crash Recovery dựa trên trạng thái trong `.tx_manifest`
+   * (`COMMITTED`, `ACTIVE`, `PREPARING`) và dọn các tệp `.tx_bak` mồ côi khi an toàn.
    */
   static void recoverPendingTransactions(const std::string &searchDirectory) {
     std::error_code ec;

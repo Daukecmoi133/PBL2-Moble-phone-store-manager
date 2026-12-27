@@ -1,3 +1,15 @@
+/**
+ * @file PBL2.h
+ * @brief Tệp tiêu đề tổng hợp (Umbrella Header) của hệ thống PBL2 Phone Store Manager.
+ *
+ * Vai trò trong kiến trúc dự án:
+ * - Tập hợp và nạp theo đúng thứ tự phụ thuộc giữa các tầng kiến trúc:
+ *   Thư viện chuẩn C++ -> Cấu trúc dữ liệu & thuật toán tự cài đặt (source/core/)
+ *   -> Tiện ích (utils/) -> Mô hình dữ liệu OOP (models/)
+ *   -> Tầng truy xuất tệp (repositories/) -> Tầng nghiệp vụ (services/).
+ * - Giúp tầng điều phối (AppController) và giao diện (UI/main.cpp) chỉ cần include một tệp duy nhất.
+ */
+
 #ifndef PBL2_H
 #define PBL2_H
 
@@ -59,8 +71,7 @@
 #include "repositories/WarrantyRequestRepository.h"
 
 
-// ================= TẦNG XỬ LÝ NGHIỆP VỤ VÀ DỮ LIỆU (SERVICES)
-// =================
+// ================= TẦNG XỬ LÝ NGHIỆP VỤ VÀ DỮ LIỆU (SERVICES) =================
 #include "services/AuthService.h"
 #include "services/CustomerService.h"
 #include "services/DiscountService.h"

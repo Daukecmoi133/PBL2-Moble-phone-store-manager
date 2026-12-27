@@ -14,15 +14,23 @@
 namespace fs = std::filesystem;
 
 /**
- * @class BackupHelper
- * @brief Tiện ích sao lưu, kiểm tra tính toàn vẹn và phục hồi dữ liệu hệ thống (data/)
+ * @file BackupHelper.h
+ * @brief Hạ tầng sao lưu, xác thực toàn vẹn SHA-256 và phục hồi dữ liệu hệ thống (`data/`).
  *
- * Tạo bản sao lưu timestamped trong thư mục backups/<timestamp>/ kèm manifest CHECKSUMS.sha256.
- * Tính toán checksum bằng OpenSSL SHA-256 chuẩn công nghiệp.
+ * Cơ chế bảo vệ dữ liệu:
+ *  - Tạo bản sao lưu đóng dấu thời gian tại `backups/<YYYYMMDD_HHMMSS>/`, tự động bỏ qua tệp
+ *    tạm (`.tmp`, `.bak`), tệp khóa (`.app.lock`) và thư mục `.git`.
+ *  - Tính mã băm SHA-256 cho từng tệp bằng OpenSSL EVP API chuẩn công nghiệp (`EVP_sha256`),
+ *    lưu vào manifest `CHECKSUMS.sha256` kèm thống kê tổng quát tại `METADATA.txt`.
+ *  - Nguyên tắc Fail-Safe khi phục hồi: `restoreBackup()` bắt buộc chạy `verifyBackup()` trước;
+ *    từ chối tuyệt đối mọi thao tác ghi đè nếu thiếu tệp hoặc sai lệch bất kỳ mã băm SHA-256 nào.
  */
 class BackupHelper {
 public:
-    // Tính mã băm SHA-256 của một tệp tin
+    /**
+     * @brief Tính mã băm SHA-256 dạng chuỗi hex 64 ký tự cho một tệp nhị phân bằng OpenSSL EVP.
+     * @return Chuỗi hex chữ thường nếu thành công, hoặc chuỗi rỗng nếu không mở/băm được tệp.
+     */
     static std::string computeFileSha256(const std::string& filePath) {
         std::ifstream file(filePath, std::ios::binary);
         if (!file.is_open()) return "";
@@ -58,7 +66,7 @@ public:
         return oss.str();
     }
 
-    // Tạo chuỗi timestamp hiện tại dạng YYYYMMDD_HHMMSS
+    // Sinh dấu thời gian cục bộ dạng YYYYMMDD_HHMMSS (an toàn luồng với localtime_s/localtime_r)
     static std::string getCurrentTimestamp() {
         auto now = std::chrono::system_clock::now();
         std::time_t nowTime = std::chrono::system_clock::to_time_t(now);
@@ -74,7 +82,8 @@ public:
     }
 
     /**
-     * @brief Thực hiện sao lưu toàn bộ thư mục nguồn vào thư mục đích kèm mã băm SHA-256
+     * @brief Sao lưu đệ quy toàn bộ thư mục dữ liệu nguồn vào `backups/<timestamp>/`
+     *        kèm manifest `CHECKSUMS.sha256` và siêu dữ liệu `METADATA.txt`.
      */
     static bool createBackup(const std::string& sourceDataDir,
                              const std::string& backupsBaseDir,
@@ -159,7 +168,8 @@ public:
     }
 
     /**
-     * @brief Kiểm tra tính toàn vẹn của một bản sao lưu dựa trên CHECKSUMS.sha256
+     * @brief Xác thực toàn vẹn bản sao lưu bằng cách tính lại SHA-256 từng tệp và đối chiếu với `CHECKSUMS.sha256`.
+     * @return true chỉ khi manifest hợp lệ, có ít nhất 1 tệp và 100% tệp tồn tại khớp mã băm.
      */
     static bool verifyBackup(const std::string& backupPath, std::string& outError) {
         try {
@@ -218,7 +228,10 @@ public:
     }
 
     /**
-     * @brief Phục hồi dữ liệu từ bản sao lưu sang thư mục đích sau khi đã verify SHA-256
+     * @brief Phục hồi dữ liệu từ bản sao lưu vào thư mục đích.
+     *
+     * Cổng kiểm tra bắt buộc: luôn gọi `verifyBackup()` trước khi chép bất kỳ tệp nào;
+     * lập tức từ chối phục hồi nếu bản sao lưu bị hỏng, thiếu tệp hoặc bị chỉnh sửa sai SHA-256.
      */
     static bool restoreBackup(const std::string& backupPath,
                              const std::string& targetDataDir,

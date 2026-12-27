@@ -1,8 +1,17 @@
+/**
+ * @file InvoiceController.cpp
+ * @brief Phân hệ quản lý hóa đơn bán hàng và giao dịch bán lẻ trực tiếp tại quầy (POS).
+ *
+ * Phối hợp giữa InvoiceService, OrderService, PhoneService, DiscountService và CustomerService;
+ * bảo đảm nguyên tử đa tệp (tối đa 5 tệp dữ liệu) bằng FileTransaction khi thanh toán tại quầy.
+ */
+
 #include "AppControllerSupport.h"
 using namespace AppControllerHelpers;
 
 // === HÓA ĐƠN ===
 
+// Lấy toàn bộ danh sách hóa đơn theo thứ tự mới nhất trước (RBAC: Quản trị viên hoặc Bán hàng)
 Vector<InvoiceItemViewModel> AppController::getAllInvoices() {
     if (!currentSession.isAuthenticated || (!currentSession.isAdmin() && !currentSession.isSales()) ||
         invoiceService == nullptr) {
@@ -17,6 +26,7 @@ Vector<InvoiceItemViewModel> AppController::getAllInvoices() {
     return result;
 }
 
+// Lấy chi tiết hóa đơn theo mã (RBAC + quyền sở hữu: chặn Thủ kho; Khách hàng chỉ xem hóa đơn của chính mình)
 InvoiceItemViewModel AppController::getInvoiceById(const std::string& invoiceId) {
     if (!currentSession.isAuthenticated || currentSession.isWarehouse() ||
         invoiceService == nullptr) {
@@ -32,6 +42,9 @@ InvoiceItemViewModel AppController::getInvoiceById(const std::string& invoiceId)
     return invoiceToViewModel(*inv, customerService, employeeService);
 }
 
+// Xuất hóa đơn từ đơn hàng đã có (RBAC: Quản trị viên hoặc Bán hàng):
+// - Xác thực mã đơn hàng/nhân viên/khách hàng, đảm bảo mỗi đơn hàng chỉ được xuất tối đa 1 hóa đơn.
+// - Lưu hóa đơn xuống tệp thông qua InvoiceService::createInvoiceFromOrder.
 OperationResult AppController::createInvoiceForOrder(const std::string& orderId, const std::string& employeeId, PaymentMethod method) {
     REQUIRE_ADMIN_OR_SALES_ROLE();
     if (!IdGenerator::isValidId(orderId, "ORD", true) ||
@@ -75,6 +88,11 @@ OperationResult AppController::createInvoiceForOrder(const std::string& orderId,
     return OperationResult::Ok("Đã xuất hóa đơn thành công! Mã hóa đơn: " + invId);
 }
 
+// Lập đơn và xuất hóa đơn bán hàng trực tiếp tại quầy POS (RBAC: Quản trị viên hoặc Bán hàng):
+// - Kiểm tra nhân viên, khách thành viên (hoặc khách vãng lai WALK-IN), tồn kho khả dụng, voucher và tiền thừa.
+// - Bọc FileTransaction đa tệp (tối đa 5 tệp: Products, Orders, Invoices, Discounts, Customers) với rollback reload:
+//   (1) chụp snapshot giá vốn -> (2) trừ tồn kho -> (3) lưu đơn hoàn tất kèm giá vốn & VAT ->
+//   (4) xuất hóa đơn -> (5) tiêu thụ lượt dùng voucher -> (6) cộng điểm tích lũy khách hàng.
 OperationResult AppController::createPosInvoice(const std::string& customerId, const std::string& employeeId,
                                                 const Vector<CartItemViewModel>& items,
                                                 const std::string& discountCode, PaymentMethod payMethod,
@@ -155,7 +173,7 @@ OperationResult AppController::createPosInvoice(const std::string& customerId, c
         return OperationResult::Fail(idError.empty() ? "Không thể xác định ngày để sinh mã đơn hàng." : idError);
     }
 
-    // Transaction cho Multi-file (Products, Orders, Invoices, Discount, Customers)
+    // Khởi tạo giao dịch đa tệp nguyên tử cho tối đa 5 tệp (Products, Orders, Invoices, Discounts, Customers)
     FileTransaction tx;
     tx.addParticipant(phoneService->getRepository().getFilePath());
     tx.addParticipant(orderService->getRepository().getFilePath());
@@ -179,7 +197,7 @@ OperationResult AppController::createPosInvoice(const std::string& customerId, c
         return OperationResult::Fail("Không thể khởi tạo giao dịch lưu trữ hóa đơn POS!");
     }
 
-    // 1. Chụp snapshot giá vốn trước khi trừ kho qua PhoneService (AUD-03)
+    // 1. Chụp snapshot giá vốn hiện tại trước khi trừ tồn kho qua PhoneService
     Vector<double> unitCosts;
     unitCosts.reserve(items.size());
     for (const auto& it : items) {

@@ -8,6 +8,18 @@
 #include <sstream>
 #include <string>
 
+/**
+ * @file DateTime.h
+ * @brief Hạ tầng xử lý ngày giờ theo lịch Gregory chuẩn cho toàn bộ hệ thống PBL2.
+ *
+ * Cơ chế kỹ thuật & bảo vệ tính đúng đắn dữ liệu thời gian:
+ *  - Kiểm tra lịch chuẩn (bao gồm quy tắc năm nhuận chia hết 4 & không chia hết 100 hoặc chia hết 400
+ *    và số ngày thực tế của từng tháng 1..12) trước khi chấp nhận mọi chuỗi ngày giờ.
+ *  - Phân tích chuỗi nghiêm ngặt (`tryParseDate`, `tryParse`) không dung thứ ký tự rác: hỗ trợ chuẩn
+ *    hiển thị Việt Nam `"DD/MM/YYYY [HH:MM:SS]"` và tương thích ngược `"YYYY-MM-DD"`, `"HH:MM"`.
+ *  - Phép toán cộng/trừ ngày (`addDays`) và cộng/trừ tháng (`addMonths`) với cơ chế kẹp cuối tháng
+ *    (end-of-month clamping: ví dụ 31/01 + 1 tháng -> 28/02 hoặc 29/02 năm nhuận) phục vụ tính hạn bảo hành.
+ */
 struct DateTime {
   int year;
   int month;
@@ -16,11 +28,11 @@ struct DateTime {
   int minute;
   int second;
 
-  // Constructors
+  // Hàm khởi tạo mặc định (lấy giờ hệ thống) và hàm khởi tạo theo từng thành phần
   DateTime();
   DateTime(int y, int m, int d, int h = 0, int min = 0, int s = 0);
 
-  // Static helper methods
+  // Các hàm tĩnh lấy thời gian hiện tại, phân tích chuỗi và kiểm tra hợp lệ ngày
   static DateTime now();
   static bool tryParseDate(const std::string &str, DateTime &out);
   static bool tryParse(const std::string &str, DateTime &out);
@@ -29,7 +41,7 @@ struct DateTime {
   static bool isValidDate(int y, int m, int d);
   static bool isValidDateString(const std::string &str);
 
-  // Member methods
+  // Các phương thức định dạng, kiểm tra hợp lệ và cộng/trừ ngày tháng
   bool isValid() const;
   void setTime(int y, int m, int d, int h = 0, int min = 0, int s = 0);
   std::string toString() const;
@@ -37,7 +49,7 @@ struct DateTime {
   DateTime addDays(int days) const;
   DateTime addMonths(int months) const;
 
-  // Comparison operators
+  // Toán tử so sánh thứ tự thời gian từ năm đến giây
   bool operator<(const DateTime &other) const;
   bool operator>(const DateTime &other) const;
   bool operator<=(const DateTime &other) const;
@@ -46,12 +58,14 @@ struct DateTime {
   bool operator!=(const DateTime &other) const;
 };
 
-// ================= IMPLEMENTATION =================
+// ================= TRIỂN KHAI CHI TIẾT =================
 
+// Kiểm tra năm nhuận theo lịch Gregory: chia hết cho 400, hoặc chia hết cho 4 nhưng không chia hết cho 100
 inline bool isLeapYear(int y) {
   return (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
 }
 
+// Kiểm tra bộ (năm, tháng, ngày) có tồn tại hợp lệ trên lịch hay không
 inline bool isValidDate(int y, int m, int d) {
   if (y < 1 || m < 1 || m > 12 || d < 1)
     return false;
@@ -63,10 +77,12 @@ inline bool isValidDate(int y, int m, int d) {
   return d <= maxDays;
 }
 
+// Kiểm tra bộ giờ:phút:giây theo hệ 24 giờ (00:00:00 .. 23:59:59)
 inline bool isValidTime(int h, int min, int s) {
   return (h >= 0 && h <= 23) && (min >= 0 && min <= 59) && (s >= 0 && s <= 59);
 }
 
+// Các hàm phụ trợ nội bộ phục vụ cắt khoảng trắng và phân tích số nguyên dương nghiêm ngặt
 namespace dt_detail {
 inline std::string trimWs(const std::string &s) {
   size_t first = s.find_first_not_of(" \t\r\n");
@@ -128,6 +144,7 @@ inline void DateTime::setTime(int y, int m, int d, int h, int min, int s) {
   second = s;
 }
 
+// Xuất chuỗi chuẩn ngày giờ "DD/MM/YYYY HH:MM:SS"
 inline std::string DateTime::toString() const {
   std::ostringstream oss;
   oss << std::setfill('0') << std::setw(2) << day << "/" << std::setw(2)
@@ -136,6 +153,7 @@ inline std::string DateTime::toString() const {
   return oss.str();
 }
 
+// Xuất chuỗi chuẩn ngày "DD/MM/YYYY"
 inline std::string DateTime::toDateString() const {
   std::ostringstream oss;
   oss << std::setfill('0') << std::setw(2) << day << "/" << std::setw(2)
@@ -147,6 +165,10 @@ inline bool DateTime::isValidDate(int y, int m, int d) {
   return ::isValidDate(y, m, d);
 }
 
+/**
+ * @brief Phân tích chuỗi ngày nghiêm ngặt: chấp nhận "DD/MM/YYYY" hoặc tương thích ngược "YYYY-MM-DD".
+ *        Từ chối chuỗi lẫn dấu phân tách, năm ngoài khoảng 100..9999 hoặc ngày không tồn tại trên lịch.
+ */
 inline bool DateTime::tryParseDate(const std::string &str, DateTime &out) {
   const std::string trimmed = dt_detail::trimWs(str);
   if (trimmed.empty())
@@ -197,6 +219,10 @@ inline bool DateTime::tryParseDate(const std::string &str, DateTime &out) {
   return false;
 }
 
+/**
+ * @brief Phân tích chuỗi ngày (tùy chọn kèm giờ "HH:MM:SS" hoặc định dạng cũ "HH:MM").
+ *        Không ghi đè `out` nếu chuỗi không hợp lệ hoặc có token thừa phía sau.
+ */
 inline bool DateTime::tryParse(const std::string &str, DateTime &out) {
   const std::string trimmed = dt_detail::trimWs(str);
   if (trimmed.empty())
@@ -252,6 +278,7 @@ inline bool DateTime::isValidDateString(const std::string &str) {
   return tryParseDate(str, tmp);
 }
 
+// Cộng hoặc trừ `days` ngày dương lịch, tự động cuốn qua ranh giới tháng/năm và năm nhuận
 inline DateTime DateTime::addDays(int days) const {
   DateTime result = *this;
   if (days == 0)
@@ -300,6 +327,10 @@ inline DateTime DateTime::addDays(int days) const {
   return result;
 }
 
+/**
+ * @brief Cộng hoặc trừ `months` tháng dương lịch kèm cơ chế kẹp cuối tháng (end-of-month clamping).
+ *        Ví dụ: 31/01/2026 + 1 tháng -> 28/02/2026; 31/01/2028 + 1 tháng -> 29/02/2028.
+ */
 inline DateTime DateTime::addMonths(int months) const {
   DateTime result = *this;
   if (months == 0)
@@ -385,6 +416,7 @@ inline bool DateTime::operator!=(const DateTime &other) const {
   return !(*this == other);
 }
 
+// Bí danh giữ tương thích ngược với tên kiểu cũ ở một số module
 using Calender = DateTime;
 
 #endif // DATETIME_H

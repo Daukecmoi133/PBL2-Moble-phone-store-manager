@@ -1,3 +1,11 @@
+/*
+ * Tệp: Warranty.h
+ * Vai trò OOP: Lớp thực thể Hồ sơ / Chính sách bảo hành thiết bị (`WAR-...`) — hợp thành
+ *              `DateTime` (`startDate`, `endDate`) và `WarrantyPolicyStatus`, liên kết với
+ *              `Phone`, `Customer` và `Invoice` qua mã định danh cùng số IMEI thiết bị.
+ * Định dạng tệp `Warranties.txt` (9 cột phân tách bằng '|'):
+ *   id|phoneId|phoneName|imei|customerId|invoiceId|startDate|endDate|status
+ */
 #ifndef WARRANTY_H
 #define WARRANTY_H
 
@@ -10,26 +18,26 @@
 #include "../utils/StringHelper.h"
 #include "../utils/TextCodec.h"
 
-// Mô hình đại diện cho một hồ sơ bảo hành sản phẩm (WAR-000001)
+// Thực thể hồ sơ bảo hành gắn với từng thiết bị (IMEI) và hóa đơn mua hàng
 class Warranty {
 private:
-    std::string id;                  // Mã hồ sơ/chính sách bảo hành
+    std::string id;                  // Mã hồ sơ bảo hành (ví dụ: WAR-000001)
     std::string phoneId;             // Mã điện thoại được bảo hành
-    std::string phoneName;           // Tên điện thoại tại thời điểm tạo hồ sơ
-    std::string imei;                // Số IMEI của thiết bị
+    std::string phoneName;           // Tên điện thoại chụp tại thời điểm cấp bảo hành
+    std::string imei;                // Số IMEI định danh duy nhất của thiết bị
     std::string customerId;          // Mã khách hàng sở hữu thiết bị
     std::string invoiceId;           // Mã hóa đơn làm căn cứ bảo hành
-    DateTime startDate;              // Ngày bắt đầu thời hạn bảo hành
-    DateTime endDate;                // Ngày kết thúc thời hạn bảo hành
+    DateTime startDate;              // Thời điểm bắt đầu hiệu lực bảo hành
+    DateTime endDate;                // Thời điểm kết thúc thời hạn bảo hành
     WarrantyPolicyStatus status;     // Trạng thái hiệu lực của hồ sơ bảo hành
 
 public:
-    Warranty(); // Tạo hồ sơ bảo hành mặc định
+    Warranty(); // Hàm dựng mặc định ở trạng thái ACTIVE
     Warranty(std::string id, std::string phoneId, std::string phoneName,
              std::string imei, std::string customerId, std::string invoiceId,
-             DateTime startDate, DateTime endDate, WarrantyPolicyStatus status); // Tạo hồ sơ với thiết bị, chủ sở hữu và thời hạn bảo hành
+             DateTime startDate, DateTime endDate, WarrantyPolicyStatus status); // Hàm dựng khởi tạo đầy đủ hồ sơ bảo hành
 
-    // Getters
+    // Các phương thức truy xuất thuộc tính (Getters)
     std::string getID() const { return id; }
     std::string getPhoneId() const { return phoneId; }
     std::string getPhoneName() const { return phoneName; }
@@ -40,21 +48,22 @@ public:
     DateTime getEndDate() const { return endDate; }
     WarrantyPolicyStatus getStatus() const { return status; }
 
-    // Setters
+    // Cập nhật trạng thái hiệu lực hồ sơ bảo hành
     void setStatus(WarrantyPolicyStatus s) { status = s; }
 
-    // Nghiệp vụ
-    bool isExpired() const; // Kiểm tra hồ sơ hết hạn hoặc không còn hiệu lực
+    // Kiểm tra hồ sơ đã hết hạn theo đồng hồ hệ thống (AppClock) hoặc bị vô hiệu hóa
+    bool isExpired() const;
 
-    // Làm sạch ký tự phân tách và xuống dòng trước khi lưu file
+    // Loại bỏ ký tự phân tách '|' và ký tự xuống dòng để tránh phá vỡ cấu trúc dòng tệp
     static std::string sanitizeField(const std::string& input);
 
-    // Chuyển đổi tệp tin (9 cột phân tách bởi '|')
-    std::string toFileString() const; // Chuyển hồ sơ thành dòng dữ liệu lưu tệp
-    static Warranty fromFileLine(const std::string& line); // Phân tích một dòng dữ liệu thành hồ sơ bảo hành
+    // Tuần tự hóa thành dòng 9 cột lưu tệp Warranties.txt
+    std::string toFileString() const;
+    // Factory Method: đọc dòng từ Warranties.txt; ném std::runtime_error nếu thiếu 9 cột
+    static Warranty fromFileLine(const std::string& line);
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT LỚP WARRANTY =================
 
 inline Warranty::Warranty()
     : id(""), phoneId(""), phoneName(""), imei(""), customerId(""),
@@ -66,6 +75,7 @@ inline Warranty::Warranty(std::string id, std::string phoneId, std::string phone
     : id(id), phoneId(phoneId), phoneName(phoneName), imei(imei), customerId(customerId),
       invoiceId(invoiceId), startDate(startDate), endDate(endDate), status(status) {}
 
+// Hết hiệu lực nếu trạng thái là EXPIRED/VOIDED hoặc thời điểm hiện tại vượt quá endDate
 inline bool Warranty::isExpired() const {
     if (status == WarrantyPolicyStatus::EXPIRED || status == WarrantyPolicyStatus::VOIDED) return true;
     DateTime current = AppClock::now();
@@ -82,6 +92,7 @@ inline std::string Warranty::sanitizeField(const std::string& input) {
     return result;
 }
 
+// Xuất dòng chuẩn 9 cột: id|phoneId|phoneName|imei|customerId|invoiceId|startDate|endDate|status
 inline std::string Warranty::toFileString() const {
     return TextCodec::escapeField(id) + "|" +
            TextCodec::escapeField(phoneId) + "|" +
@@ -94,6 +105,7 @@ inline std::string Warranty::toFileString() const {
            std::to_string(static_cast<int>(status));
 }
 
+// Factory Method: phân tích dòng dữ liệu từ Warranties.txt thành đối tượng Warranty
 inline Warranty Warranty::fromFileLine(const std::string& line) {
     Vector<std::string> tokens = TextCodec::splitFields(line, '|');
     if (tokens.getSize() < 9) {

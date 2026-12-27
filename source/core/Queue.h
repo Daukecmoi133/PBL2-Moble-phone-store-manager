@@ -1,112 +1,125 @@
+/**
+ * @file Queue.h
+ * @brief Cấu trúc dữ liệu hàng đợi FIFO (First-In, First-Out) tự cài đặt bằng template.
+ *
+ * Vai trò trong kiến trúc dự án:
+ * - Cung cấp bộ điều hợp (Container Adapter) hoạt động theo nguyên tắc FIFO trên nền `LinkedList<T>`.
+ * - Nhờ hai con trỏ `head` và `tail` của danh sách liên kết đôi, mọi thao tác thêm cuối (`push`),
+ *   lấy đầu (`pop`) và xem hai đầu (`front`, `back`) đều đạt thời gian O(1) chặt.
+ */
+
 #ifndef QUEUE_H
 #define QUEUE_H
 
 #include "LinkedList.h"
 #include <stdexcept>
 
-// Template : Cấu trúc hàng đợi FIFO (First In First Out) xây dựng dựa trên LinkedList
+/**
+ * @brief Hàng đợi tổng quát theo cơ chế FIFO, lưu trữ trên nền `LinkedList<T>`.
+ * @tparam T Kiểu dữ liệu của phần tử trong hàng đợi.
+ */
 template <typename T>
 class Queue {
 private:
-    LinkedList<T> list; // Danh sách liên kết cơ sở lưu trữ các phần tử
+    LinkedList<T> list; // Danh sách liên kết đôi nền lưu trữ phần tử (head = đầu, tail = cuối)
 
 public:
-    Queue(); // Hàm dựng mặc định
-    ~Queue(); // Hàm hủy
+    Queue();  // Khởi tạo hàng đợi rỗng - O(1)
+    ~Queue(); // Giải phóng hàng đợi (ủy quyền cho hàm hủy LinkedList<T>) - O(N)
 
-    void push(const T& val); // Hàm đẩy phần tử vào cuối hàng đợi - lvalue
-    void push(T&& val); // Hàm đẩy phần tử vào cuối hàng đợi - rvalue
-    bool pop(); // Hàm loại bỏ phần tử ở đầu hàng đợi
+    void push(const T& val); // Thêm bản sao phần tử (lvalue) vào cuối hàng đợi - O(1)
+    void push(T&& val);      // Thêm phần tử (rvalue) vào cuối hàng đợi - O(1)
+    bool pop();              // Loại bỏ phần tử ở đầu hàng đợi (trả về false nếu rỗng) - O(1)
 
-    T& front(); // Hàm trả về phần tử ở đầu hàng đợi cho phép sửa
-    const T& front() const; // Hàm trả về phần tử ở đầu hàng đợi chỉ đọc
+    T& front();              // Truy xuất tham chiếu phần tử đầu hàng đợi (cho phép sửa) - O(1)
+    const T& front() const;  // Truy xuất tham chiếu hằng phần tử đầu hàng đợi (chỉ đọc) - O(1)
 
-    T& back(); // Hàm trả về phần tử ở cuối hàng đợi cho phép sửa
-    const T& back() const; // Hàm trả về phần tử ở cuối hàng đợi chỉ đọc
+    T& back();               // Truy xuất tham chiếu phần tử cuối hàng đợi (cho phép sửa) - O(1)
+    const T& back() const;   // Truy xuất tham chiếu hằng phần tử cuối hàng đợi (chỉ đọc) - O(1)
 
-    int getSize() const; // Hàm trả về kích thước hàng đợi
-    bool isEmpty() const; // Hàm kiểm tra hàng đợi có rỗng không
-    void clear(); // Hàm dọn sạch toàn bộ hàng đợi
+    int getSize() const;     // Trả về số phần tử hiện có trong hàng đợi - O(1)
+    bool isEmpty() const;    // Kiểm tra hàng đợi có rỗng không - O(1)
+    void clear();            // Giải phóng toàn bộ phần tử trong hàng đợi - O(N)
 };
 
-// ================= IMPLEMENTATION =================
-// Cấu trúc Queue lấy Linked list làm cơ sở -> các hàm chức năng đều được gọi về Linked list
+// ================= CÀI ĐẶT PHƯƠNG THỨC =================
+// Mọi thao tác đều ủy quyền trực tiếp cho hai đầu head/tail của LinkedList<T>.
 
 template <typename T>
-Queue<T>::Queue() = default; // Hàm lấy hàm dựng của Linked list làm mặc định
+Queue<T>::Queue() = default;
 
 template <typename T>
-Queue<T>::~Queue() = default; //  Hàm lấy hàm hủy của Linked list làm mặc định
+Queue<T>::~Queue() = default;
 
+// Thêm phần tử lvalue vào cuối hàng đợi - O(1)
 template <typename T>
 void Queue<T>::push(const T& val) {
-    // Hàm đẩy phần tử vào cuối hàng đợi - lvalue
     list.push_back(val);
 }
 
+// Thêm phần tử rvalue vào cuối hàng đợi - O(1)
 template <typename T>
 void Queue<T>::push(T&& val) {
-    // Hàm đẩy phần tử vào cuối hàng đợi - rvalue
     list.push_back(std::move(val));
 }
 
+// Xóa phần tử ở đầu hàng đợi - O(1)
 template <typename T>
 bool Queue<T>::pop() {
-    // Hàm loại bỏ phần tử đầu tiên ra khỏi hàng đợi
     return list.pop_front();
 }
 
+// Truy xuất phần tử đầu hàng đợi qua con trỏ head (ném std::runtime_error nếu rỗng) - O(1)
 template <typename T>
 T& Queue<T>::front() {
-    // Hàm trả về phần tử đầu hàng đợi - O(1) qua con trỏ head
     if (list.isEmpty()) {
         throw std::runtime_error("Queue is empty");
     }
     return list.getHead()->data;
 }
 
+// Truy xuất phần tử đầu hàng đợi chỉ đọc qua con trỏ head - O(1)
 template <typename T>
 const T& Queue<T>::front() const {
-    // Hàm trả về phần tử đầu hàng đợi chỉ đọc - O(1) qua con trỏ head
     if (list.isEmpty()) {
         throw std::runtime_error("Queue is empty");
     }
     return list.getHead()->data;
 }
 
+// Truy xuất phần tử cuối hàng đợi qua con trỏ tail (ném std::runtime_error nếu rỗng) - O(1)
 template <typename T>
 T& Queue<T>::back() {
-    // Hàm trả về phần tử cuối hàng đợi - O(1) qua con trỏ tail
     if (list.isEmpty()) {
         throw std::runtime_error("Queue is empty");
     }
     return list.getTail()->data;
 }
 
+// Truy xuất phần tử cuối hàng đợi chỉ đọc qua con trỏ tail - O(1)
 template <typename T>
 const T& Queue<T>::back() const {
-    // Hàm trả về phần tử cuối hàng đợi chỉ đọc - O(1) qua con trỏ tail
     if (list.isEmpty()) {
         throw std::runtime_error("Queue is empty");
     }
     return list.getTail()->data;
 }
 
+// Trả về số lượng phần tử hiện tại - O(1)
 template <typename T>
 int Queue<T>::getSize() const {
-    // Hàm trả về số lượng phần tử có trong hàng đợi
     return list.getSize();
 }
 
+// Kiểm tra hàng đợi có rỗng không - O(1)
 template <typename T>
 bool Queue<T>::isEmpty() const {
-    // Hàm kiểm tra hàng đợi có rỗng không
     return list.isEmpty();
 }
 
+// Giải phóng toàn bộ phần tử trong hàng đợi - O(N)
 template <typename T>
 void Queue<T>::clear() {
-    // Hàm dọn sạch toàn bộ phần tử trong hàng đợi
     list.clear();
 }
 

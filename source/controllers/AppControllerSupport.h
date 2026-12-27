@@ -1,3 +1,12 @@
+/**
+ * @file AppControllerSupport.h
+ * @brief Tệp hỗ trợ nội bộ dùng chung cho các tệp cài đặt của AppController.
+ *
+ * Tập trung các hàm tiện ích xác thực dữ liệu đầu vào, xử lý ngày giờ,
+ * macro kiểm tra phân quyền theo vai trò (RBAC), hàm thu thập mã định danh
+ * và các hàm chuyển đổi giữa đối tượng nghiệp vụ (Model) và ViewModel hiển thị.
+ */
+
 #ifndef APP_CONTROLLER_SUPPORT_H
 #define APP_CONTROLLER_SUPPORT_H
 #include "../../UI/mock/RealTimeManager.h"
@@ -31,6 +40,8 @@
 
 namespace AppControllerHelpers {
 // ---- Tiện ích xác thực dữ liệu đầu vào dùng chung ----
+
+// Tạo bản sao chuỗi đã loại bỏ khoảng trắng ở hai đầu
 inline std::string trimCopy(const std::string &s) {
   size_t b = 0, e = s.size();
   while (b < e && std::isspace(static_cast<unsigned char>(s[b])))
@@ -86,6 +97,7 @@ inline bool parseDateDMY(const std::string &s, int &d, int &m, int &y) {
   return d <= maxDay;
 }
 
+// Định dạng ngày giờ theo mẫu DD/MM/YYYY HH:MM để hiển thị rút gọn
 inline std::string formatDateTimeMinute(const DateTime &dt) {
   char buf[32];
   std::snprintf(buf, sizeof(buf), "%02d/%02d/%04d %02d:%02d", dt.day, dt.month,
@@ -93,6 +105,7 @@ inline std::string formatDateTimeMinute(const DateTime &dt) {
   return std::string(buf);
 }
 
+// Tính số ngày lịch chênh lệch (toDate - fromDate) bằng công thức ngày dân dụng
 inline int calculateCivilDayDiff(const DateTime &fromDate,
                                  const DateTime &toDate) {
   auto daysFromCivil = [](int y, int m, int d) -> int {
@@ -107,8 +120,11 @@ inline int calculateCivilDayDiff(const DateTime &fromDate,
          daysFromCivil(fromDate.year, fromDate.month, fromDate.day);
 }
 
-// Phân quyền ở tầng nghiệp vụ: chặn thao tác nhạy cảm dù giao diện có bị gọi
-// trực tiếp hay không
+// Macro kiểm tra phân quyền ở tầng nghiệp vụ (RBAC):
+// chặn thao tác nhạy cảm dù hàm controller bị gọi trực tiếp mà bỏ qua giao diện.
+// - REQUIRE_ADMIN_ROLE: chỉ cho phép Quản trị viên (ADMIN).
+// - REQUIRE_ADMIN_OR_WAREHOUSE_ROLE: cho phép Quản trị viên hoặc Thủ kho.
+// - REQUIRE_ADMIN_OR_SALES_ROLE: cho phép Quản trị viên hoặc Nhân viên bán hàng.
 #define REQUIRE_ADMIN_ROLE()                                                   \
   do {                                                                         \
     if (!currentSession.isAuthenticated || !currentSession.isAdmin()) {        \
@@ -136,6 +152,7 @@ inline int calculateCivilDayDiff(const DateTime &fromDate,
     }                                                                          \
   } while (0)
 
+// Thu thập danh sách mã định danh từ tập bản ghi có trường thành viên .id
 template <typename Records>
 inline Vector<std::string> collectIds(const Records &records) {
   Vector<std::string> ids;
@@ -145,6 +162,7 @@ inline Vector<std::string> collectIds(const Records &records) {
   return ids;
 }
 
+// Thu thập danh sách mã định danh từ Vector đối tượng Model (gọi getID())
 template <typename Vec>
 inline Vector<std::string> collectModelIds(const Vec &records) {
   Vector<std::string> ids;
@@ -155,6 +173,7 @@ inline Vector<std::string> collectModelIds(const Vec &records) {
   return ids;
 }
 
+// Thu thập danh sách mã định danh từ Vector con trỏ đối tượng Model đa hình
 template <typename PtrVec>
 inline Vector<std::string> collectPtrIds(const PtrVec &records) {
   Vector<std::string> ids;
@@ -167,6 +186,7 @@ inline Vector<std::string> collectPtrIds(const PtrVec &records) {
   return ids;
 }
 
+// Gom toàn bộ mã tài khoản (ACC-...) hiện có của cả nhân viên lẫn khách hàng để sinh mã mới không trùng
 inline Vector<std::string>
 collectAllAccountIds(const EmployeeService *empService,
                      const CustomerService *custService) {
@@ -192,6 +212,7 @@ collectAllAccountIds(const EmployeeService *empService,
 
 // ==== Các hàm chuyển đổi Model <-> ViewModel ====
 
+// Phân tách chuỗi thông số kỹ thuật chi tiết dạng "Nhãn: Giá trị" theo từng dòng
 inline Vector<std::pair<std::string, std::string>>
 parseDetailedSpecs(const std::string &raw) {
   Vector<std::pair<std::string, std::string>> result;
@@ -219,6 +240,7 @@ parseDetailedSpecs(const std::string &raw) {
   return result;
 }
 
+// Chuyển danh sách cặp thông số kỹ thuật về chuỗi nhiều dòng để lưu vào Thongsokythuat.txt
 inline std::string serializeDetailedSpecs(
     const Vector<std::pair<std::string, std::string>> &specs) {
   std::ostringstream ss;
@@ -228,6 +250,7 @@ inline std::string serializeDetailedSpecs(
   return ss.str();
 }
 
+// Chuyển đổi Model Phone kết hợp ảnh, dữ liệu marketing, mô tả và tồn kho giữ chỗ sang ProductItemViewModel
 inline ProductItemViewModel
 phoneToViewModel(const Phone &p, PhoneService *ps = nullptr,
                  ProductMarketingRepository *mktRepo = nullptr,
@@ -341,8 +364,7 @@ phoneToViewModel(const Phone &p, PhoneService *ps = nullptr,
     }
   }
 
-  // Phân tích Dòng máy (baseModel), Màu sắc (color), Dung lượng (capacity)
-  // (ANTY.md mục 1)
+  // Tách dòng máy (baseModel), màu sắc (color) và dung lượng (capacity) từ tên sản phẩm
   std::string rawName = vm.name;
   size_t dashPos = rawName.find(" - ");
   std::string modelPart =
@@ -388,6 +410,7 @@ phoneToViewModel(const Phone &p, PhoneService *ps = nullptr,
   return vm;
 }
 
+// Chuyển đổi Model Customer sang CustomerItemViewModel (kèm phân hạng theo điểm tích lũy)
 inline CustomerItemViewModel customerToViewModel(const Customer &c) {
   CustomerItemViewModel vm;
   vm.id = c.getID();
@@ -404,6 +427,7 @@ inline CustomerItemViewModel customerToViewModel(const Customer &c) {
   return vm;
 }
 
+// Chuyển đổi Model Employee đa hình sang EmployeeItemViewModel
 inline EmployeeItemViewModel employeeToViewModel(const Employee *e) {
   EmployeeItemViewModel vm;
   if (!e)
@@ -424,6 +448,7 @@ inline EmployeeItemViewModel employeeToViewModel(const Employee *e) {
   return vm;
 }
 
+// Chuyển thông tin tài khoản của Khách hàng sang AccountItemViewModel
 inline AccountItemViewModel customerToAccountViewModel(const Customer &c) {
   AccountItemViewModel vm;
   vm.id = c.getAccount().getID().empty() ? ("ACC-" + c.getID())
@@ -438,6 +463,7 @@ inline AccountItemViewModel customerToAccountViewModel(const Customer &c) {
   return vm;
 }
 
+// Chuyển thông tin tài khoản của Nhân viên sang AccountItemViewModel
 inline AccountItemViewModel employeeToAccountViewModel(const Employee *e) {
   AccountItemViewModel vm;
   if (!e)
@@ -454,6 +480,7 @@ inline AccountItemViewModel employeeToAccountViewModel(const Employee *e) {
   return vm;
 }
 
+// Chuyển đổi Model Supplier sang SupplierItemViewModel
 inline SupplierItemViewModel supplierToViewModel(const Supplier &s) {
   SupplierItemViewModel vm;
   vm.id = s.getID();
@@ -466,6 +493,7 @@ inline SupplierItemViewModel supplierToViewModel(const Supplier &s) {
   return vm;
 }
 
+// Chuyển đổi Model DiscountCode sang DiscountItemViewModel (kiểm tra hiệu lực theo AppClock)
 inline DiscountItemViewModel discountToViewModel(const DiscountCode &d) {
   DiscountItemViewModel vm;
   vm.id = d.getCode();
@@ -499,6 +527,7 @@ inline DiscountItemViewModel discountToViewModel(const DiscountCode &d) {
   return vm;
 }
 
+// Chuyển đổi Model Order sang OrderItemViewModel (bổ sung tên khách hàng và phân tích giá/VAT)
 inline OrderItemViewModel
 orderToViewModel(const Order &o, CustomerService *customerService = nullptr) {
   OrderItemViewModel vm;
@@ -550,6 +579,7 @@ orderToViewModel(const Order &o, CustomerService *customerService = nullptr) {
   return vm;
 }
 
+// Chuyển đổi Model Invoice sang InvoiceItemViewModel (liên kết tên khách hàng, nhân viên và VAT)
 inline InvoiceItemViewModel
 invoiceToViewModel(const Invoice &inv,
                    CustomerService *customerService = nullptr,
@@ -604,6 +634,7 @@ invoiceToViewModel(const Invoice &inv,
   return vm;
 }
 
+// Chuyển đổi Model ImportReceipt sang GoodsReceiptSummaryViewModel (liên kết tên NCC và thủ kho)
 inline GoodsReceiptSummaryViewModel
 receiptToViewModel(const ImportReceipt &r,
                    SupplierService *supplierService = nullptr,
@@ -644,6 +675,7 @@ receiptToViewModel(const ImportReceipt &r,
   return vm;
 }
 
+// Chuyển đổi Model WarrantyRequest sang WarrantyItemViewModel (tính hạn và số ngày bảo hành còn lại)
 inline WarrantyItemViewModel
 warrantyToViewModel(const WarrantyRequest &req,
                     CustomerService *customerService,

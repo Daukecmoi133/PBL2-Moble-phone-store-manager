@@ -1,3 +1,18 @@
+/**
+ * @file HashTable.h
+ * @brief Bảng băm tự cài đặt `HashTable<K, V, Hash>` (thay thế `std::unordered_map`).
+ *
+ * Vai trò trong kiến trúc dự án:
+ * - Đóng vai trò chỉ mục tra cứu nhanh O(1) trung bình theo mã định danh (ID điện thoại, đơn hàng,
+ *   khách hàng, nhân viên, hóa đơn, mã giảm giá, bảo hành...) trong các Repositories và Services.
+ * - Cơ chế kỹ thuật nổi bật:
+ *   + Hàm băm chuỗi DJB2 (`hash * 33 + c`, hạt giống 5381) phân bố khóa chuỗi đều.
+ *   + Xử lý đụng độ bằng nối kết trực tiếp (Separate Chaining).
+ *   + Tự động mở rộng bảng (`rehash`) khi hệ số tải vượt 0.75 theo quy tắc `capacity * 2 + 1`,
+ *     tái liên kết trực tiếp các `HashNode*` hiện có mà KHÔNG cấp phát hay sao chép node mới.
+ *   + Cài đặt đầy đủ Rule of Five (Copy/Move Constructor, Copy/Move Assignment, Destructor).
+ */
+
 #ifndef HASHTABLE_H
 #define HASHTABLE_H
 
@@ -7,26 +22,27 @@
 #include <string>
 #include <utility>
 
-// Hàm băm mặc định cho int và std::string - overloading
+// Hàm tử băm tổng quát cho các kiểu số nguyên / ép kiểu được sang unsigned long - O(1)
 template <typename K>
 struct HashFunction {
     unsigned long operator()(const K& key) const;
 };
 
+// Chuyên biệt hóa hàm băm cho std::string bằng thuật toán DJB2 - O(L) với L là độ dài chuỗi
 template <>
 struct HashFunction<std::string> {
     unsigned long operator()(const std::string& str) const;
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT HÀM BĂM =================
 
 template <typename K>
 inline unsigned long HashFunction<K>::operator()(const K& key) const {
     return static_cast<unsigned long>(key);
 }
 
+// Thuật toán băm chuỗi DJB2: hash = hash * 33 + c (khởi tạo 5381), phân bố đều và nhanh nhờ dịch bit - O(L)
 inline unsigned long HashFunction<std::string>::operator()(const std::string& str) const {
-    // Thuật toán băm chuỗi DJB2
     unsigned long hash = 5381;
     for (char c : str) {
         hash = ((hash << 5) + hash) + static_cast<unsigned char>(c);
@@ -34,10 +50,21 @@ inline unsigned long HashFunction<std::string>::operator()(const std::string& st
     return hash;
 }
 
-// Template : dùng để tái sử dụng cho nhiều kiểu dữ liệu khác nhau
+/**
+ * @brief Bảng băm tổng quát ánh xạ khóa duy nhất `K` sang giá trị `V` bằng Separate Chaining.
+ * @tparam K    Kiểu khóa (hỗ trợ `==` và hàm băm `Hash`).
+ * @tparam V    Kiểu giá trị.
+ * @tparam Hash Hàm tử băm (mặc định `HashFunction<K>`).
+ *
+ * Độ phức tạp (với N là số phần tử, M là số bucket `capacity`):
+ * - `insert`, `getOrInsert`, `operator[]`, `find`, `contains`, `remove`: O(1) trung bình, O(N) xấu nhất.
+ * - `rehash`, `clear`, `forEach`, `keys`, `values`, Copy Constructor/Assignment: O(N + M).
+ * - Move Constructor/Assignment, `getSize`, `getCapacity`, `isEmpty`: O(1).
+ */
 template <typename K, typename V, typename Hash = HashFunction<K>>
 class HashTable {
 private:
+    // Nút trong danh sách liên kết đơn của mỗi bucket (Separate Chaining)
     struct HashNode {
         K key;
         V value;
@@ -46,61 +73,63 @@ private:
         HashNode(const K& k, const V& v);
     };
 
-    HashNode** table;
-    int capacity;
-    int nodeCount;
-    Hash hasher;
+    HashNode** table; // Mảng động các con trỏ đầu bucket
+    int capacity;     // Số lượng bucket hiện tại (ưu tiên số lẻ để giảm đụng độ)
+    int nodeCount;    // Tổng số cặp (key, value) đang lưu trữ
+    Hash hasher;      // Đối tượng hàm băm
 
-    int hashIndex(const K& key) const;
-    void rehash(int targetCapacity = 0);
+    int hashIndex(const K& key) const;    // Tính chỉ số bucket [0, capacity - 1] - O(1) (hoặc O(L) với chuỗi)
+    void rehash(int targetCapacity = 0);  // Mở rộng mảng bucket và nối lại các node cũ không cấp phát mới - O(N + M)
 
 public:
-    HashTable(int initCapacity = 17); // Hàm dựng
-    HashTable(const HashTable& other); // Hàm sao chép sâu
-    HashTable(HashTable&& other) noexcept; // Hàm di chuyển vùng nhớ
-    ~HashTable(); // Hàm hủy
+    HashTable(int initCapacity = 17);                  // Hàm dựng mặc định (17 bucket) - O(initCapacity)
+    HashTable(const HashTable& other);                 // Copy Constructor sao chép sâu (Rule of Five) - O(N + M)
+    HashTable(HashTable&& other) noexcept;             // Move Constructor chuyển quyền sở hữu (Rule of Five) - O(1)
+    ~HashTable();                                      // Destructor giải phóng toàn bộ node và mảng bucket (Rule of Five) - O(N + M)
 
-    HashTable& operator=(const HashTable& other); // Toán tử gán sao chép sâu
-    HashTable& operator=(HashTable&& other) noexcept; // Toán tử gán di chuyển
+    HashTable& operator=(const HashTable& other);      // Toán tử gán sao chép sâu theo copy-and-move (Rule of Five) - O(N + M)
+    HashTable& operator=(HashTable&& other) noexcept;  // Toán tử gán di chuyển (Rule of Five) - O(N cũ + M cũ)
 
-    void reserve(int expectedCount); // Cấp phát trước bucket theo số lượng phần tử dự kiến
-    void insert(const K& key, const V& value); // Hàm chèn hoặc cập nhật giá trị theo khóa
-    V& getOrInsert(const K& key, const V& defaultValue = V()); // Trả về tham chiếu tới value, tự tạo nếu chưa có
-    V& operator[](const K& key); // Toán tử truy xuất/chèn theo khóa
+    void reserve(int expectedCount);                   // Cấp phát trước bucket cho expectedCount phần tử (load factor <= 0.75) - O(N + M)
+    void insert(const K& key, const V& value);         // Chèn mới hoặc cập nhật value nếu trùng khóa - O(1) trung bình
+    V& getOrInsert(const K& key, const V& defaultValue = V()); // Trả tham chiếu tới value, tự chèn mặc định nếu chưa có - O(1) trung bình
+    V& operator[](const K& key);                       // Toán tử truy xuất/chèn theo khóa - O(1) trung bình
 
-    V* find(const K& key); // Tìm kiếm theo key - cho phép sửa value
-    const V* find(const K& key) const; // Tìm kiếm theo key - chỉ đọc
-    bool contains(const K& key) const; // Kiểm tra sự tồn tại của key
-    bool remove(const K& key); // Xóa Node theo key khỏi HashTable
-    void clear(); // Giải phóng toàn bộ HashTable
+    V* find(const K& key);                             // Tìm kiếm theo khóa (cho phép sửa value, trả nullptr nếu không thấy) - O(1) trung bình
+    const V* find(const K& key) const;                 // Tìm kiếm theo khóa (chỉ đọc) - O(1) trung bình
+    bool contains(const K& key) const;                 // Kiểm tra sự tồn tại của khóa - O(1) trung bình
+    bool remove(const K& key);                         // Xóa nút theo khóa khỏi chuỗi bucket - O(1) trung bình
+    void clear();                                      // Giải phóng toàn bộ HashNode (giữ nguyên mảng bucket) - O(N + M)
 
     template <typename Func>
-    void forEach(Func fn) const; // Duyệt toàn bộ (key, value) chỉ đọc
+    void forEach(Func fn) const;                       // Duyệt toàn bộ cặp (key, value) chỉ đọc - O(N + M)
     template <typename Func>
-    void forEachMutable(Func fn); // Duyệt toàn bộ (key, value) cho phép sửa value
+    void forEachMutable(Func fn);                      // Duyệt toàn bộ cặp (key, value) cho phép sửa value - O(N + M)
 
-    Vector<K> keys() const; // Trả về danh sách các key
-    Vector<V> values() const; // Trả về danh sách các value
+    Vector<K> keys() const;                            // Trích xuất toàn bộ danh sách khóa - O(N + M)
+    Vector<V> values() const;                          // Trích xuất toàn bộ danh sách giá trị - O(N + M)
 
-    int getSize() const; // Trả về số lượng Node hiện có trong HashTable
-    size_t size() const; // Tương thích size_t
-    int getCapacity() const; // Trả về sức chứa (số bucket) của HashTable
-    bool isEmpty() const; // Kiểm tra bảng băm có rỗng không
-    bool empty() const;
+    int getSize() const;                               // Trả về số lượng phần tử hiện có - O(1)
+    size_t size() const;                               // Trả về số lượng phần tử (tương thích size_t) - O(1)
+    int getCapacity() const;                           // Trả về số lượng bucket hiện tại - O(1)
+    bool isEmpty() const;                              // Kiểm tra bảng băm rỗng - O(1)
+    bool empty() const;                                // Kiểm tra bảng băm rỗng (tương thích STL) - O(1)
 };
 
-// ================= IMPLEMENTATION HASHTABLE =================
+// ================= CÀI ĐẶT PHƯƠNG THỨC HASHTABLE =================
 
 template <typename K, typename V, typename Hash>
 HashTable<K, V, Hash>::HashNode::HashNode(const K& k, const V& v)
     : key(k), value(v), next(nullptr) {}
 
+// Ánh xạ giá trị băm về chỉ số bucket hợp lệ [0, capacity - 1] - O(1)
 template <typename K, typename V, typename Hash>
 int HashTable<K, V, Hash>::hashIndex(const K& key) const {
     if (capacity <= 0) return 0;
     return static_cast<int>(hasher(key) % static_cast<unsigned long>(capacity));
 }
 
+// Mở rộng mảng bucket và di chuyển trực tiếp con trỏ HashNode* sang bảng mới KHÔNG cấp phát node mới - O(N + M)
 template <typename K, typename V, typename Hash>
 void HashTable<K, V, Hash>::rehash(int targetCapacity) {
     int newCap = targetCapacity > 0 ? targetCapacity : (capacity > 0 ? capacity * 2 + 1 : 17);
@@ -108,6 +137,7 @@ void HashTable<K, V, Hash>::rehash(int targetCapacity) {
 
     HashNode** newTable = new HashNode*[newCap]();
     if (table != nullptr) {
+        // Băm lại từng node hiện có và nối vào đầu bucket mới (zero node allocation / zero Key-Value copy)
         for (int i = 0; i < capacity; ++i) {
             HashNode* curr = table[i];
             while (curr != nullptr) {
@@ -124,12 +154,14 @@ void HashTable<K, V, Hash>::rehash(int targetCapacity) {
     capacity = newCap;
 }
 
+// Hàm dựng khởi tạo mảng bucket rỗng (khởi tạo nullptr bằng dấu ngoặc ()) - O(capacity)
 template <typename K, typename V, typename Hash>
 HashTable<K, V, Hash>::HashTable(int initCapacity)
     : capacity(initCapacity > 0 ? initCapacity : 17), nodeCount(0) {
     table = new HashNode*[capacity]();
 }
 
+// Copy Constructor (Rule of Five): tạo mảng bucket mới và chèn bản sao sâu từng cặp (k, v) - O(N + M)
 template <typename K, typename V, typename Hash>
 HashTable<K, V, Hash>::HashTable(const HashTable& other)
     : table(nullptr),
@@ -142,6 +174,7 @@ HashTable<K, V, Hash>::HashTable(const HashTable& other)
     });
 }
 
+// Move Constructor (Rule of Five): tiếp nhận toàn bộ mảng bucket từ other trong O(1)
 template <typename K, typename V, typename Hash>
 HashTable<K, V, Hash>::HashTable(HashTable&& other) noexcept
     : table(other.table),
@@ -153,6 +186,7 @@ HashTable<K, V, Hash>::HashTable(HashTable&& other) noexcept
     other.nodeCount = 0;
 }
 
+// Destructor (Rule of Five): xóa toàn bộ HashNode rồi giải phóng mảng con trỏ bucket - O(N + M)
 template <typename K, typename V, typename Hash>
 HashTable<K, V, Hash>::~HashTable() {
     clear();
@@ -161,6 +195,7 @@ HashTable<K, V, Hash>::~HashTable() {
     capacity = 0;
 }
 
+// Toán tử gán sao chép (Rule of Five): dùng copy-and-move đảm bảo an toàn ngoại lệ mạnh - O(N + M)
 template <typename K, typename V, typename Hash>
 HashTable<K, V, Hash>& HashTable<K, V, Hash>::operator=(const HashTable& other) {
     if (this != &other) {
@@ -170,6 +205,7 @@ HashTable<K, V, Hash>& HashTable<K, V, Hash>::operator=(const HashTable& other) 
     return *this;
 }
 
+// Toán tử gán di chuyển (Rule of Five): dọn vùng nhớ cũ rồi chuyển quyền sở hữu từ other - O(N cũ + M cũ)
 template <typename K, typename V, typename Hash>
 HashTable<K, V, Hash>& HashTable<K, V, Hash>::operator=(HashTable&& other) noexcept {
     if (this != &other) {
@@ -187,6 +223,7 @@ HashTable<K, V, Hash>& HashTable<K, V, Hash>::operator=(HashTable&& other) noexc
     return *this;
 }
 
+// Dự trữ sẵn số bucket lẻ đủ lớn để chứa expectedCount phần tử không vượt ngưỡng load factor 0.75 - O(N + M)
 template <typename K, typename V, typename Hash>
 void HashTable<K, V, Hash>::reserve(int expectedCount) {
     if (expectedCount <= 0) return;
@@ -196,6 +233,7 @@ void HashTable<K, V, Hash>::reserve(int expectedCount) {
     }
 }
 
+// Chèn mới hoặc ghi đè value theo khóa; tự động rehash khi hệ số tải > 0.75 - O(1) trung bình, O(N) khi rehash
 template <typename K, typename V, typename Hash>
 void HashTable<K, V, Hash>::insert(const K& key, const V& value) {
     if (table == nullptr || capacity <= 0) {
@@ -212,6 +250,7 @@ void HashTable<K, V, Hash>::insert(const K& key, const V& value) {
         curr = curr->next;
     }
 
+    // Kiểm tra ngưỡng tải (Load Factor > 0.75) trước khi chèn node mới vào đầu danh sách bucket
     if (static_cast<double>(nodeCount + 1) / capacity > 0.75) {
         rehash(capacity * 2 + 1);
         index = hashIndex(key);
@@ -223,6 +262,7 @@ void HashTable<K, V, Hash>::insert(const K& key, const V& value) {
     ++nodeCount;
 }
 
+// Tìm tham chiếu value theo khóa; nếu chưa tồn tại thì chèn defaultValue (tự rehash nếu tải > 0.75) - O(1) trung bình
 template <typename K, typename V, typename Hash>
 V& HashTable<K, V, Hash>::getOrInsert(const K& key, const V& defaultValue) {
     if (table == nullptr || capacity <= 0) {
@@ -250,11 +290,13 @@ V& HashTable<K, V, Hash>::getOrInsert(const K& key, const V& defaultValue) {
     return newNode->value;
 }
 
+// Truy xuất hoặc tự chèn phần tử mặc định theo khóa - O(1) trung bình
 template <typename K, typename V, typename Hash>
 V& HashTable<K, V, Hash>::operator[](const K& key) {
     return getOrInsert(key, V());
 }
 
+// Tìm kiếm theo khóa trong chuỗi xung đột của bucket tương ứng - O(1) trung bình, O(N) xấu nhất
 template <typename K, typename V, typename Hash>
 V* HashTable<K, V, Hash>::find(const K& key) {
     if (table == nullptr || capacity <= 0) return nullptr;
@@ -270,6 +312,7 @@ V* HashTable<K, V, Hash>::find(const K& key) {
     return nullptr;
 }
 
+// Tìm kiếm phiên bản chỉ đọc - O(1) trung bình, O(N) xấu nhất
 template <typename K, typename V, typename Hash>
 const V* HashTable<K, V, Hash>::find(const K& key) const {
     if (table == nullptr || capacity <= 0) return nullptr;
@@ -285,11 +328,13 @@ const V* HashTable<K, V, Hash>::find(const K& key) const {
     return nullptr;
 }
 
+// Kiểm tra khóa có trong bảng băm không - O(1) trung bình
 template <typename K, typename V, typename Hash>
 bool HashTable<K, V, Hash>::contains(const K& key) const {
     return find(key) != nullptr;
 }
 
+// Xóa nút khớp khóa trong danh sách liên kết của bucket (trả true nếu tìm thấy) - O(1) trung bình, O(N) xấu nhất
 template <typename K, typename V, typename Hash>
 bool HashTable<K, V, Hash>::remove(const K& key) {
     if (table == nullptr || capacity <= 0) return false;
@@ -314,6 +359,7 @@ bool HashTable<K, V, Hash>::remove(const K& key) {
     return false;
 }
 
+// Xóa sạch toàn bộ các nút trên mọi bucket (giữ nguyên mảng bucket để tái sử dụng) - O(N + M)
 template <typename K, typename V, typename Hash>
 void HashTable<K, V, Hash>::clear() {
     if (table != nullptr) {
@@ -330,6 +376,7 @@ void HashTable<K, V, Hash>::clear() {
     nodeCount = 0;
 }
 
+// Duyệt toàn bộ các bucket và gọi fn(key, value) chỉ đọc - O(N + M)
 template <typename K, typename V, typename Hash>
 template <typename Func>
 void HashTable<K, V, Hash>::forEach(Func fn) const {
@@ -343,6 +390,7 @@ void HashTable<K, V, Hash>::forEach(Func fn) const {
     }
 }
 
+// Duyệt toàn bộ các bucket và gọi fn(key, value) cho phép sửa value tại chỗ - O(N + M)
 template <typename K, typename V, typename Hash>
 template <typename Func>
 void HashTable<K, V, Hash>::forEachMutable(Func fn) {
@@ -356,6 +404,7 @@ void HashTable<K, V, Hash>::forEachMutable(Func fn) {
     }
 }
 
+// Gom toàn bộ khóa thành Vector<K> - O(N + M)
 template <typename K, typename V, typename Hash>
 Vector<K> HashTable<K, V, Hash>::keys() const {
     Vector<K> result(nodeCount > 0 ? nodeCount : 8);
@@ -365,6 +414,7 @@ Vector<K> HashTable<K, V, Hash>::keys() const {
     return result;
 }
 
+// Gom toàn bộ giá trị thành Vector<V> - O(N + M)
 template <typename K, typename V, typename Hash>
 Vector<V> HashTable<K, V, Hash>::values() const {
     Vector<V> result(nodeCount > 0 ? nodeCount : 8);

@@ -1,5 +1,13 @@
-// STOCK RECEIPT REPOSITORY - Tầng truy xuất dữ liệu phiếu nhập kho
-// Đổi tên file từ stockReceiptRepo.h → StockReceiptRepository.h (nhất quán PascalCase)
+/**
+ * @file StockReceiptRepository.h
+ * @brief Tầng truy xuất dữ liệu phiếu nhập kho (ImportReceipt) - phiên bản chuẩn thay thế `stockReceiptRepo.h`.
+ *
+ * - Tệp dữ liệu quản lý: `data/Device/StockReceipts.txt` (theo `SchemaHelper::STOCK_RECEIPTS_HEADER`).
+ * - Cấu trúc lưu trên RAM: `Vector<ImportReceipt>` (lưu trực tiếp theo giá trị).
+ * - Cơ chế toàn vẹn dữ liệu: Ghi nguyên tử (Atomic Write qua `FileHelper::atomicWrite`) và
+ *   rollback snapshot RAM khi ghi đĩa thất bại; lọc UTF-8 BOM và kiểm tra header qua
+ *   `SchemaHelper::inspectFirstLine`.
+ */
 #ifndef STOCKRECEIPTREPOSITORY_H
 #define STOCKRECEIPTREPOSITORY_H
 
@@ -13,56 +21,61 @@
 #include "../utils/FileHelper.h"
 #include "../utils/SchemaHelper.h"
 
-// Tầng Repository: CHỈ chịu trách nhiệm nạp và lưu dữ liệu phiếu nhập kho từ/vào tệp tin.
-// Lưu trữ danh sách ImportReceipt trên RAM bằng Vector<ImportReceipt>.
+/**
+ * @class StockReceiptRepository
+ * @brief Quản lý nạp, lưu và CRUD danh sách phiếu nhập kho từ tệp `StockReceipts.txt`.
+ *
+ * Các phép tìm kiếm theo ID, nhà cung cấp, nhân viên kho có độ phức tạp O(N);
+ * kiểm tra sản phẩm trong chi tiết phiếu nhập (`containsPhone`) có độ phức tạp O(N * M).
+ */
 class StockReceiptRepository {
 private:
-    std::string filePath;           // Đường dẫn đến file StockReceipts.txt
-    Vector<ImportReceipt> receipts; // Danh sách phiếu nhập kho trên RAM
+    std::string filePath;           // Đường dẫn đã chuẩn hóa tới StockReceipts.txt
+    Vector<ImportReceipt> receipts; // Danh sách phiếu nhập kho lưu trên RAM
 
-    // Tạo file mới với header nếu file chưa tồn tại
+    // Tạo tệp StockReceipts.txt mới kèm header chuẩn khi tệp chưa tồn tại
     bool createEmptyFile() const;
 
 public:
-    // Hàm dựng
+    // Khởi tạo Repository và chuẩn hóa đường dẫn tệp qua PathHelper
     StockReceiptRepository(std::string path = "data/Device/StockReceipts.txt");
 
-    // Nạp dữ liệu từ file vào RAM
+    // Nạp toàn bộ phiếu nhập kho từ tệp vào RAM (O(N)); xử lý UTF-8 BOM, CRLF và kiểm tra header
     bool loadFromFile();
 
-    // Ghi toàn bộ danh sách RAM xuống file
+    // Ghi toàn bộ danh sách RAM xuống tệp qua cơ chế Atomic Write (O(N))
     bool saveToFile() const;
     const std::string& getFilePath() const { return filePath; }
 
-    // Trả về toàn bộ danh sách
+    // Truy xuất toàn bộ danh sách phiếu nhập kho trên RAM (O(1))
     const Vector<ImportReceipt>& getAll() const;
     Vector<ImportReceipt>& getAll();
 
-    // Tìm theo ID phiếu nhập kho
+    // Tìm phiếu nhập kho theo ID (O(N))
     ImportReceipt* findById(const std::string& receiptId);
     const ImportReceipt* findById(const std::string& receiptId) const;
 
-    // Lọc tất cả phiếu nhập của một nhà cung cấp
+    // Lọc tất cả phiếu nhập của một nhà cung cấp (O(N))
     Vector<ImportReceipt> findBySupplierId(const std::string& supplierId) const;
 
-    // Lọc tất cả phiếu nhập do một nhân viên kho lập
+    // Lọc tất cả phiếu nhập do một nhân viên kho lập (O(N))
     Vector<ImportReceipt> findByEmployeeId(const std::string& employeeId) const;
 
-    // Kiểm tra xem có phiếu nào chứa sản phẩm với ID tương ứng không
+    // Kiểm tra sản phẩm phoneId có xuất hiện trong chi tiết phiếu nhập nào hay không (O(N * M))
     bool containsPhone(const std::string& phoneId) const;
 
-    // CRUD: Thêm, cập nhật, xóa
+    // CRUD kèm đồng bộ đĩa ngay và rollback snapshot RAM nếu ghi tệp thất bại (O(N))
     bool addReceipt(const ImportReceipt& receipt);
     bool updateReceipt(const ImportReceipt& updatedReceipt);
     bool deleteReceipt(const std::string& id);
 
-    // Kiểm tra ID có tồn tại không
+    // Kiểm tra mã phiếu nhập kho đã tồn tại hay chưa (O(N))
     bool existsById(const std::string& id) const;
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT CHI TIẾT =================
 
-// Tạo file StockReceipts.txt mới với header chuẩn
+// Tạo tệp StockReceipts.txt mới với dòng tiêu đề chuẩn
 inline bool StockReceiptRepository::createEmptyFile() const {
     return FileHelper::createEmptyFileWithHeader(
         filePath,
@@ -73,10 +86,9 @@ inline bool StockReceiptRepository::createEmptyFile() const {
 inline StockReceiptRepository::StockReceiptRepository(std::string path)
     : filePath(PathHelper::resolveDataPath(path)) {}
 
-// Nạp dữ liệu từ StockReceipts.txt vào RAM
-// - Gọi ImportReceipt::fromFileLine() để phân tích mỗi dòng
-// - Nếu file không tồn tại: tự tạo file mới
-// - Nếu một dòng bị lỗi: in cảnh báo, bỏ qua và đọc tiếp
+// Nạp dữ liệu từ StockReceipts.txt vào RAM (O(N)):
+// - Tự tạo tệp rỗng kèm header nếu chưa tồn tại.
+// - Lọc UTF-8 BOM, nhận diện header qua SchemaHelper, bỏ qua dòng lỗi định dạng.
 inline bool StockReceiptRepository::loadFromFile() {
     std::ifstream file(filePath);
     if (!file.is_open()) {
@@ -128,7 +140,7 @@ inline bool StockReceiptRepository::loadFromFile() {
     return true;
 }
 
-// Ghi toàn bộ danh sách receipts xuống file (qua Atomic File Write)
+// Ghi toàn bộ danh sách phiếu nhập kho xuống tệp qua Atomic Write (O(N))
 inline bool StockReceiptRepository::saveToFile() const {
     return FileHelper::atomicWrite(filePath, [&](std::ofstream& file) {
         file << SchemaHelper::STOCK_RECEIPTS_HEADER << "\n";
@@ -142,7 +154,7 @@ inline bool StockReceiptRepository::saveToFile() const {
 inline const Vector<ImportReceipt>& StockReceiptRepository::getAll() const { return receipts; }
 inline Vector<ImportReceipt>& StockReceiptRepository::getAll() { return receipts; }
 
-// Tìm ImportReceipt theo ID
+// Tìm ImportReceipt theo ID (duyệt tuyến tính O(N))
 inline ImportReceipt* StockReceiptRepository::findById(const std::string& receiptId) {
     for (int i = 0; i < receipts.getSize(); ++i) {
         if (receipts[i].getID() == receiptId) return &receipts[i];
@@ -157,7 +169,7 @@ inline const ImportReceipt* StockReceiptRepository::findById(const std::string& 
     return nullptr;
 }
 
-// Lọc tất cả phiếu nhập của một nhà cung cấp
+// Lọc tất cả phiếu nhập của một nhà cung cấp (O(N))
 inline Vector<ImportReceipt> StockReceiptRepository::findBySupplierId(const std::string& supplierId) const {
     Vector<ImportReceipt> result;
     for (int i = 0; i < receipts.getSize(); ++i) {
@@ -168,7 +180,7 @@ inline Vector<ImportReceipt> StockReceiptRepository::findBySupplierId(const std:
     return result;
 }
 
-// Lọc tất cả phiếu nhập do một nhân viên kho lập
+// Lọc tất cả phiếu nhập do một nhân viên kho lập (O(N))
 inline Vector<ImportReceipt> StockReceiptRepository::findByEmployeeId(const std::string& employeeId) const {
     Vector<ImportReceipt> result;
     for (int i = 0; i < receipts.getSize(); ++i) {
@@ -179,7 +191,7 @@ inline Vector<ImportReceipt> StockReceiptRepository::findByEmployeeId(const std:
     return result;
 }
 
-// Kiểm tra xem có phiếu nào chứa sản phẩm với ID tương ứng không
+// Kiểm tra xem có phiếu nào chứa sản phẩm với ID tương ứng không (O(N * M))
 inline bool StockReceiptRepository::containsPhone(const std::string& phoneId) const {
     for (int i = 0; i < receipts.getSize(); ++i) {
         const Vector<OrderDetail>& details = receipts[i].getDetails();
@@ -190,7 +202,7 @@ inline bool StockReceiptRepository::containsPhone(const std::string& phoneId) co
     return false;
 }
 
-// Thêm phiếu nhập kho mới (rollback RAM nếu ghi file thất bại)
+// Thêm phiếu nhập kho mới (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool StockReceiptRepository::addReceipt(const ImportReceipt& receipt) {
     if (existsById(receipt.getID())) {
         std::cerr << "[Canh bao] ID phieu nhap da ton tai: " << receipt.getID() << std::endl;
@@ -199,20 +211,20 @@ inline bool StockReceiptRepository::addReceipt(const ImportReceipt& receipt) {
     Vector<ImportReceipt> backup = receipts;
     receipts.push_back(receipt);
     if (!saveToFile()) {
-        receipts = backup; // Rollback RAM
+        receipts = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
         return false;
     }
     return true;
 }
 
-// Cập nhật phiếu nhập kho theo ID (rollback RAM nếu ghi file thất bại)
+// Cập nhật phiếu nhập kho theo ID (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool StockReceiptRepository::updateReceipt(const ImportReceipt& updatedReceipt) {
     for (int i = 0; i < receipts.getSize(); ++i) {
         if (receipts[i].getID() == updatedReceipt.getID()) {
             Vector<ImportReceipt> backup = receipts;
             receipts[i] = updatedReceipt;
             if (!saveToFile()) {
-                receipts = backup; // Rollback RAM
+                receipts = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
                 return false;
             }
             return true;
@@ -222,14 +234,14 @@ inline bool StockReceiptRepository::updateReceipt(const ImportReceipt& updatedRe
     return false;
 }
 
-// Xóa phiếu nhập kho theo ID (rollback RAM nếu ghi file thất bại)
+// Xóa phiếu nhập kho theo ID (rollback snapshot RAM nếu ghi tệp thất bại)
 inline bool StockReceiptRepository::deleteReceipt(const std::string& id) {
     for (int i = 0; i < receipts.getSize(); ++i) {
         if (receipts[i].getID() == id) {
             Vector<ImportReceipt> backup = receipts;
             receipts.removeAt(i);
             if (!saveToFile()) {
-                receipts = backup; // Rollback RAM
+                receipts = backup; // Khôi phục snapshot RAM khi ghi tệp thất bại
                 return false;
             }
             return true;

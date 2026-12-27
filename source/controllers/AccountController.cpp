@@ -1,8 +1,17 @@
+/**
+ * @file AccountController.cpp
+ * @brief Phân hệ quản lý tài khoản, phân quyền người dùng (RBAC) và quản lý bảo hành sản phẩm.
+ *
+ * Điều phối giữa EmployeeService, CustomerService và WarrantyService để xem/khóa/đổi quyền
+ * tài khoản hệ thống cũng như tra cứu điều kiện, lập phiếu và cập nhật tiến độ bảo hành.
+ */
+
 #include "AppControllerSupport.h"
 using namespace AppControllerHelpers;
 
 // === TÀI KHOẢN & PHÂN QUYỀN ===
 
+// Lấy danh sách toàn bộ tài khoản nhân viên và khách hàng (RBAC: chỉ Quản trị viên)
 Vector<AccountItemViewModel> AppController::getAccounts() {
   if (!currentSession.isAuthenticated || !currentSession.isAdmin()) {
     return {};
@@ -30,6 +39,9 @@ Vector<AccountItemViewModel> AppController::getAccounts() {
   return accounts;
 }
 
+// Khóa hoặc mở khóa trạng thái hoạt động của tài khoản (RBAC: chỉ Quản trị viên):
+// - Chặn tự khóa tài khoản đang đăng nhập.
+// - Tra cứu và cập nhật qua EmployeeService (nhân sự) hoặc CustomerService (khách hàng).
 OperationResult
 AppController::toggleAccountStatus(const std::string &username) {
   REQUIRE_ADMIN_ROLE();
@@ -78,6 +90,9 @@ AppController::toggleAccountStatus(const std::string &username) {
   return OperationResult::Ok(msg);
 }
 
+// Thay đổi vai trò/chức vụ của tài khoản nhân sự (RBAC: chỉ Quản trị viên):
+// - Chặn tự đổi quyền tài khoản đang đăng nhập và không cho chuyển nhân sự thành khách hàng.
+// - Khởi tạo lại đối tượng lớp dẫn xuất đa hình (Admin / Warehouse / Sales) và lưu qua EmployeeService.
 OperationResult AppController::changeAccountRole(const std::string &username,
                                                  RoleType newRole) {
   REQUIRE_ADMIN_ROLE();
@@ -142,6 +157,7 @@ OperationResult AppController::changeAccountRole(const std::string &username,
 
 // === BẢO HÀNH ===
 
+// Lấy toàn bộ danh sách phiếu bảo hành mới nhất trước (RBAC: Quản trị viên hoặc Nhân viên bán hàng)
 Vector<WarrantyItemViewModel> AppController::getWarranties() {
   if (!currentSession.isAuthenticated ||
       !(currentSession.isAdmin() || currentSession.isSales())) {
@@ -161,6 +177,9 @@ Vector<WarrantyItemViewModel> AppController::getWarranties() {
   return result;
 }
 
+// Lấy danh sách phiếu bảo hành theo khách hàng (RBAC + kiểm tra quyền sở hữu):
+// - Khách hàng chỉ được xem các phiếu bảo hành thuộc về chính mình.
+// - Quản trị viên và Nhân viên bán hàng được lọc theo customerId hoặc xem toàn bộ khi để trống.
 Vector<WarrantyItemViewModel>
 AppController::getCustomerWarranties(const std::string &customerId) {
   if (!currentSession.isAuthenticated) {
@@ -203,6 +222,9 @@ AppController::getCustomerWarranties(const std::string &customerId) {
   return result;
 }
 
+  // Liệt kê các sản phẩm đã mua còn đủ điều kiện lập phiếu bảo hành (RBAC + kiểm tra quyền sở hữu):
+  // - Khách hàng chỉ truy vấn sản phẩm của chính mình; Admin/Sales truy vấn theo customerId.
+  // - Ủy quyền tính thời hạn và số phiếu đang mở cho WarrantyService theo thời gian mô phỏng.
   Vector<WarrantyEligibleItemViewModel>
   AppController::getEligibleWarrantyItems(const std::string &customerId) {
     if (!currentSession.isAuthenticated) {
@@ -248,6 +270,9 @@ AppController::getCustomerWarranties(const std::string &customerId) {
     return result;
   }
 
+  // Tạo yêu cầu bảo hành mới (RBAC + kiểm tra quyền sở hữu):
+  // - Yêu cầu đã đăng nhập, chặn Thủ kho; Khách hàng chỉ tạo cho chính mình, Admin/Sales tạo theo req.customerId.
+  // - Ủy quyền kiểm tra điều kiện bảo hành và lưu xuống tệp cho WarrantyService.
   OperationResult AppController::createWarranty(
       const CreateWarrantyRequest &req) {
       if (!currentSession.isAuthenticated) {
@@ -304,6 +329,8 @@ AppController::getCustomerWarranties(const std::string &customerId) {
                 "Gửi yêu cầu bảo hành thành công! Mã phiếu: " + outId, outId);
             }
 
+            // Cập nhật trạng thái xử lý, ghi chú kỹ thuật và phương án giải quyết phiếu bảo hành
+            // (RBAC: chỉ Quản trị viên hoặc Nhân viên bán hàng; xác thực mã định dạng WREQ-ddmmyyyy-000001).
             OperationResult AppController::updateWarrantyStatus(
                 const std::string &id, WarrantyStatus status,
                 const std::string &technicianNote,

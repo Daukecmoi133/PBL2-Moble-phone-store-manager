@@ -1,3 +1,13 @@
+/**
+ * @file AppController.h
+ * @brief Lớp điều phối trung tâm (Application Facade) của hệ thống quản lý cửa hàng điện thoại.
+ *
+ * Chịu trách nhiệm kết nối tầng giao diện (UI / ViewModel) với các dịch vụ nghiệp vụ
+ * (10 Core Services) và các kho lưu trữ bổ trợ (marketing, mô tả sản phẩm, cấu hình cửa hàng).
+ * Đảm nhận kiểm soát phiên làm việc, phân quyền theo vai trò (RBAC), quản lý giỏ hàng,
+ * chống dò mật khẩu (brute-force) và điều phối giao dịch đa tệp (FileTransaction).
+ */
+
 #ifndef APP_CONTROLLER_H
 #define APP_CONTROLLER_H
 
@@ -25,7 +35,7 @@
 #include <string>
 
 
-// Forward declarations of Core Services
+// Khai báo trước các lớp Service cốt lõi
 class PhoneService;
 class OrderService;
 class CustomerService;
@@ -50,14 +60,16 @@ private:
   AuthService *authService;
   WarrantyService *warrantyService;
 
+  // Trạng thái phiên làm việc hiện tại của người dùng
   UserSessionViewModel currentSession;
 
+  // Các kho dữ liệu bổ trợ (marketing, mô tả chi tiết, cấu hình cửa hàng) và giỏ hàng theo từng tài khoản
   ProductMarketingRepository marketingRepo;
   ProductDescriptionRepository descriptionRepo;
   StoreSettingsRepository storeSettingsRepo;
   HashTable<std::string, CartSummaryViewModel> userCarts;
 
-  // Chống dò mật khẩu (Mục J): khóa tạm thời sau 5 lần đăng nhập sai liên tiếp
+  // Cơ chế chống dò mật khẩu (brute-force): khóa tạm thời 5 phút sau 5 lần đăng nhập sai liên tiếp
   struct LoginThrottleState {
     int failedCount = 0;
     std::chrono::steady_clock::time_point lockUntil{};
@@ -67,6 +79,7 @@ private:
   static constexpr int LOGIN_LOCKOUT_SECONDS = 300;
   HashTable<std::string, LoginThrottleState> loginAttempts;
 
+  // Tính số lượng tồn kho đang bị giữ chỗ bởi các đơn hàng chưa trừ kho thực tế
   HashTable<std::string, int> computeReservedStockMap() const;
   int computeReservedStockForPhone(const std::string &phoneId) const;
 
@@ -77,6 +90,7 @@ public:
   }
   ProductMarketingRepository &getMarketingRepo() { return marketingRepo; }
   ProductDescriptionRepository &getDescriptionRepo() { return descriptionRepo; }
+  // Khởi tạo AppController với các Service được tiêm từ tầng khởi chạy (Dependency Injection)
   AppController(PhoneService *ps = nullptr, OrderService *os = nullptr,
                 CustomerService *cs = nullptr, EmployeeService *es = nullptr,
                 InvoiceService *is = nullptr, SupplierService *ss = nullptr,

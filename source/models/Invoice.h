@@ -1,3 +1,14 @@
+/*
+ * Tệp: Invoice.h
+ * Vai trò OOP: Lớp thực thể Hóa đơn thanh toán — tái sử dụng `OrderDetail` qua quan hệ
+ *              hợp thành `Vector<OrderDetail>`, hợp thành `DateTime` và liên kết với
+ *              `Order`, `Customer`, `Employee` thông qua mã định danh. Đồng bộ cơ chế
+ *              tính doanh thu thuần, VAT và tương thích dữ liệu cũ (`LEGACY`) với `Order`.
+ * Định dạng tệp `Invoices.txt` (chuẩn v3 gồm 11 cột phân tách bằng '|', tương thích ngược v1/v2):
+ *   id|orderId|customerId|employeeId|paymentMethod|createTime|discountAmount|details|discountCode|vatRate|vatAmount
+ *   Trong đó `details` có dạng `phoneId,phoneName,quantity,unitPrice,unitCost;...`
+ *   và hóa đơn cũ không áp VAT ghi cờ `LEGACY|0` ở hai cột cuối (`vatApplied = false`).
+ */
 #ifndef INVOICE_H
 #define INVOICE_H
 
@@ -11,64 +22,68 @@
 #include "../utils/TextCodec.h"
 #include "../core/Vector.h"
 
+// Thực thể hóa đơn tài chính phát hành từ đơn hàng đã hoàn tất/thanh toán
 class Invoice {
 private:
     std::string id;                   // Mã hóa đơn
-    std::string orderId;              // Mã đơn hàng được lập hóa đơn
-    std::string customerId;           // Mã khách hàng
+    std::string orderId;              // Mã đơn hàng liên kết
+    std::string customerId;           // Mã khách hàng thanh toán
     std::string employeeId;           // Mã nhân viên lập hóa đơn
     PaymentMethod paymentMethod;      // Phương thức thanh toán
-    Vector<OrderDetail> details;      // Danh sách sản phẩm trên hóa đơn
-    DateTime createTime;              // Thời điểm tạo hóa đơn
-    double discountAmount;            // Số tiền giảm giá áp dụng
-    std::string discountCode;         // Mã giảm giá đã sử dụng
-    double vatRate;                   // Thuế suất VAT
-    double vatAmount;                 // Tiền VAT được tính
-    bool vatApplied;                  // Cho biết hóa đơn có ghi nhận VAT hay thuộc dữ liệu cũ
+    Vector<OrderDetail> details;      // Danh sách sản phẩm snapshot trên hóa đơn (hợp thành OrderDetail)
+    DateTime createTime;              // Thời điểm lập hóa đơn
+    double discountAmount;            // Số tiền giảm giá áp dụng (trước VAT)
+    std::string discountCode;         // Mã giảm giá đã sử dụng (nếu có)
+    double vatRate;                   // Thuế suất VAT áp dụng
+    double vatAmount;                 // Số tiền thuế VAT đã tính
+    bool vatApplied;                  // true: hóa đơn v3 có áp VAT; false: bản ghi cũ (LEGACY) không tính VAT
 
 public:
-    Invoice(); // Tạo hóa đơn mặc định chưa có chi tiết
+    Invoice(); // Hàm dựng mặc định tạo hóa đơn rỗng
     Invoice(std::string id, std::string orderId, std::string custId, 
             std::string empId, PaymentMethod pay, const Vector<OrderDetail>& dets, 
-            double discount = 0.0, std::string discCode = ""); // Tạo hóa đơn từ đơn hàng và thông tin thanh toán
+            double discount = 0.0, std::string discCode = ""); // Hàm dựng khởi tạo hóa đơn từ đơn hàng và thông tin thanh toán
 
-    std::string getID() const; // Lấy mã hóa đơn
-    std::string getOrderId() const; // Lấy mã đơn hàng liên quan
-    std::string getCustomerId() const; // Lấy mã khách hàng
-    std::string getEmployeeId() const; // Lấy mã nhân viên lập hóa đơn
-    PaymentMethod getPaymentMethod() const; // Lấy phương thức thanh toán
-    const Vector<OrderDetail>& getDetails() const; // Lấy danh sách chi tiết chỉ đọc
-    Vector<OrderDetail>& getDetails(); // Lấy danh sách chi tiết để chỉnh sửa
-    DateTime getCreateTime() const; // Lấy thời điểm tạo hóa đơn
-    double getDiscountAmount() const; // Lấy số tiền giảm giá
-    std::string getDiscountCode() const; // Lấy mã giảm giá đã áp dụng
-    double getVatRate() const; // Lấy thuế suất VAT
-    double getVatAmount() const; // Lấy số tiền VAT
-    bool isVatApplied() const; // Kiểm tra hóa đơn có áp dụng VAT
-    bool isLegacyNoVat() const; // Kiểm tra hóa đơn thuộc dữ liệu cũ không lưu VAT
+    // Truy xuất thông tin hóa đơn và thuế VAT
+    std::string getID() const;                     // Lấy mã hóa đơn
+    std::string getOrderId() const;                // Lấy mã đơn hàng liên kết
+    std::string getCustomerId() const;             // Lấy mã khách hàng
+    std::string getEmployeeId() const;             // Lấy mã nhân viên lập hóa đơn
+    PaymentMethod getPaymentMethod() const;        // Lấy phương thức thanh toán
+    const Vector<OrderDetail>& getDetails() const; // Lấy danh sách chi tiết (chỉ đọc)
+    Vector<OrderDetail>& getDetails();             // Lấy danh sách chi tiết để chỉnh sửa
+    DateTime getCreateTime() const;                // Lấy thời điểm tạo hóa đơn
+    double getDiscountAmount() const;              // Lấy số tiền giảm giá
+    std::string getDiscountCode() const;           // Lấy mã giảm giá đã áp dụng
+    double getVatRate() const;                     // Lấy thuế suất VAT
+    double getVatAmount() const;                   // Lấy số tiền VAT
+    bool isVatApplied() const;                     // Kiểm tra hóa đơn có áp dụng VAT hay không
+    bool isLegacyNoVat() const;                    // Kiểm tra hóa đơn thuộc dữ liệu cũ (LEGACY) không áp VAT
 
-    void setID(const std::string& invoiceId); // Cập nhật mã hóa đơn
-    void setOrderId(const std::string& ordId); // Gán đơn hàng liên quan
-    void setCustomerId(const std::string& custId); // Gán khách hàng
-    void setEmployeeId(const std::string& empId); // Gán nhân viên lập hóa đơn
-    void setPaymentMethod(PaymentMethod pay); // Cập nhật phương thức thanh toán
-    void setCreateTime(const DateTime& dt); // Cập nhật thời điểm tạo hóa đơn
-    void setDiscountAmount(double d); // Cập nhật số tiền giảm giá
-    void setDiscountCode(const std::string& code); // Gán mã giảm giá đã áp dụng
-    void setVat(double rate, double amount, bool applied = true); // Gán thuế suất, tiền VAT và trạng thái áp dụng
+    // Cập nhật thông tin hóa đơn
+    void setID(const std::string& invoiceId);                   // Cập nhật mã hóa đơn
+    void setOrderId(const std::string& ordId);                  // Cập nhật mã đơn hàng liên kết
+    void setCustomerId(const std::string& custId);              // Cập nhật mã khách hàng
+    void setEmployeeId(const std::string& empId);               // Cập nhật mã nhân viên lập hóa đơn
+    void setPaymentMethod(PaymentMethod pay);                   // Cập nhật phương thức thanh toán
+    void setCreateTime(const DateTime& dt);                     // Cập nhật thời điểm lập hóa đơn
+    void setDiscountAmount(double d);                           // Cập nhật số tiền giảm giá
+    void setDiscountCode(const std::string& code);              // Cập nhật mã giảm giá
+    void setVat(double rate, double amount, bool applied = true); // Thiết lập thuế suất, tiền VAT và cờ áp dụng
 
-    void addDetail(const OrderDetail& d); // Thêm sản phẩm vào hóa đơn
-    double calculateSubtotal() const; // Tính tổng tiền hàng trước giảm giá và VAT
-    double calculateNetRevenue() const; // Tính doanh thu sau giảm giá, chưa gồm VAT
-    PricingBreakdown getPricingBreakdown() const; // Lấy bảng phân rã tiền hàng, giảm giá và VAT
-    double calculateTotal() const; // Tính tổng tiền khách cần thanh toán
-    std::string toFileString() const; // Chuyển hóa đơn thành dòng dữ liệu lưu tệp
+    // Nghiệp vụ tính tiền và lưu trữ
+    void addDetail(const OrderDetail& d);         // Thêm một dòng sản phẩm vào hóa đơn
+    double calculateSubtotal() const;             // Tính tổng tiền hàng trước giảm giá và VAT
+    double calculateNetRevenue() const;           // Tính doanh thu thuần sau giảm giá (chưa gồm VAT)
+    PricingBreakdown getPricingBreakdown() const; // Trả về bảng phân rã đầy đủ tiền hàng, giảm giá, VAT và tổng cộng
+    double calculateTotal() const;                // Tính tổng thanh toán cuối cùng
+    std::string toFileString() const;             // Tuần tự hóa hóa đơn chuẩn v3 (11 cột) vào Invoices.txt
 
-    // Đọc và phân tích một dòng từ Invoices.txt (tương thích ngược v1/v2/v3)
+    // Factory Method: phân tích dòng từ Invoices.txt (tương thích ngược v1/v2/v3 và cờ LEGACY VAT)
     static Invoice fromFileLine(const std::string& line);
 };
 
-// ================= IMPLEMENTATION =================
+// ================= CÀI ĐẶT LỚP INVOICE =================
 
 inline Invoice::Invoice() 
     : id(""), orderId(""), customerId(""), employeeId(""),
@@ -107,6 +122,7 @@ inline void Invoice::setPaymentMethod(PaymentMethod pay) { paymentMethod = pay; 
 inline void Invoice::setCreateTime(const DateTime& dt) { createTime = dt; }
 inline void Invoice::setDiscountAmount(double d) { discountAmount = d; }
 inline void Invoice::setDiscountCode(const std::string& code) { discountCode = code; }
+// Chuẩn hóa thuế suất và tiền VAT khi vatApplied = true; đặt về 0 nếu là hóa đơn LEGACY
 inline void Invoice::setVat(double rate, double amount, bool applied) {
     vatApplied = applied;
     if (applied) {
@@ -143,6 +159,7 @@ inline double Invoice::calculateTotal() const {
     return getPricingBreakdown().grandTotal;
 }
 
+// Xuất dòng chuẩn v3 (11 cột) cho Invoices.txt; hóa đơn không áp VAT ghi cờ LEGACY|0
 inline std::string Invoice::toFileString() const {
     std::string line = TextCodec::escapeField(id) + "|" +
                        TextCodec::escapeField(orderId) + "|" +
@@ -172,11 +189,11 @@ inline std::string Invoice::toFileString() const {
     return line;
 }
 
-// Phân tích dòng dữ liệu từ Invoices.txt thành đối tượng Invoice (v1/v2/v3)
-// Format v3: id|orderId|customerId|employeeId|paymentMethod|createTime|discountAmount|details|discountCode|vatRate|vatAmount
+// Factory Method: đọc dòng từ Invoices.txt, tương thích ngược v1 (8 cột), v2 (9 cột), v3 (11 cột kèm VAT)
+// Chuẩn v3: id|orderId|customerId|employeeId|paymentMethod|createTime|discountAmount|details|discountCode|vatRate|vatAmount
 inline Invoice Invoice::fromFileLine(const std::string& line) {
     Vector<std::string> parts = TextCodec::splitFields(line, '|');
-    if (parts.getSize() < 8) return Invoice(); // Dòng không hợp lệ
+    if (parts.getSize() < 8) return Invoice(); // Dòng thiếu số cột tối thiểu
 
     Invoice inv;
     inv.setID(StringHelper::trim(TextCodec::unescape(parts[0])));
@@ -191,12 +208,12 @@ inline Invoice Invoice::fromFileLine(const std::string& line) {
     }
     inv.setCreateTime(DateTime::fromString(StringHelper::trim(parts[5])));
 
-    // Cột 9 (index 8): discountCode nếu có
+    // Cột 9 (chỉ số 8): mã giảm giá discountCode (từ v2 trở đi)
     if (parts.getSize() >= 9) {
         inv.setDiscountCode(StringHelper::trim(TextCodec::unescape(parts[8])));
     }
 
-    // Cột 10-11 (index 9-10): vatRate|vatAmount (v3)
+    // Cột 10–11 (chỉ số 9–10): vatRate|vatAmount (v3); cờ LEGACY/-1/rỗng hoặc bản ghi v1/v2 giữ vatApplied = false
     if (parts.getSize() >= 11) {
         const std::string rawVatRate = StringHelper::trim(parts[9]);
         const std::string rawVatAmt = StringHelper::trim(parts[10]);
@@ -215,7 +232,7 @@ inline Invoice Invoice::fromFileLine(const std::string& line) {
         inv.setVat(0.0, 0.0, false);
     }
 
-    // Parse details: phoneId,phoneName,quantity,unitPrice[,unitCost];...
+    // Phân tích danh sách chi tiết: phoneId,phoneName,quantity,unitPrice[,unitCost];...
     std::string detailStr = parts[7];
     if (!StringHelper::trim(detailStr).empty()) {
         Vector<std::string> detailTokens = TextCodec::splitFields(detailStr, ';');
@@ -240,7 +257,7 @@ inline Invoice Invoice::fromFileLine(const std::string& line) {
                     );
                     inv.addDetail(od);
                 } catch (...) {
-                    // Bỏ qua chi tiết lỗi
+                    // Bỏ qua dòng chi tiết bị lỗi định dạng
                 }
             }
         }

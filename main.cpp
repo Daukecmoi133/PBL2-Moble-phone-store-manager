@@ -1,6 +1,15 @@
-// main.cpp — Entry point chính của ứng dụng GTK4 (PBL2 Phone Store Manager)
-// Thứ tự khởi tạo: Repositories → Services → AppController → AppRunner →
-// g_application_run
+/**
+ * @file main.cpp
+ * @brief Điểm khởi chạy (Entry Point) chính của ứng dụng GTK4 — PBL2 Phone Store Manager.
+ *
+ * Vai trò trong kiến trúc dự án:
+ * - Xử lý các tiện ích dòng lệnh (CLI): sao lưu (--backup), xác thực SHA-256 (--verify-backup),
+ *   di trú lược đồ dữ liệu (--migrate) và trợ giúp (--help).
+ * - Đảm bảo ứng dụng chạy đơn phiên bản (Single-Instance) qua AppLock và khôi phục giao dịch
+ *   file dở dang (FileTransaction) trước khi nạp dữ liệu.
+ * - Khởi tạo và tiêm phụ thuộc (Dependency Injection) theo kiến trúc phân tầng:
+ *   Repositories (tầng lưu trữ) -> Services (tầng nghiệp vụ) -> AppController (điều phối) -> AppRunner (UI GTK4).
+ */
 
 #include "UI/AppRunner.h"
 #include "UI/FontSetup.h"
@@ -14,6 +23,12 @@
 #include <glib.h>
 #include <iostream>
 
+/**
+ * @brief Hàm main khởi chạy ứng dụng hoặc thực thi chế độ CLI.
+ * @param argc Số lượng tham số dòng lệnh.
+ * @param argv Mảng chuỗi tham số dòng lệnh.
+ * @return Mã thoát hệ điều hành (0: thành công, khác 0: lỗi).
+ */
 int main(int argc, char *argv[]) {
   // ─────────────────────────────────────────────────────────────────────────
   // Xử lý các cờ dòng lệnh tiện ích: --backup, --verify-backup, --migrate, --help
@@ -67,7 +82,7 @@ int main(int argc, char *argv[]) {
     setupEmojiFont();
   }
 
-  // Khóa ứng dụng đơn phiên bản (Single-Instance Lock)
+  // Khóa ứng dụng đơn phiên bản (Single-Instance Lock) nhằm tránh xung đột ghi đồng thời vào thư mục data/
   AppLock appLock(PathHelper::resolveDataPath(".app.lock"));
   std::string lockErr;
   if (!appLock.acquire(lockErr)) {
@@ -76,6 +91,7 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
+  // Thực thi chế độ di trú dữ liệu (idempotent) sau khi đã giữ AppLock và khôi phục giao dịch dở dang
   if (runMigrateCli) {
     const std::string dataDir = PathHelper::resolveDataPath("data");
     FileTransaction::recoverPendingTransactions(dataDir);

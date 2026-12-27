@@ -1,3 +1,17 @@
+/**
+ * @file ProductImageRepository.h
+ * @brief Tầng truy xuất dữ liệu ánh xạ ảnh sản phẩm (ProductImageRecord).
+ *
+ * - Tệp dữ liệu quản lý: `data/Device/ProductImage.txt` (4 cột chuẩn
+ *   `productId|imagePath|isPrimary|displayOrder` theo `SchemaHelper::PRODUCT_IMAGES_HEADER`,
+ *   tương thích ngược với định dạng legacy `id link`).
+ * - Cấu trúc lưu trên RAM: `Vector<ProductImageRecord>` kết hợp chỉ mục băm một-nhiều
+ *   `HashTable<std::string, Vector<size_t>>` ánh xạ `productId -> danh sách chỉ số ảnh`.
+ * - Cơ chế toàn vẹn dữ liệu: Ghi nguyên tử (Atomic Write qua `FileHelper::atomicWrite`) khi
+ *   gọi `saveToFile()`; các hàm thay đổi ảnh chỉ cập nhật trên RAM (caller chủ động gọi
+ *   `saveToFile()` và quản lý rollback ở tầng Service nếu cần); lọc UTF-8 BOM và kiểm tra
+ *   header V1/chuẩn qua `SchemaHelper::inspectFirstLine`.
+ */
 #ifndef PRODUCT_IMAGE_REPOSITORY_H
 #define PRODUCT_IMAGE_REPOSITORY_H
 
@@ -16,19 +30,16 @@
 #include "../utils/SchemaHelper.h"
 
 /**
- * @file ProductImageRepository.h
- * @brief Quản lý nạp và lưu trữ ánh xạ ảnh sản phẩm theo chuẩn DATA_FORMAT_GUIDE.md
- * 
- * Schema: productId|imagePath|isPrimary|displayOrder
- * Hỗ trợ tương thích ngược với định dạng legacy (id link).
+ * @struct ProductImageRecord
+ * @brief Bản ghi ánh xạ một hình ảnh gắn với một sản phẩm.
  */
-
 struct ProductImageRecord {
-    std::string productId;
+    std::string productId; // Mã sản phẩm (ví dụ: PHN-000101)
     std::string imagePath; // Đường dẫn tương đối với data/, ví dụ "Device/productImages/oppo.png"
-    int isPrimary = 1;
-    int displayOrder = 1;
+    int isPrimary = 1;     // Cờ ảnh đại diện chính (1: ảnh chính, 0: ảnh phụ)
+    int displayOrder = 1;  // Thứ tự hiển thị tăng dần trên giao diện
 
+    // Tuần tự hóa bản ghi sang định dạng 4 cột phân tách '|' (có escape qua TextCodec)
     std::string toFileLine() const {
         return TextCodec::escapeField(productId) + "|" +
                TextCodec::escapeField(imagePath) + "|" +
@@ -36,6 +47,7 @@ struct ProductImageRecord {
                std::to_string(displayOrder);
     }
 
+    // Giải tuần tự một dòng văn bản (hỗ trợ cả chuẩn '|' và định dạng legacy 'id link')
     static bool fromFileLine(const std::string& line, ProductImageRecord& out) {
         std::string trimmed = StringHelper::trim(line);
         if (trimmed.empty()) return false;
@@ -101,12 +113,20 @@ struct ProductImageRecord {
     }
 };
 
+/**
+ * @class ProductImageRepository
+ * @brief Quản lý nạp, lưu và tra cứu danh sách ảnh của từng sản phẩm theo `productId`.
+ *
+ * Tra cứu nhóm ảnh theo `productId` đạt O(1) trung bình nhờ `HashTable`; các thao tác xóa
+ * hoặc thay thế toàn bộ ảnh của sản phẩm chạy O(N) do cần lọc `Vector` và dựng lại chỉ mục.
+ */
 class ProductImageRepository {
 private:
-    std::string filePath;
-    Vector<ProductImageRecord> records;
-    HashTable<std::string, Vector<size_t>> indexByProductId;
+    std::string filePath;                                    // Đường dẫn tệp ProductImage.txt
+    Vector<ProductImageRecord> records;                      // Toàn bộ bản ghi ảnh trên RAM
+    HashTable<std::string, Vector<size_t>> indexByProductId; // Chỉ mục băm: productId -> danh sách chỉ số ảnh
 
+    // Dựng lại toàn bộ chỉ mục băm sau khi xóa/thay đổi vị trí phần tử trong records (O(N))
     void rebuildIndex() {
         indexByProductId.clear();
         for (size_t i = 0; i < records.size(); ++i) {
@@ -115,12 +135,15 @@ private:
     }
 
 public:
+    // Khởi tạo Repository với đường dẫn tệp mặc định
     ProductImageRepository(std::string path = "data/Device/ProductImage.txt")
         : filePath(path) {}
 
     const std::string& getFilePath() const { return filePath; }
     std::string getResolvedFilePath() const { return PathHelper::resolveDataPath(filePath); }
 
+    // Nạp dữ liệu từ tệp vào RAM và xây chỉ mục HashTable (O(N) trung bình);
+    // xử lý UTF-8 BOM, CRLF, kiểm tra header chuẩn/V1 qua SchemaHelper và gộp bản ghi trùng đường dẫn ảnh
     bool loadFromFile() {
         records.clear();
         indexByProductId.clear();
@@ -175,6 +198,7 @@ public:
         return true;
     }
 
+    // Ghi toàn bộ ánh xạ ảnh xuống tệp qua cơ chế Atomic Write (O(N))
     bool saveToFile() const {
         std::string resolvedPath = PathHelper::resolveDataPath(filePath);
         return FileHelper::atomicWrite(resolvedPath, [&](std::ofstream& out) {
@@ -186,6 +210,8 @@ public:
         });
     }
 
+    // Lấy toàn bộ ảnh của một sản phẩm, ưu tiên ảnh chính trước rồi theo displayOrder tăng dần.
+    // Độ phức tạp: O(1) trung bình tìm bucket + O(K log K) sắp xếp với K là số ảnh của sản phẩm.
     Vector<ProductImageRecord> getImagesForProduct(const std::string& productId) const {
         Vector<ProductImageRecord> result;
         const Vector<size_t>* bucketPtr = indexByProductId.find(productId);
@@ -204,8 +230,9 @@ public:
         return result;
     }
 
+    // Thay thế toàn bộ danh sách ảnh của một sản phẩm trên RAM và dựng lại chỉ mục (O(N), chưa tự ghi đĩa)
     void setImagesForProduct(const std::string& productId, const Vector<ProductImageRecord>& imgs) {
-        // Remove existing
+        // Xóa các bản ghi ảnh cũ của sản phẩm trước khi thêm danh sách mới
         CoreAlgo::removeIf(records, [&](const ProductImageRecord& r) {
             return r.productId == productId;
         });
@@ -215,6 +242,7 @@ public:
         rebuildIndex();
     }
 
+    // Lấy đường dẫn ảnh đại diện (ưu tiên isPrimary == 1) của sản phẩm (O(1) tra cứu + O(K) duyệt bucket)
     std::string getImagePath(const std::string& productId) const {
         auto lookupBucket = [&](const std::string& key) -> std::string {
             const Vector<size_t>* bucketPtr = indexByProductId.find(key);
@@ -245,6 +273,7 @@ public:
         return "";
     }
 
+    // Gán hoặc cập nhật đường dẫn ảnh chính cho sản phẩm trên RAM (O(1) trung bình, chưa tự ghi đĩa)
     bool setImagePath(const std::string& productId, const std::string& relativePath) {
         const Vector<size_t>* bucketPtr = indexByProductId.find(productId);
         if (bucketPtr != nullptr && !bucketPtr->empty()) {
@@ -264,6 +293,7 @@ public:
         return true;
     }
 
+    // Xóa toàn bộ ảnh gắn với productId trên RAM và dựng lại chỉ mục băm (O(N), chưa tự ghi đĩa)
     bool removeImagePath(const std::string& productId) {
         const Vector<size_t>* bucketPtr = indexByProductId.find(productId);
         if (bucketPtr == nullptr || bucketPtr->empty()) {
@@ -278,6 +308,7 @@ public:
         return removedCount > 0;
     }
 
+    // Truy xuất toàn bộ danh sách bản ghi ảnh trên RAM (O(1))
     const Vector<ProductImageRecord>& getAll() const { return records; }
 };
 

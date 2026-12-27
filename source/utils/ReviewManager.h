@@ -17,11 +17,19 @@
 
 /**
  * @file ReviewManager.h
- * @brief Quản lý lưu trữ và truy vấn đánh giá sản phẩm (Product Reviews) từ tệp
- * dữ liệu
+ * @brief Tiện ích quản lý lưu trữ và truy vấn đánh giá sản phẩm (Product Reviews)
+ *        trên tệp văn bản `data/Device/ProductReviews.txt`.
+ *
+ * Cơ chế hoạt động:
+ *  - Định vị tệp qua `PathHelper` để tương thích với cả môi trường chạy thực tế và sandbox.
+ *  - Đọc dữ liệu an toàn với `StringHelper::stripUtf8Bom`, kiểm định dòng tiêu đề bằng
+ *    `SchemaHelper::inspectFirstLine`, tách trường giữ rỗng bằng `TextCodec::splitFields`.
+ *  - Ghi đè tệp nguyên tử qua `FileHelper::atomicWrite` kèm escape ký tự đặc biệt để
+ *    tránh hỏng dữ liệu khi người dùng nhập `|`, xuống dòng hoặc dấu `\`.
  */
 class ReviewManager {
 private:
+  /// Chuẩn hóa chuỗi thời gian đánh giá về định dạng thống nhất qua DateTime nếu hợp lệ.
   static std::string normalizeReviewTime(const std::string &rawTime) {
     DateTime dt(0, 0, 0, 0, 0, 0);
     if (DateTime::tryParse(rawTime, dt)) {
@@ -31,6 +39,7 @@ private:
   }
 
 public:
+  /// Lấy đường dẫn thực tế tới tệp lưu trữ đánh giá sản phẩm.
   static std::string getFilePath() {
     std::string resolved =
         PathHelper::resolveDataPath("data/Device/ProductReviews.txt");
@@ -40,6 +49,12 @@ public:
     return resolved;
   }
 
+  /**
+   * @brief Nạp toàn bộ danh sách đánh giá sản phẩm từ tệp dữ liệu.
+   *
+   * Tự động loại bỏ UTF-8 BOM, phân loại dòng đầu tiên qua `SchemaHelper`, giải mã
+   * escape qua `TextCodec` và kẹp số sao đánh giá trong khoảng hợp lệ [1, 5].
+   */
   static Vector<ProductReviewViewModel> loadAllReviews() {
     Vector<ProductReviewViewModel> list;
     std::string path = getFilePath();
@@ -98,6 +113,10 @@ public:
     return list;
   }
 
+  /**
+   * @brief Ghi toàn bộ danh sách đánh giá xuống đĩa theo cơ chế nguyên tử (atomicWrite).
+   * @return true nếu ghi và đồng bộ tệp thành công.
+   */
   static bool saveAllReviews(const Vector<ProductReviewViewModel> &all) {
     std::string path = getFilePath();
     return FileHelper::atomicWrite(path, [&](std::ofstream &file) {
@@ -115,6 +134,7 @@ public:
     });
   }
 
+  /// Lấy danh sách đánh giá của một sản phẩm, sắp xếp mới nhất lên đầu.
   static Vector<ProductReviewViewModel>
   getReviewsForProduct(const std::string &phoneId) {
     Vector<ProductReviewViewModel> all = loadAllReviews();
@@ -129,6 +149,7 @@ public:
     return res;
   }
 
+  /// Lấy lịch sử đánh giá của một khách hàng, sắp xếp mới nhất lên đầu.
   static Vector<ProductReviewViewModel>
   getReviewsForCustomer(const std::string &customerId) {
     Vector<ProductReviewViewModel> all = loadAllReviews();
@@ -142,6 +163,7 @@ public:
     return res;
   }
 
+  /// Kiểm tra khách hàng đã từng đánh giá sản phẩm tương ứng hay chưa.
   static bool hasCustomerReviewedProduct(const std::string &phoneId,
                                          const std::string &customerId) {
     if (phoneId.empty() || customerId.empty())
@@ -155,6 +177,7 @@ public:
     return false;
   }
 
+  /// Tra cứu bản ghi đánh giá theo cặp khóa `(phoneId, customerId)`.
   static ProductReviewViewModel
   getCustomerReview(const std::string &phoneId, const std::string &customerId) {
     if (phoneId.empty() || customerId.empty())
@@ -168,6 +191,12 @@ public:
     return ProductReviewViewModel();
   }
 
+  /**
+   * @brief Thêm mới hoặc cập nhật đánh giá hiện có của khách hàng cho một sản phẩm.
+   *
+   * Bảo đảm ràng buộc mỗi cặp `(phoneId, customerId)` chỉ có duy nhất một bản ghi
+   * đánh giá trước khi ghi nguyên tử xuống tệp.
+   */
   static bool upsertReview(const ProductReviewViewModel &review) {
     Vector<ProductReviewViewModel> all = loadAllReviews();
     bool found = false;
@@ -191,10 +220,12 @@ public:
     return saveAllReviews(all);
   }
 
+  /// Bí danh (alias) tương thích ngược gọi tới `upsertReview`.
   static bool saveReview(const ProductReviewViewModel &review) {
     return upsertReview(review);
   }
 
+  /// Lấy chuỗi thời gian hiện tại của hệ thống theo định dạng `dd/MM/yyyy HH:mm:ss`.
   static std::string getCurrentTimeString() {
     std::time_t now = std::time(nullptr);
     std::tm *tm_now = std::localtime(&now);

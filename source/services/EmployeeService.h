@@ -1,3 +1,22 @@
+// ============================================================================
+// EMPLOYEE SERVICE - Tầng nghiệp vụ quản lý nhân sự và tài khoản nội bộ
+// ----------------------------------------------------------------------------
+// Vai trò:
+// - Quản lý hồ sơ nhân viên (Admin, Sales, Technician, Warehouse), xác thực
+//   đăng nhập, quản trị trạng thái tài khoản và mật khẩu trên EmployeeRepository.
+// Cấu trúc dữ liệu tự cài đặt sử dụng:
+// - 3 bảng băm HashTable<std::string, Employee*>:
+//     + usernameTable: tra cứu O(1) theo tên đăng nhập.
+//     + idTable: tra cứu O(1) theo mã nhân viên.
+//     + phoneTable: tra cứu O(1) theo số điện thoại.
+// - Vector: lưu danh sách con trỏ nhân viên khi dựng chỉ mục và đếm Admin.
+// Ràng buộc nghiệp vụ cốt lõi:
+// - Duy nhất mã EMP-000001 / ACC-000001, username và số điện thoại (10-11 số,
+//   bắt đầu bằng '0').
+// - Không bao giờ lưu mật khẩu dạng rõ; hoàn nguyên RAM nếu ghi tệp thất bại.
+// - Chặn xóa hoặc vô hiệu hóa tài khoản Quản trị viên (Admin) hoạt động cuối cùng.
+// - ReferenceChecker chặn xóa nhân viên đã lập hóa đơn hoặc phiếu nhập kho.
+// ============================================================================
 #ifndef EMPLOYEESERVICE_H
 #define EMPLOYEESERVICE_H
 
@@ -11,59 +30,66 @@
 #include "../utils/StringHelper.h"
 #include "Check.h"
 
-// Tầng Service: Chịu trách nhiệm toàn bộ nghiệp vụ nhân sự và xác thực tài khoản
+// Tầng Service: Chịu trách nhiệm toàn bộ nghiệp vụ nhân sự và xác thực tài khoản nội bộ
 class EmployeeService {
 private:
     EmployeeRepository& repo;
-    HashTable<std::string, Employee*> usernameTable; // Tra cứu O(1) theo tên đăng nhập
-    HashTable<std::string, Employee*> idTable;       // Tra cứu O(1) theo mã nhân viên
-    HashTable<std::string, Employee*> phoneTable;    // Tra cứu O(1) theo số điện thoại (khóa tài khoản)
-    ReferenceChecker* refChecker;
+    HashTable<std::string, Employee*> usernameTable; // Chỉ mục bảng băm O(1) theo tên đăng nhập
+    HashTable<std::string, Employee*> idTable;       // Chỉ mục bảng băm O(1) theo mã nhân viên
+    HashTable<std::string, Employee*> phoneTable;    // Chỉ mục bảng băm O(1) theo số điện thoại
+    ReferenceChecker* refChecker;                    // Kiểm tra ràng buộc tham chiếu trước khi xóa
 
 public:
     EmployeeService(EmployeeRepository& repository, ReferenceChecker* checker = nullptr);
     void setReferenceChecker(ReferenceChecker* checker) { refChecker = checker; }
 
+    // Dựng lại 3 bảng băm chỉ mục từ danh sách nhân viên trong Repository
     void rebuildIndices();
+    // Nạp lại dữ liệu từ tệp và đồng bộ lại chỉ mục trong bộ nhớ
     void reload() { repo.loadFromFile(); rebuildIndices(); }
     EmployeeRepository& getRepository() { return repo; }
     const EmployeeRepository& getRepository() const { return repo; }
     const Vector<Employee*>& getAllEmployees() const;
 
-    // Xác thực đăng nhập nhân viên theo Username hoặc Số điện thoại (khóa) với độ phức tạp O(1) (tài khoản phải đang hoạt động)
+    // Xác thực đăng nhập nhân viên theo username hoặc số điện thoại với độ phức tạp O(1)
     Employee* authenticate(const std::string& usernameOrPhone, const std::string& password);
 
     // ==== QUẢN LÝ THÔNG TIN XÁC THỰC (ghi xuống Employee.txt, hoàn nguyên RAM nếu ghi thất bại) ====
 
-    // Thay thông tin xác thực đã lưu (hash). Chỉ chấp nhận chuỗi đã băm.
+    // Thay đổi mật khẩu đã lưu; chỉ chấp nhận chuỗi đã băm (PasswordHasher::isHashed)
     bool setPasswordCredential(const std::string& employeeId, const std::string& hashedCredential,
                                std::string& errorMessage);
 
-    // Khóa / mở khóa tài khoản và lưu trạng thái
+    // Khóa / mở khóa tài khoản nhân viên (chặn khóa Admin hoạt động cuối cùng)
     bool setAccountActive(const std::string& employeeId, bool active, std::string& errorMessage);
 
-    // Chuyển toàn bộ mật khẩu plaintext cũ sang hash (giữ nguyên mật khẩu, ghi file một lần)
+    // Di trú toàn bộ mật khẩu plaintext cũ sang dạng băm an toàn (ghi tệp một lần, hoàn nguyên nếu lỗi)
     bool migrateLegacyCredentials(int& migratedCount, std::string& errorMessage);
 
-    // Dữ liệu nhân viên không nạp được từ file (đã gọi loadFromFile nhưng thất bại)
+    // Kiểm tra trạng thái lỗi khi nạp tệp dữ liệu nhân viên
     bool hasLoadError() const { return repo.hasLoadError(); }
 
+    // Tra cứu nhân viên O(1) theo username, mã nhân viên hoặc số điện thoại
     Employee* getEmployeeByUsername(const std::string& username);
     Employee* getEmployeeById(const std::string& id);
     Employee* getEmployeeByPhone(const std::string& phone);
     bool phoneExists(const std::string& phone) const;
+    // Kiểm tra định dạng số điện thoại hợp lệ (10-11 chữ số, bắt đầu bằng '0')
     static bool validatePhone(const std::string& phone, std::string& errorMessage);
 
-    // Nghiệp vụ thêm nhân viên mới: kiểm tra tính duy nhất của username & id
+    // Thêm nhân viên mới: tự sinh mã EMP/ACC nếu rỗng, kiểm tra duy nhất username/SĐT/ID và băm mật khẩu
     bool addEmployee(Employee* emp, std::string& errorMessage);
     bool addEmployee(Employee* emp);
 
+    // Cập nhật thông tin nhân viên: kiểm tra tồn tại và duy nhất số điện thoại
     bool updateEmployee(Employee* emp, std::string& errorMessage);
     bool updateEmployee(Employee* emp);
 
+    // Xóa nhân viên: chặn xóa Admin hoạt động cuối cùng và chặn xóa nhân viên bị tham chiếu giao dịch
     bool deleteEmployee(const std::string& id, std::string& errorMessage);
     bool deleteEmployee(const std::string& id);
 
+    // Đếm số lượng Quản trị viên (ADMIN) đang hoạt động (có thể loại trừ một mã nhân viên cụ thể)
     int countActiveAdmins(const std::string& excludeId = "") const;
 };
 
@@ -146,6 +172,7 @@ inline bool EmployeeService::setAccountActive(const std::string& employeeId, boo
         errorMessage = "Không tìm thấy nhân viên có mã [" + employeeId + "]!";
         return false;
     }
+    // Ràng buộc an toàn hệ thống: chặn vô hiệu hóa Quản trị viên hoạt động cuối cùng
     if (!active && emp->getRoleType() == RoleType::ADMIN &&
         emp->getAccount().isActive() && countActiveAdmins(employeeId) == 0) {
         errorMessage = "Không thể vô hiệu hóa tài khoản Quản trị viên hoạt động cuối cùng trong hệ thống!";
@@ -381,12 +408,14 @@ inline bool EmployeeService::deleteEmployee(const std::string& id, std::string& 
         return false;
     }
 
+    // Ràng buộc an toàn hệ thống: chặn xóa Quản trị viên hoạt động cuối cùng
     if (emp->getRoleType() == RoleType::ADMIN && emp->getAccount().isActive() &&
         countActiveAdmins(id) == 0) {
         errorMessage = "Không thể xóa tài khoản Quản trị viên hoạt động cuối cùng trong hệ thống!";
         return false;
     }
 
+    // Ràng buộc toàn vẹn tham chiếu: chặn xóa nhân viên đã gắn với hóa đơn hoặc phiếu nhập
     if (refChecker != nullptr && refChecker->isEmployeeReferenced(id)) {
         errorMessage = "Không thể xóa nhân viên [" + id + "] vì đang được tham chiếu trong hóa đơn hoặc phiếu nhập!";
         return false;

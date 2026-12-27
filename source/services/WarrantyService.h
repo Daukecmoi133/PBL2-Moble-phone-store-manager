@@ -1,3 +1,26 @@
+// ============================================================================
+// WARRANTY SERVICE - Tầng nghiệp vụ quản lý bảo hành sản phẩm
+// ----------------------------------------------------------------------------
+// Vai trò:
+// - Tính toán phạm vi/thời hạn bảo hành (coverage), liệt kê sản phẩm đủ điều
+//   kiện bảo hành của khách hàng, tiếp nhận và cập nhật phiếu yêu cầu bảo hành.
+// Cấu trúc dữ liệu tự cài đặt sử dụng:
+// - Vector: truy vấn danh sách đơn hàng, chi tiết đơn hàng, phiếu bảo hành và
+//   tổng hợp danh sách bảo hành đủ điều kiện.
+// Ràng buộc nghiệp vụ cốt lõi:
+// - Tách biệt thuần nghiệp vụ: không kiểm tra vai trò UI và không tự đọc đồng
+//   hồ hệ thống (nhận mốc thời gian DateTime now từ bên ngoài để dễ kiểm thử).
+// - Chỉ bảo hành sản phẩm thuộc đơn COMPLETED; mốc bắt đầu ưu tiên lấy theo
+//   invoice.createTime (fallback sang order.orderTime nếu chưa có hóa đơn).
+// - 5 điều kiện tạo yêu cầu bảo hành: đơn hợp lệ & COMPLETED, đúng chủ sở hữu,
+//   còn thời hạn (now <= expireDate), số phiếu đang mở < số lượng mua, mô tả
+//   sự cố sau làm sạch không rỗng.
+// - Máy trạng thái bảo hành (State Machine):
+//     RECEIVED -> PROCESSING | REJECTED
+//     PROCESSING -> RESOLVED | REJECTED
+//     RESOLVED và REJECTED là trạng thái cuối bất biến, bắt buộc có ghi chú kỹ
+//     thuật (technicianNote) hoặc kết quả giải quyết (resolution).
+// ============================================================================
 #ifndef WARRANTYSERVICE_H
 #define WARRANTYSERVICE_H
 
@@ -30,22 +53,24 @@
  */
 class WarrantyService {
 public:
+  // Chính sách bảo hành mặc định (số tháng tính từ ngày mua/xuất hóa đơn)
   struct Policy {
     int defaultMonths = 12;
   };
 
+  // Thông tin phạm vi và thời hạn bảo hành của một dòng sản phẩm trong đơn hàng
   struct WarrantyCoverage {
     std::string orderId;
     std::string invoiceId;
     std::string phoneId;
     std::string phoneName;
     std::string customerId;
-    int quantity = 0;
-    DateTime startDate;
-    DateTime expireDate;
-    int remainingDays = 0;
-    bool active = false;
-    int openRequests = 0;
+    int quantity = 0;         // Số lượng sản phẩm đã mua trong đơn
+    DateTime startDate;       // Ngày bắt đầu bảo hành (ưu tiên ngày xuất hóa đơn)
+    DateTime expireDate;      // Ngày hết hạn bảo hành (= startDate + defaultMonths)
+    int remainingDays = 0;    // Số ngày bảo hành còn lại (>= 0)
+    bool active = false;      // Còn trong hạn bảo hành tại mốc now hay không
+    int openRequests = 0;     // Số phiếu bảo hành đang mở (RECEIVED/PROCESSING) cho dòng này
   };
 
 
@@ -57,7 +82,7 @@ private:
   const CustomerRepository &customerRepo;
   Policy policy;
 
-  // Thuật toán tính chênh lệch số ngày giữa 2 mốc thời gian (Civil Days)
+  // Quy đổi ngày dương lịch (y, m, d) sang số ngày liên tục (thuật toán Howard Hinnant Civil Days)
   static int daysFromCivil(int y, int m, int d) {
     y -= m <= 2;
     const int era = (y >= 0 ? y : y - 399) / 400;
@@ -67,6 +92,7 @@ private:
     return era * 146097 + static_cast<int>(doe) - 719468;
   }
 
+  // Tính chênh lệch số ngày giữa mốc hiện tại và ngày hết hạn bảo hành
   static int calculateRemainingDays(const DateTime &fromDate,
                                     const DateTime &toDate) {
     return daysFromCivil(toDate.year, toDate.month, toDate.day) -
@@ -83,6 +109,7 @@ public:
       : requestRepo(reqRepo), orderRepo(ordRepo), invoiceRepo(invRepo),
         phoneRepo(phnRepo), customerRepo(custRepo) {}
 
+  // Quản trị chính sách bảo hành và tra cứu danh sách phiếu yêu cầu bảo hành
   const Policy &getPolicy() const { return policy; }
   void setPolicy(const Policy &p) { policy = p; }
 
@@ -99,6 +126,7 @@ public:
         const {
       return requestRepo.findByCustomerId(customerId);
     }
+  // Nạp lại danh sách phiếu yêu cầu bảo hành từ tệp
   void reload() { requestRepo.loadFromFile(); }
 
   /**

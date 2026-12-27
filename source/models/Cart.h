@@ -1,4 +1,12 @@
-// ĐỐI TƯỢNG GIỎ HÀNG
+/*
+ * Tệp: Cart.h
+ * Vai trò OOP: Mô hình Giỏ hàng tạm trong phiên mua sắm gồm hai lớp:
+ *              - `CartItem`: hợp thành với `Phone`, lưu bản chụp đơn giá (`unitPrice`)
+ *                tại thời điểm thêm vào giỏ và tính thành tiền từng dòng hàng.
+ *              - `Cart`: hợp thành danh sách `Vector<CartItem>` gắn với `customerId`,
+ *                cung cấp các thao tác thêm/cập nhật/xóa mục hàng và tính tổng tiền giỏ.
+ * Lưu trữ: Dữ liệu phiên tạm trong bộ nhớ (in-memory), không lưu trực tiếp ra tệp `.txt`.
+ */
 #ifndef CART_H
 #define CART_H
 
@@ -6,104 +14,96 @@
 #include "Phone.h"
 #include "../core/Vector.h"
 
+// Một dòng sản phẩm trong giỏ hàng (hợp thành với Phone)
 class CartItem {
 private:
-    Phone phone;       // Điện thoại được thêm vào giỏ
-    int quantity;      // Số lượng sản phẩm trong mục giỏ hàng
-    double unitPrice;  // Đơn giá được lưu tại thời điểm thêm sản phẩm
+    Phone phone;       // Đối tượng điện thoại được thêm vào giỏ
+    int quantity;      // Số lượng sản phẩm trong dòng giỏ hàng
+    double unitPrice;  // Đơn giá chụp tại thời điểm thêm sản phẩm vào giỏ
 
 public:
-    CartItem(); // Tạo mục giỏ hàng rỗng
-    CartItem(const Phone& phone, int quantity); // Tạo mục giỏ hàng từ điện thoại và số lượng
+    CartItem(); // Hàm dựng mặc định tạo mục giỏ hàng rỗng
+    CartItem(const Phone& phone, int quantity); // Hàm dựng khởi tạo mục hàng từ Phone và số lượng
 
-    Phone getPhone() const; // Lấy thông tin điện thoại trong mục hàng
-    void setPhone(const Phone& p); // Thay điện thoại của mục hàng
+    Phone getPhone() const;        // Lấy thông tin điện thoại trong mục hàng
+    void setPhone(const Phone& p); // Cập nhật đối tượng điện thoại trong mục hàng
 
-    int getQuantity() const; // Lấy số lượng sản phẩm
-    void setQuantity(int q); // Cập nhật số lượng sản phẩm
+    int getQuantity() const;       // Lấy số lượng sản phẩm
+    void setQuantity(int q);       // Cập nhật số lượng sản phẩm
 
-    double getUnitPrice() const; // Lấy đơn giá sản phẩm
-    void setUnitPrice(double price); // Cập nhật đơn giá sản phẩm
+    double getUnitPrice() const;       // Lấy đơn giá đã lưu
+    void setUnitPrice(double price);   // Cập nhật đơn giá
 
-    double getSubtotal() const; // Tính thành tiền của mục hàng
-    void increaseQuantity(int amount); // Tăng số lượng thêm amount sản phẩm
+    double getSubtotal() const;        // Tính thành tiền của mục hàng (unitPrice * quantity)
+    void increaseQuantity(int amount); // Cộng thêm số lượng dương vào mục hàng hiện tại
 };
 
+// Giỏ hàng mua sắm của khách hàng (hợp thành danh sách CartItem)
 class Cart {
 private:
     std::string customerId; // Mã khách hàng sở hữu giỏ hàng
     Vector<CartItem> items; // Danh sách các mục sản phẩm trong giỏ
 
 public:
-    Cart(std::string custId = ""); // Tạo giỏ hàng, có thể gắn với mã khách hàng
+    Cart(std::string custId = ""); // Hàm dựng khởi tạo giỏ hàng, có thể gắn mã khách hàng
 
-    std::string getCustomerId() const; // Lấy mã khách hàng sở hữu giỏ
-    void setCustomerId(const std::string& id); // Gán mã khách hàng cho giỏ
+    std::string getCustomerId() const;         // Lấy mã khách hàng sở hữu giỏ
+    void setCustomerId(const std::string& id); // Gán mã khách hàng sở hữu giỏ
 
-    const Vector<CartItem>& getItems() const; // Truy cập chỉ đọc danh sách mục hàng
-    Vector<CartItem>& getItems(); // Truy cập danh sách mục hàng để chỉnh sửa
+    const Vector<CartItem>& getItems() const;  // Truy xuất chỉ đọc danh sách mục hàng
+    Vector<CartItem>& getItems();              // Truy xuất danh sách mục hàng để chỉnh sửa
 
-    void addItem(const Phone& phone, int quantity); // Thêm điện thoại hoặc cộng dồn số lượng đã có
-    bool removeItem(const std::string& phoneId); // Xóa sản phẩm theo mã, trả về false nếu không tìm thấy
-    bool updateQuantity(const std::string& phoneId, int newQuantity); // Cập nhật số lượng hoặc xóa nếu số lượng không dương
-    double calculateTotal() const; // Tính tổng tiền các mục trong giỏ
-    int getTotalItemCount() const; // Tính tổng số sản phẩm, cộng số lượng từng mục
-    void clear(); // Xóa toàn bộ sản phẩm khỏi giỏ
-    bool isEmpty() const; // Kiểm tra giỏ có sản phẩm hay không
+    void addItem(const Phone& phone, int quantity);                   // Thêm sản phẩm mới hoặc cộng dồn số lượng nếu đã có
+    bool removeItem(const std::string& phoneId);                      // Xóa sản phẩm theo mã; trả về false nếu không tìm thấy
+    bool updateQuantity(const std::string& phoneId, int newQuantity); // Cập nhật số lượng mới hoặc tự xóa nếu newQuantity <= 0
+    double calculateTotal() const;                                    // Tính tổng thành tiền toàn bộ giỏ hàng
+    int getTotalItemCount() const;                                    // Tính tổng số lượng sản phẩm trong giỏ
+    void clear();                                                     // Xóa sạch toàn bộ mục hàng trong giỏ
+    bool isEmpty() const;                                             // Kiểm tra giỏ hàng có đang rỗng hay không
 };
 
-// ================= IMPLEMENTATION CARTITEM =================
+// ================= CÀI ĐẶT LỚP CARTITEM =================
 
-// Hàm dựng mặc định
 inline CartItem::CartItem() : phone(), quantity(0), unitPrice(0.0) {}
 
-// Hàm dựng đủ tham số
 inline CartItem::CartItem(const Phone& phone, int quantity)
     : phone(phone), quantity(quantity), unitPrice(phone.getSellingPrice()) {}
 
-// Hàm có chức năng trả về Phone mà CardItem đang chứa
 inline Phone CartItem::getPhone() const { return phone; }
-
-// Hàm có chức năng gán Phone cho CardItem chứa
 inline void CartItem::setPhone(const Phone& p) { phone = p; }
 
-// Hàm getter / setter cho số lượng
 inline int CartItem::getQuantity() const { return quantity; }
 inline void CartItem::setQuantity(int q) { quantity = q; }
 
-// Hàm setter / getter cho đơn giá điện thoại
 inline double CartItem::getUnitPrice() const { return unitPrice; }
 inline void CartItem::setUnitPrice(double price) { unitPrice = price; }
 
-// Hàm có chức năng tính tổng số tiền của sản phầm hiện tại
+// Thành tiền của một dòng hàng trong giỏ
 inline double CartItem::getSubtotal() const {
     return unitPrice * quantity;
 }
 
-// Hàm có chức năng tăng số lượng sản phẩm hiện tại lên amount
+// Chỉ cộng dồn khi số lượng tăng thêm dương
 inline void CartItem::increaseQuantity(int amount) {
     if (amount > 0) quantity += amount;
 }
 
-// ================= IMPLEMENTATION CART =================
+// ================= CÀI ĐẶT LỚP CART =================
 
-// Hàm dựng có đủ đối số
 inline Cart::Cart(std::string custId) : customerId(custId) {}
 
-// Hàm setter / getter cho CustomerID
 inline std::string Cart::getCustomerId() const { return customerId; }
 inline void Cart::setCustomerId(const std::string& id) { customerId = id; }
 
-// Hàm setter / getter cho từng item
 inline const Vector<CartItem>& Cart::getItems() const { return items; }
 inline Vector<CartItem>& Cart::getItems() { return items; }
 
-// Hàm thêm sản phẩm mới vào giỏ hàng
+// Thêm sản phẩm vào giỏ: cộng dồn nếu trùng mã sản phẩm, ngược lại chèn CartItem mới
 inline void Cart::addItem(const Phone& phone, int quantity) {
     if (quantity <= 0) return;
 
     for (int i = 0; i < items.getSize(); ++i) {
-        if (items[i].getPhone().getID() == phone.getID()) { // Cộng dồn vào nếu đã tồn tại
+        if (items[i].getPhone().getID() == phone.getID()) { // Cộng dồn nếu sản phẩm đã có trong giỏ
             items[i].increaseQuantity(quantity);
             return;
         }
@@ -111,17 +111,17 @@ inline void Cart::addItem(const Phone& phone, int quantity) {
     items.push_back(CartItem(phone, quantity));
 }
 
-// Xóa sản phẩm trong giỏ hàng
+// Xóa mục hàng khớp mã điện thoại khỏi giỏ
 inline bool Cart::removeItem(const std::string& phoneId) {
     for (int i = 0; i < items.getSize(); ++i) {
-        if (items[i].getPhone().getID() == phoneId) { // Xóa nếu có tồn tại bên trong giỏ hàng
+        if (items[i].getPhone().getID() == phoneId) {
             return items.removeAt(i);
         }
     }
     return false;
 }
 
-// Cập nhật số lượng mới cho sản phẩm trong giỏ hàng
+// Cập nhật số lượng sản phẩm; tự động gọi removeItem nếu số lượng mới không dương
 inline bool Cart::updateQuantity(const std::string& phoneId, int newQuantity) {
     if (newQuantity <= 0) {
         return removeItem(phoneId);
@@ -135,7 +135,7 @@ inline bool Cart::updateQuantity(const std::string& phoneId, int newQuantity) {
     return false;
 }
 
-// Tính tổng giá trị của cả giỏ hàng
+// Tính tổng giá trị của tất cả mục hàng trong giỏ
 inline double Cart::calculateTotal() const {
     double total = 0.0;
     for (int i = 0; i < items.getSize(); ++i) {
@@ -144,7 +144,7 @@ inline double Cart::calculateTotal() const {
     return total;
 }
 
-// Tính tổng số lượng sản phẩm có trong giỏ hàng
+// Cộng dồn tổng số đơn vị sản phẩm đang có trong giỏ
 inline int Cart::getTotalItemCount() const {
     int count = 0;
     for (int i = 0; i < items.getSize(); ++i) {
@@ -153,12 +153,10 @@ inline int Cart::getTotalItemCount() const {
     return count;
 }
 
-// Hàm có chức năng dọn sạch giỏ hàng
 inline void Cart::clear() {
     items.clear();
 }
 
-// Hàm trả về liệu giỏ hàng có rỗng không
 inline bool Cart::isEmpty() const {
     return items.isEmpty();
 }

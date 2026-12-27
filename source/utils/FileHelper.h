@@ -16,36 +16,43 @@
 
 /**
  * @file FileHelper.h
- * @brief Tiện ích ghi file nguyên tử (Atomic File Write) và an toàn dữ liệu
- * 
- * Đảm bảo:
- * 1. Ghi vào file tạm (.tmp) trước. Chỉ thay thế file đích khi ghi toàn bộ nội dung thành công.
- * 2. Không làm file dữ liệu cũ bị truncate hoặc mất nội dung khi gặp sự cố ghi đĩa.
- * 3. Hỗ trợ mô phỏng lỗi (Failure Injection) để kiểm thử Transaction & Rollback.
+ * @brief Hạ tầng ghi tệp nguyên tử (Atomic File Write), đẩy đĩa vật lý (Durable Flush)
+ *        và mô phỏng lỗi ghi đĩa (Failure Injection) cho toàn bộ hệ thống lưu trữ tệp phẳng.
+ *
+ * Cơ chế bảo vệ dữ liệu:
+ *  1. Ghi toàn bộ nội dung vào tệp tạm (`<target>.tmp`) ở chế độ nhị phân trước; tuyệt đối không
+ *     truncate trực tiếp tệp đích nên dữ liệu gốc vẫn nguyên vẹn nếu xảy ra lỗi giữa chừng.
+ *  2. Kiểm tra tính toàn vẹn của luồng ghi và đẩy cưỡng bức bộ đệm hệ điều hành xuống đĩa vật lý
+ *     (`FlushFileBuffers` trên Windows / `fsync` trên POSIX) trước khi thay thế.
+ *  3. Thay thế nguyên tử tệp đích: trên Windows dùng `MoveFileExA` kèm `MOVEFILE_REPLACE_EXISTING |
+ *     MOVEFILE_WRITE_THROUGH` kết hợp vòng lặp retry (12 lần x 25ms) để vượt qua khóa tạm thời của
+ *     phần mềm diệt virus/Windows Search Indexer; trên POSIX dùng `std::filesystem::rename`.
+ *  4. Hỗ trợ Failure Injection (`simulateFailureOn`) để kiểm thử tự động cơ chế Transaction & Rollback.
  */
 class FileHelper {
 private:
     inline static std::string s_failureInjectionPath = "";
 
 public:
-    // Thiết lập đường dẫn mô phỏng lỗi ghi đĩa (dành cho kiểm thử)
+    // Kích hoạt mô phỏng lỗi ghi đĩa có chủ đích trên mọi đường dẫn chứa `pathSubstring` (phục vụ unit test)
     static void simulateFailureOn(const std::string& pathSubstring) {
         s_failureInjectionPath = pathSubstring;
     }
 
-    // Xóa cờ mô phỏng lỗi
+    // Tắt chế độ mô phỏng lỗi ghi đĩa
     static void clearSimulatedFailure() {
         s_failureInjectionPath = "";
     }
 
-    // Kiểm tra xem một đường dẫn có đang bị mô phỏng lỗi hay không
+    // Kiểm tra đường dẫn `path` có nằm trong phạm vi mô phỏng lỗi ghi đĩa hay không
     static bool isSimulatedFailure(const std::string& path) {
         if (s_failureInjectionPath.empty()) return false;
         return path.find(s_failureInjectionPath) != std::string::npos;
     }
 
     /**
-     * @brief Đẩy cưỡng bức toàn bộ buffer của hệ điều hành xuống thiết bị lưu trữ vật lý (Durable Flush)
+     * @brief Đẩy cưỡng bức toàn bộ buffer của hệ điều hành xuống thiết bị lưu trữ vật lý (Durable Flush):
+     *        dùng `FlushFileBuffers` trên Windows và `fsync` trên Linux/POSIX.
      */
     static void flushFile(const std::string& path) {
 #ifdef _WIN32
@@ -66,10 +73,11 @@ public:
     }
 
     /**
-     * @brief Ghi dữ liệu nguyên tử thông qua callback
-     * @param targetPath Đường dẫn file đích
-     * @param writeCallback Lambda nhận std::ofstream& và trả về bool (true nếu ghi dữ liệu hợp lệ)
-     * @return true nếu ghi và thay thế file thành công, false nếu thất bại
+     * @brief Ghi dữ liệu nguyên tử qua callback theo quy trình 4 bước:
+     *        tạo `.tmp` nhị phân -> ghi & kiểm tra stream -> `flushFile()` -> đổi tên nguyên tử sang `targetPath`.
+     * @param targetPath Đường dẫn tệp đích cần cập nhật.
+     * @param writeCallback Hàm/lambda nhận `std::ofstream&`, trả về `true` nếu toàn bộ dữ liệu hợp lệ.
+     * @return true nếu ghi, đồng bộ vật lý và thay thế tệp đích thành công; false nếu thất bại (tệp gốc được bảo toàn).
      */
     template <typename WriteCallback>
     static bool atomicWrite(const std::string& targetPath, WriteCallback writeCallback) {
@@ -127,7 +135,7 @@ public:
         // 3.5. Đẩy cưỡng bức toàn bộ buffer hệ điều hành xuống thiết bị lưu trữ vật lý (Physical Flush)
         flushFile(tmpPath);
 
-        // 4. Thay thế nguyên tử file chính bằng file tạm
+        // 4. Thay thế nguyên tử tệp đích bằng tệp tạm (Windows retry chống khóa tạm của AV/Indexer)
 #ifdef _WIN32
         bool replaced = false;
         DWORD winErr = 0;
@@ -159,7 +167,7 @@ public:
     }
 
     /**
-     * @brief Tạo file rỗng với header nếu file chưa tồn tại
+     * @brief Khởi tạo tệp rỗng kèm dòng header chuẩn bằng ghi nguyên tử nếu tệp chưa tồn tại (không ghi đè tệp sẵn có).
      */
     static bool createEmptyFileWithHeader(const std::string& targetPath, const std::string& headerLine) {
         std::error_code ec;
