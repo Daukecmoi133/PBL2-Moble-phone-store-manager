@@ -2398,6 +2398,329 @@ button.pdp-buy-btn:disabled, .pdp-buy-btn:disabled {
     font-weight: 600;
     padding: 4px 10px;
 }
+
+/* =========================================================================
+   CUSTOMER CHRISTMAS THEME (SCOPED TO .customer-xmas-shell ONLY)
+   Các phân hệ khác (Login, Admin, Sales, Warehouse) giữ nguyên 100%
+   ========================================================================= */
+@define-color xmas_pine_950 #0A2218;
+@define-color xmas_pine_900 #0F2E20;
+@define-color xmas_pine_800 #16422E;
+@define-color xmas_pine_700 #1F5C40;
+@define-color xmas_pine_100 #DCFCE7;
+@define-color xmas_pine_50  #F3F9F5;
+@define-color xmas_red_700  #B91C1C;
+@define-color xmas_red_600  #C81E1E;
+@define-color xmas_red_500  #DC2626;
+@define-color xmas_red_100  #FEE2E2;
+@define-color xmas_red_50   #FEF2F2;
+@define-color xmas_gold_500 #D97706;
+@define-color xmas_gold_400 #FBBF24;
+@define-color xmas_gold_200 #FDE68A;
+@define-color xmas_gold_50  #FFFBEB;
+
+window.customer-xmas-shell,
+.customer-xmas-shell,
+.customer-xmas-shell .page-container-view {
+    background-color: @xmas_pine_50;
+}
+
+/* Header xanh thông Giáng Sinh & chữ vàng kim ấm áp */
+.customer-xmas-shell .main-header {
+    background: linear-gradient(90deg, @xmas_pine_950 0%, @xmas_pine_900 55%, #173B2A 100%);
+    background-color: @xmas_pine_900;
+    border-bottom: 1px solid @xmas_pine_700;
+}
+
+.customer-xmas-shell .app-brand-title {
+    color: @xmas_gold_400;
+}
+
+.customer-xmas-shell .header-screen-title {
+    color: #E2F5EA;
+}
+
+.customer-xmas-shell .realtime-header-badge {
+    color: #A7F3D0;
+}
+
+.customer-xmas-shell .user-profile-badge {
+    background-color: @xmas_pine_800;
+    color: #FEF3C7;
+    border: 1px solid #2D6A4F;
+}
+
+/* Dải ruy-băng lễ hội mỏng tinh tế ngay dưới thanh Header */
+.xmas-garland-bar {
+    min-height: 4px;
+    background: linear-gradient(90deg,
+        #15803D 0%,
+        #DC2626 22%,
+        #FBBF24 50%,
+        #DC2626 78%,
+        #15803D 100%);
+}
+
+/* Sidebar xanh lá thông đậm & nút đang chọn đỏ Holly lễ hội */
+.customer-xmas-shell .sidebar-panel {
+    background-color: #0C261B;
+    border-right: 1px solid #184530;
+}
+
+.customer-xmas-shell .sidebar-category-label {
+    color: #FDE68A;
+}
+
+.customer-xmas-shell button.sidebar-btn,
+.customer-xmas-shell .sidebar-btn {
+    color: #D1FAE5;
+}
+
+.customer-xmas-shell button.sidebar-btn:hover,
+.customer-xmas-shell .sidebar-btn:hover {
+    background-color: @xmas_pine_800;
+    color: #FFFFFF;
+}
+
+.customer-xmas-shell button.sidebar-btn:focus,
+.customer-xmas-shell .sidebar-btn:focus {
+    outline: 2px solid @xmas_gold_400;
+    outline-offset: -2px;
+}
+
+.customer-xmas-shell button.sidebar-btn-active,
+.customer-xmas-shell .sidebar-btn-active {
+    background: linear-gradient(135deg, @xmas_red_500 0%, @xmas_red_700 100%);
+    background-color: @xmas_red_600;
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(185, 28, 28, 0.35);
+}
+
+.customer-xmas-shell button.sidebar-btn-active:hover,
+.customer-xmas-shell .sidebar-btn-active:hover {
+    background: linear-gradient(135deg, @xmas_red_700 0%, #991B1B 100%);
+    background-color: @xmas_red_700;
+    color: #FFFFFF;
+}
+
+.customer-xmas-shell .cart-count-badge {
+    background-color: @xmas_gold_400;
+    color: #7F1D1D;
+}
+
+/* Thẻ chúc Giáng Sinh ấm áp ở cuối Sidebar khách hàng */
+.customer-xmas-shell .xmas-sidebar-banner {
+    background: linear-gradient(145deg, rgba(22, 66, 46, 0.95) 0%, rgba(127, 29, 29, 0.62) 100%);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin: 12px 6px 4px 6px;
+}
+
+.customer-xmas-shell .xmas-sidebar-title {
+    color: #FDE68A;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.customer-xmas-shell .xmas-sidebar-sub {
+    color: #D1FAE5;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Thẻ chào mừng lễ hội trên Dashboard Khách hàng */
+.customer-xmas-shell .xmas-welcome-card {
+    background: linear-gradient(135deg, #FFFDF9 0%, #FEF2F2 52%, #ECFDF5 100%);
+    border: 1px solid #FECACA;
+    border-left: 5px solid @xmas_red_600;
+    box-shadow: 0 4px 14px rgba(185, 28, 28, 0.07);
+}
+
+.customer-xmas-shell .xmas-season-pill {
+    background: linear-gradient(90deg, #991B1B 0%, #166534 100%);
+    color: #FEF3C7;
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.customer-xmas-shell .xmas-decor-icons {
+    font-size: 18px;
+}
+
+/* Khối ưu đãi & thẻ khách hàng thân thiết */
+.customer-xmas-shell .xmas-promo-card {
+    background: linear-gradient(180deg, #FFFFFF 0%, @xmas_gold_50 100%);
+    border: 1px solid @xmas_gold_200;
+    border-left: 4px solid @xmas_gold_500;
+}
+
+.customer-xmas-shell .xmas-loyalty-card {
+    background: linear-gradient(160deg, #FFFFFF 0%, #FEF2F2 60%, #FFFBEB 100%);
+    border: 1px solid #FECACA;
+}
+
+/* Tinh chỉnh thẻ, bảng, nút bấm hài hòa sắc Đỏ Holly - Xanh Thông - Vàng Tuyết */
+.customer-xmas-shell .card {
+    border-color: #D5E5DC;
+    box-shadow: 0 1px 3px rgba(15, 46, 32, 0.05);
+}
+
+.customer-xmas-shell .stat-card.clickable:hover {
+    border-color: #FCA5A5;
+    background-color: #FFFDF9;
+    box-shadow: 0 5px 14px rgba(185, 28, 28, 0.10);
+}
+
+.customer-xmas-shell button.btn-primary,
+.customer-xmas-shell .btn-primary,
+.customer-xmas-shell button.btn-action-primary,
+.customer-xmas-shell .btn-action-primary {
+    background-color: @xmas_red_600;
+    background-image: linear-gradient(135deg, @xmas_red_500 0%, @xmas_red_700 100%);
+    color: #FFFFFF;
+    border: none;
+}
+
+.customer-xmas-shell button.btn-primary:hover,
+.customer-xmas-shell .btn-primary:hover,
+.customer-xmas-shell button.btn-action-primary:hover,
+.customer-xmas-shell .btn-action-primary:hover {
+    background-color: @xmas_red_700;
+    background-image: linear-gradient(135deg, @xmas_red_700 0%, #991B1B 100%);
+    color: #FFFFFF;
+}
+
+.customer-xmas-shell button.btn-primary:active,
+.customer-xmas-shell .btn-primary:active,
+.customer-xmas-shell button.btn-action-primary:active,
+.customer-xmas-shell .btn-action-primary:active {
+    background-color: #7F1D1D;
+    background-image: none;
+}
+
+.customer-xmas-shell button.btn-outline,
+.customer-xmas-shell .btn-outline {
+    color: #166534;
+    border-color: #BBF7D0;
+    background-color: #FFFFFF;
+}
+
+.customer-xmas-shell button.btn-outline:hover,
+.customer-xmas-shell .btn-outline:hover {
+    background-color: @xmas_pine_100;
+    border-color: #15803D;
+    color: #14532D;
+}
+
+.customer-xmas-shell entry:focus {
+    border-color: #15803D;
+    outline: 2px solid alpha(#15803D, 0.22);
+}
+
+.customer-xmas-shell .product-card {
+    border-color: #D5E5DC;
+}
+
+.customer-xmas-shell .product-card:hover {
+    border-color: #F87171;
+    box-shadow: 0 6px 16px rgba(185, 28, 28, 0.09);
+}
+
+.customer-xmas-shell .voucher-card:hover {
+    border-color: @xmas_red_500;
+    background-color: #FFFDF9;
+    box-shadow: 0 4px 14px rgba(185, 28, 28, 0.08);
+}
+
+.customer-xmas-shell .voucher-code-badge {
+    background-color: @xmas_red_50;
+    color: @xmas_red_700;
+    border: 1px solid #FECACA;
+}
+
+.customer-xmas-shell .table-header {
+    background-color: #EAF4EE;
+    border-bottom: 2px solid #C6DEC9;
+    color: #14532D;
+}
+
+.customer-xmas-shell .table-header-cell {
+    color: #14532D;
+}
+
+.customer-xmas-shell .table-row:hover,
+.customer-xmas-shell .table-row:focus,
+.customer-xmas-shell .table-row:focus-within,
+.customer-xmas-shell .table-row.selected {
+    background-color: @xmas_red_50;
+    border-left: 3px solid @xmas_red_600;
+}
+
+/* Hộp tổng tiền trong Giỏ hàng khách hàng (Xanh thông & Vàng kim) */
+.customer-xmas-shell .pos-total-box {
+    background: linear-gradient(135deg, #14532D 0%, @xmas_pine_950 100%);
+    border: 1px solid #2D6A4F;
+}
+
+.customer-xmas-shell .pos-total-label {
+    color: #D1FAE5;
+}
+
+.customer-xmas-shell .pos-total-value {
+    color: @xmas_gold_400;
+}
+
+/* Trang chi tiết sản phẩm khi mở từ giao diện Khách hàng */
+.customer-xmas-shell button.pdp-cart-btn,
+.customer-xmas-shell .pdp-cart-btn {
+    background-color: #F0FDF4;
+    color: #166534;
+    border: 2px solid #15803D;
+}
+
+.customer-xmas-shell button.pdp-cart-btn:hover,
+.customer-xmas-shell .pdp-cart-btn:hover {
+    background-color: @xmas_pine_100;
+    border-color: #14532D;
+    color: #14532D;
+}
+
+.customer-xmas-shell button.pdp-chip:hover,
+.customer-xmas-shell .pdp-chip:hover {
+    background-color: @xmas_red_50;
+    border-color: @xmas_red_600;
+    color: @xmas_red_700;
+}
+
+.customer-xmas-shell button.pdp-chip:active,
+.customer-xmas-shell .pdp-chip:active,
+.customer-xmas-shell button.pdp-chip-active,
+.customer-xmas-shell .pdp-chip-active {
+    background-color: @xmas_red_50;
+    border: 2px solid @xmas_red_600;
+    color: #991B1B;
+}
+
+.customer-xmas-shell button.pdp-breadcrumb-link,
+.customer-xmas-shell .pdp-breadcrumb-link {
+    color: #166534;
+}
+
+.customer-xmas-shell button.pdp-breadcrumb-link:hover,
+.customer-xmas-shell .pdp-breadcrumb-link:hover {
+    background-color: @xmas_pine_100;
+    color: #14532D;
+}
+
+.customer-xmas-shell .page-header {
+    background-color: #FFFFFF;
+    border-bottom: 1px solid #D5E5DC;
+    padding: 10px 20px;
+}
 )CSS";
 
 inline void applyAppStyles() {
