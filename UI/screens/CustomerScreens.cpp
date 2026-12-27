@@ -151,17 +151,34 @@ void CustomerScreens::buildDashboardView() {
       controller->getCustomerWarranties(user.userId);
   CartSummaryViewModel myCart = controller->getCart(user.userId);
 
-  // Welcome Card with Membership Rank Badge
+  // Welcome Card with Membership Rank Badge & Christmas Greeting
   GtkWidget *welcomeCard =
       gtk_box_new(GTK_ORIENTATION_VERTICAL, DesignTokens::SPACE_SM);
   gtk_widget_add_css_class(welcomeCard, "card");
+  gtk_widget_add_css_class(welcomeCard, "xmas-welcome-card");
   gtk_widget_set_name(welcomeCard, "customer_welcome_card");
+
+  GtkWidget *xmasEyebrowRow =
+      gtk_box_new(GTK_ORIENTATION_HORIZONTAL, DesignTokens::SPACE_SM);
+  GtkWidget *xmasPill =
+      gtk_label_new("🎄 MÙA LỄ HỘI GIÁNG SINH  •  MERRY CHRISTMAS ❄️");
+  gtk_widget_add_css_class(xmasPill, "xmas-season-pill");
+  gtk_label_set_xalign(GTK_LABEL(xmasPill), 0.0f);
+
+  GtkWidget *xmasDecor = gtk_label_new("✨ 🎁 🔔 ⛄");
+  gtk_widget_add_css_class(xmasDecor, "xmas-decor-icons");
+  gtk_widget_set_hexpand(xmasDecor, TRUE);
+  gtk_label_set_xalign(GTK_LABEL(xmasDecor), 1.0f);
+
+  gtk_box_append(GTK_BOX(xmasEyebrowRow), xmasPill);
+  gtk_box_append(GTK_BOX(xmasEyebrowRow), xmasDecor);
+  gtk_box_append(GTK_BOX(welcomeCard), xmasEyebrowRow);
 
   GtkWidget *welcomeTopRow =
       gtk_box_new(GTK_ORIENTATION_HORIZONTAL, DesignTokens::SPACE_MD);
   std::string welcomeTitle =
       "👋 Chào mừng trở lại, " +
-      (user.fullName.empty() ? "Khách hàng" : user.fullName);
+      (user.fullName.empty() ? "Khách hàng" : user.fullName) + " 🎄";
   GtkWidget *lblTitle = gtk_label_new(welcomeTitle.c_str());
   gtk_widget_add_css_class(lblTitle, "page-title");
   gtk_label_set_xalign(GTK_LABEL(lblTitle), 0.0f);
@@ -173,9 +190,9 @@ void CustomerScreens::buildDashboardView() {
   gtk_box_append(GTK_BOX(welcomeTopRow), lblTitle);
   gtk_box_append(GTK_BOX(welcomeTopRow), rankBadge);
 
-  GtkWidget *lblSubtitle =
-      gtk_label_new("Chào mừng bạn đến với cửa hàng điện thoại PBL2 Store. "
-                    "Khám phá các mẫu điện thoại mới nhất hôm nay!");
+  GtkWidget *lblSubtitle = gtk_label_new(
+      "Chúc bạn một mùa Giáng Sinh ấm áp và an lành! Khám phá các mẫu điện "
+      "thoại mới nhất cùng ưu đãi quà tặng lễ hội tại PBL2 Store 🎁❄️");
   gtk_widget_add_css_class(lblSubtitle, "page-subtitle");
   gtk_label_set_xalign(GTK_LABEL(lblSubtitle), 0.0f);
 
@@ -289,10 +306,11 @@ void CustomerScreens::buildDashboardView() {
   GtkWidget *promoCard =
       gtk_box_new(GTK_ORIENTATION_VERTICAL, DesignTokens::SPACE_MD);
   gtk_widget_add_css_class(promoCard, "card");
+  gtk_widget_add_css_class(promoCard, "xmas-promo-card");
 
   GtkWidget *promoHeaderRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
   GtkWidget *lblPromoHeader =
-      gtk_label_new("🎟️ Ưu đãi & Mã giảm giá đang diễn ra");
+      gtk_label_new("🎁 Ưu đãi & Mã giảm giá mùa Giáng Sinh");
   gtk_widget_add_css_class(lblPromoHeader, "card-title");
   gtk_label_set_xalign(GTK_LABEL(lblPromoHeader), 0.0f);
   gtk_widget_set_hexpand(lblPromoHeader, TRUE);
@@ -398,7 +416,7 @@ void CustomerScreens::buildDashboardView() {
   GtkWidget *actionsBox =
       gtk_box_new(GTK_ORIENTATION_HORIZONTAL, DesignTokens::SPACE_MD);
 
-  GtkWidget *btnShop = gtk_button_new_with_label("🛍️ Xem danh mục điện thoại");
+  GtkWidget *btnShop = gtk_button_new_with_label("🎁 Xem danh mục điện thoại");
   gtk_widget_add_css_class(btnShop, "btn-primary");
   UIComponents::setButtonCursor(btnShop);
   g_signal_connect_swapped(btnShop, "clicked",
@@ -513,7 +531,7 @@ void CustomerScreens::buildDashboardView() {
     gtk_widget_add_css_class(featCard, "card");
 
     GtkWidget *featHeaderRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-    GtkWidget *lblFeatHeader = gtk_label_new("📱 Sản phẩm mới về & Nổi bật");
+    GtkWidget *lblFeatHeader = gtk_label_new("🎄 Sản phẩm mới về & Nổi bật");
     gtk_widget_add_css_class(lblFeatHeader, "card-title");
     gtk_label_set_xalign(GTK_LABEL(lblFeatHeader), 0.0f);
     gtk_widget_set_hexpand(lblFeatHeader, TRUE);
@@ -612,8 +630,9 @@ void CustomerScreens::buildProductsView() {
 
   // Header
   GtkWidget *header = UIComponents::createSectionHeader(
-      "Danh mục sản phẩm",
-      "Khám phá các dòng điện thoại thông minh chính hãng với giá tốt nhất.");
+      "🎄 Danh mục sản phẩm",
+      "Khám phá các dòng điện thoại thông minh chính hãng — Gợi ý quà tặng "
+      "Giáng Sinh ấm áp với giá tốt nhất 🎁");
   gtk_box_append(GTK_BOX(content), header);
 
   // Bộ lọc bổ sung bên trong thanh tìm kiếm: Tình trạng & Sắp xếp
@@ -974,8 +993,8 @@ void CustomerScreens::refreshProducts() {
     gtk_label_set_xalign(GTK_LABEL(lblPrice), 1.0f);
     gtk_box_append(GTK_BOX(actionBox), lblPrice);
 
-    // Hành động: 1 nút duy nhất "🛍️ Mua hàng" (chọn tổ hợp bên trong trang chi tiết)
-    GtkWidget *btnBuy = gtk_button_new_with_label("🛍️ Mua hàng");
+    // Hành động: 1 nút duy nhất "🎁 Mua hàng" (chọn tổ hợp bên trong trang chi tiết)
+    GtkWidget *btnBuy = gtk_button_new_with_label("🎁 Mua hàng");
     gtk_widget_add_css_class(btnBuy, "btn-primary");
     UIComponents::setButtonCursor(btnBuy);
 
@@ -1038,8 +1057,8 @@ void CustomerScreens::buildCartView() {
   gtk_widget_add_css_class(content, "page-container");
 
   GtkWidget *header = UIComponents::createSectionHeader(
-      "Giỏ hàng & Đặt hàng",
-      "Kiểm tra sản phẩm, áp dụng mã giảm giá và hoàn tất đơn hàng.");
+      "🎄 Giỏ hàng & Đặt hàng",
+      "Kiểm tra giỏ quà công nghệ, áp dụng mã giảm giá lễ hội và hoàn tất đơn hàng 🎁");
   gtk_box_append(GTK_BOX(content), header);
 
   // Grid layout: Left: Cart items table, Right: Checkout Form & Total
@@ -1567,8 +1586,8 @@ void CustomerScreens::buildOrdersView() {
   gtk_widget_add_css_class(content, "page-container");
 
   GtkWidget *header = UIComponents::createSectionHeader(
-      "Đơn hàng của tôi",
-      "Theo dõi tình trạng xử lý đơn hàng và lịch sử đặt hàng của bạn.");
+      "🎄 Đơn hàng của tôi",
+      "Theo dõi tình trạng xử lý đơn hàng và hành trình quà tặng mùa lễ hội của bạn ❄️");
   gtk_box_append(GTK_BOX(content), header);
 
   GtkWidget *extraOrderControls =
@@ -2257,9 +2276,9 @@ void CustomerScreens::buildDiscountsView() {
   gtk_widget_add_css_class(content, "page-container");
 
   GtkWidget *header = UIComponents::createSectionHeader(
-      "Ví Voucher & Mã giảm giá",
-      "Kho ưu đãi và khuyến mãi hấp dẫn dành riêng cho bạn. Tự động sắp xếp "
-      "theo thời gian hết hạn gần nhất.");
+      "🎁 Ví Voucher & Mã giảm giá",
+      "Kho ưu đãi và quà tặng Giáng Sinh hấp dẫn dành riêng cho bạn. Tự động sắp xếp "
+      "theo thời gian hết hạn gần nhất ❄️");
   gtk_box_append(GTK_BOX(content), header);
 
   // Vùng bộ lọc & sắp xếp mở rộng
@@ -2673,8 +2692,8 @@ void CustomerScreens::buildProfileView() {
   gtk_widget_add_css_class(content, "page-container");
 
   GtkWidget *header = UIComponents::createSectionHeader(
-      "Hồ sơ cá nhân",
-      "Quản lý thông tin tài khoản, điểm thưởng và hạng thành viên của bạn.");
+      "⛄ Hồ sơ cá nhân",
+      "Quản lý thông tin tài khoản, điểm thưởng mùa lễ hội và hạng thành viên của bạn.");
   gtk_box_append(GTK_BOX(content), header);
 
   const UserSessionViewModel &user = controller->getCurrentUser();
@@ -2772,9 +2791,11 @@ void CustomerScreens::buildProfileView() {
   // Right Card: Loyalty Points & Rewards
   GtkWidget *loyaltyCard = gtk_box_new(GTK_ORIENTATION_VERTICAL, 14);
   gtk_widget_add_css_class(loyaltyCard, "card");
+  gtk_widget_add_css_class(loyaltyCard, "xmas-loyalty-card");
   gtk_widget_set_size_request(loyaltyCard, 360, -1);
 
-  GtkWidget *lblLoyalty = gtk_label_new("Chương trình Khách hàng thân thiết");
+  GtkWidget *lblLoyalty =
+      gtk_label_new("🎄 Chương trình Khách hàng thân thiết");
   gtk_widget_add_css_class(lblLoyalty, "card-title");
   gtk_label_set_xalign(GTK_LABEL(lblLoyalty), 0.0f);
   gtk_box_append(GTK_BOX(loyaltyCard), lblLoyalty);
@@ -2823,8 +2844,9 @@ void CustomerScreens::buildWarrantyView() {
       this);
 
   GtkWidget *header = UIComponents::createSectionHeader(
-      "Trung tâm bảo hành",
-      "Tra cứu và tạo yêu cầu sửa chữa, bảo hành thiết bị chính hãng.", btnNew);
+      "🛡️ Trung tâm bảo hành",
+      "Tra cứu và tạo yêu cầu sửa chữa, bảo hành thiết bị chính hãng — Hỗ trợ tận tâm xuyên mùa lễ hội 🎄",
+      btnNew);
   gtk_box_append(GTK_BOX(content), header);
 
   GtkWidget *extraWarrantyControls =

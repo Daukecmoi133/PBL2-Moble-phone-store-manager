@@ -54,6 +54,8 @@ private:
   GtkApplication *app;
   GtkWidget *window;
   GtkWidget *headerBar;
+  GtkWidget *lblBrand = nullptr;
+  GtkWidget *xmasGarlandBar = nullptr;
   GtkWidget *lblHeaderTitle;
   GtkWidget *lblSimulatedTimeBadge;
   GtkWidget *lblUserBadge;

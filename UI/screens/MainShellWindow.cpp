@@ -83,6 +83,12 @@ void MainShellWindow::initShellContent() {
   buildHeader();
   gtk_box_append(GTK_BOX(rootBox), headerBar);
 
+  xmasGarlandBar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class(xmasGarlandBar, "xmas-garland-bar");
+  gtk_widget_set_hexpand(xmasGarlandBar, TRUE);
+  gtk_widget_set_visible(xmasGarlandBar, FALSE);
+  gtk_box_append(GTK_BOX(rootBox), xmasGarlandBar);
+
   GtkWidget *bodyBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_vexpand(bodyBox, TRUE);
 
@@ -260,7 +266,7 @@ void MainShellWindow::buildHeader() {
   gtk_widget_add_css_class(headerBar, "main-header");
 
   // Brand Logo
-  GtkWidget *lblBrand = gtk_label_new("📱 PHONE STORE MANAGER");
+  lblBrand = gtk_label_new("📱 PHONE STORE MANAGER");
   gtk_widget_add_css_class(lblBrand, "app-brand-title");
   gtk_box_append(GTK_BOX(headerBar), lblBrand);
 
@@ -450,9 +456,35 @@ void MainShellWindow::addSidebarButton(const std::string &pageName,
 
 void MainShellWindow::refreshCurrentRoleUI() {
   const UserSessionViewModel &user = controller->getCurrentUser();
+  const bool isCustomerRole = user.isCustomer();
+
+  // Chỉ bật chủ đề Giáng Sinh khi đăng nhập vai trò Khách hàng, giữ nguyên các giao diện khác
+  if (toastOverlay) {
+    if (isCustomerRole) {
+      gtk_widget_add_css_class(toastOverlay, "customer-xmas-shell");
+    } else {
+      gtk_widget_remove_css_class(toastOverlay, "customer-xmas-shell");
+    }
+  }
+  if (window && GTK_IS_WIDGET(window)) {
+    if (isCustomerRole) {
+      gtk_widget_add_css_class(window, "customer-xmas-shell");
+    } else {
+      gtk_widget_remove_css_class(window, "customer-xmas-shell");
+    }
+  }
+  if (xmasGarlandBar) {
+    gtk_widget_set_visible(xmasGarlandBar, isCustomerRole ? TRUE : FALSE);
+  }
+  if (lblBrand) {
+    gtk_label_set_text(
+        GTK_LABEL(lblBrand),
+        isCustomerRole ? "🎄 PHONE STORE MANAGER  ❄️" : "📱 PHONE STORE MANAGER");
+  }
 
   // Update Header Pill
-  std::string badgeText = "👤 " + user.fullName + "  •  " + user.roleName;
+  std::string badgeText =
+      (isCustomerRole ? "🎅 " : "👤 ") + user.fullName + "  •  " + user.roleName;
   gtk_label_set_text(GTK_LABEL(lblUserBadge), badgeText.c_str());
 
   // Clear current sidebar items
@@ -477,14 +509,32 @@ void MainShellWindow::refreshCurrentRoleUI() {
   std::string initialPage = "";
 
   if (user.isCustomer()) {
-    addCategory("Khách hàng");
-    addSidebarButton("customer_dashboard", "Tổng quan", "📊");
-    addSidebarButton("customer_products", "Mua sắm điện thoại", "🛍️");
+    addCategory("🎄 Khách hàng • Mùa lễ hội");
+    addSidebarButton("customer_dashboard", "Tổng quan", "🎄");
+    addSidebarButton("customer_products", "Mua sắm điện thoại", "🎁");
     addSidebarButton("customer_cart", "Giỏ hàng", "🛒");
     addSidebarButton("customer_orders", "Đơn hàng của tôi", "📦");
     addSidebarButton("customer_discounts", "Ví voucher & Ưu đãi", "🎟️");
     addSidebarButton("customer_warranty", "Trung tâm bảo hành", "🛡️");
-    addSidebarButton("customer_profile", "Hồ sơ cá nhân", "👤");
+    addSidebarButton("customer_profile", "Hồ sơ cá nhân", "⛄");
+
+    GtkWidget *sidebarSpacer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_vexpand(sidebarSpacer, TRUE);
+    gtk_box_append(GTK_BOX(sidebarBox), sidebarSpacer);
+
+    GtkWidget *xmasBanner = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    gtk_widget_add_css_class(xmasBanner, "xmas-sidebar-banner");
+    GtkWidget *xmasTitle = gtk_label_new("🎅 Giáng Sinh An Lành");
+    gtk_widget_add_css_class(xmasTitle, "xmas-sidebar-title");
+    gtk_label_set_xalign(GTK_LABEL(xmasTitle), 0.0f);
+    GtkWidget *xmasSub =
+        gtk_label_new("❄️ Ấm áp mùa lễ hội cùng ưu đãi & quà tặng công nghệ");
+    gtk_widget_add_css_class(xmasSub, "xmas-sidebar-sub");
+    gtk_label_set_xalign(GTK_LABEL(xmasSub), 0.0f);
+    gtk_label_set_wrap(GTK_LABEL(xmasSub), TRUE);
+    gtk_box_append(GTK_BOX(xmasBanner), xmasTitle);
+    gtk_box_append(GTK_BOX(xmasBanner), xmasSub);
+    gtk_box_append(GTK_BOX(sidebarBox), xmasBanner);
 
     initialPage = "customer_dashboard";
     CartSummaryViewModel cart = controller->getCart(user.userId);
@@ -632,19 +682,19 @@ void MainShellWindow::navigateTo(const std::string &pageName) {
   // Update Header Breadcrumb Title
   std::string pageTitle = "Tổng quan";
   if (pageName == "customer_dashboard")
-    pageTitle = "Khách hàng / Tổng quan";
+    pageTitle = "🎄 Khách hàng / Tổng quan";
   else if (pageName == "customer_products")
-    pageTitle = "Khách hàng / Mua sắm điện thoại";
+    pageTitle = "🎄 Khách hàng / Mua sắm điện thoại";
   else if (pageName == "customer_cart")
-    pageTitle = "Khách hàng / Giỏ hàng của bạn";
+    pageTitle = "🎄 Khách hàng / Giỏ hàng của bạn";
   else if (pageName == "customer_orders")
-    pageTitle = "Khách hàng / Đơn hàng của tôi";
+    pageTitle = "🎄 Khách hàng / Đơn hàng của tôi";
   else if (pageName == "customer_discounts")
-    pageTitle = "Khách hàng / Ví Voucher & Ưu đãi";
+    pageTitle = "🎄 Khách hàng / Ví Voucher & Ưu đãi";
   else if (pageName == "customer_profile")
-    pageTitle = "Khách hàng / Hồ sơ cá nhân & Điểm thưởng";
+    pageTitle = "🎄 Khách hàng / Hồ sơ cá nhân & Điểm thưởng";
   else if (pageName == "customer_warranty")
-    pageTitle = "Khách hàng / Bảo hành thiết bị";
+    pageTitle = "🎄 Khách hàng / Bảo hành thiết bị";
   else if (pageName == "sales_lookup" || pageName == "admin_products")
     pageTitle = "Sản phẩm điện thoại";
   else if (pageName == "customer_cart")

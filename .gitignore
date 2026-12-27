@@ -56,6 +56,10 @@ bench/*.d
 docs
 .HOPDONG/
 .BAOCAO
+ANTI.md
+CHANGELOG.md
+data_audit_report.md
+DEPLOY_READINESS.md
 image-1.png
 image-2.png
 image-3.png

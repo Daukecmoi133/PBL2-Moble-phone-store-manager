@@ -1269,7 +1269,6 @@ scrolledwindow.login-scroll,
 .hero-accent-bar {
     min-height: 4px;
     min-width: 56px;
-    max-width: 56px;
     border-radius: 2px;
     background: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%);
     margin-top: 4px;
