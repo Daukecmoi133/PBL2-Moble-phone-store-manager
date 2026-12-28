@@ -2385,6 +2385,17 @@ void AdminScreens::showCustomerDetailView(const CustomerItemViewModel &cust) {
                                                       : nullptr,
                                           "Thành công", res.message);
         } else {
+          if (req.lastName.empty()) {
+            UIComponents::flashInputError(c->eName);
+          }
+          if (req.phone.empty() ||
+              res.message.find("điện thoại") != std::string::npos) {
+            UIComponents::flashInputError(c->ePhone);
+          }
+          if (res.message.find("Email") != std::string::npos ||
+              res.message.find("email") != std::string::npos) {
+            UIComponents::flashInputError(c->eEmail);
+          }
           UIComponents::showErrorDialog(c->s->shell ? c->s->shell->getWindow()
                                                     : nullptr,
                                         "Lỗi", res.message);
@@ -2934,6 +2945,20 @@ void AdminScreens::showSupplierFormModal(
                                                       : nullptr,
                                           "Thành công", res.message);
         } else {
+          if (req.companyName.empty()) {
+            UIComponents::flashInputError(c->eN);
+          }
+          if (req.taxCode.empty() ||
+              res.message.find("thuế") != std::string::npos) {
+            UIComponents::flashInputError(c->eT);
+          }
+          if (req.contactPerson.empty()) {
+            UIComponents::flashInputError(c->eC);
+          }
+          if (req.phone.empty() ||
+              res.message.find("điện thoại") != std::string::npos) {
+            UIComponents::flashInputError(c->eP);
+          }
           UIComponents::showErrorDialog(c->s->shell ? c->s->shell->getWindow()
                                                     : nullptr,
                                         "Lỗi", res.message);
@@ -3665,12 +3690,16 @@ void AdminScreens::showDiscountEditView(const DiscountItemViewModel &disc,
         std::string expStr = expRaw ? StringHelper::trim(expRaw) : "";
 
         if (expStr.empty()) {
+          UIComponents::flashInputError(c->eExp);
+          gtk_widget_grab_focus(c->eExp);
           UIComponents::showErrorDialog(
               c->s->shell ? c->s->shell->getWindow() : nullptr, "Lỗi",
               "Ngày hết hạn không được để trống!");
           return;
         }
         if (!DateTime::isValidDateString(expStr)) {
+          UIComponents::flashInputError(c->eExp);
+          gtk_widget_grab_focus(c->eExp);
           UIComponents::showErrorDialog(
               c->s->shell ? c->s->shell->getWindow() : nullptr, "Lỗi",
               "Ngày hết hạn không hợp lệ theo lịch (định dạng chuẩn: "
@@ -3678,12 +3707,16 @@ void AdminScreens::showDiscountEditView(const DiscountItemViewModel &disc,
           return;
         }
         if (val <= 0) {
+          UIComponents::flashInputError(c->eV);
+          gtk_widget_grab_focus(c->eV);
           UIComponents::showErrorDialog(c->s->shell ? c->s->shell->getWindow()
                                                     : nullptr,
                                         "Lỗi", "Giá trị giảm phải lớn hơn 0!");
           return;
         }
         if (type == 0 && val > 100) {
+          UIComponents::flashInputError(c->eV);
+          gtk_widget_grab_focus(c->eV);
           UIComponents::showErrorDialog(
               c->s->shell ? c->s->shell->getWindow() : nullptr, "Lỗi",
               "Giá trị giảm theo % không thể vượt quá 100!");
@@ -3717,6 +3750,13 @@ void AdminScreens::showDiscountEditView(const DiscountItemViewModel &disc,
                                                       : nullptr,
                                           "Thành công", res.message);
         } else {
+          if (req.code.empty() ||
+              res.message.find("mã") != std::string::npos ||
+              res.message.find("Code") != std::string::npos ||
+              res.message.find("tồn tại") != std::string::npos) {
+            UIComponents::flashInputError(c->eC);
+            gtk_widget_grab_focus(c->eC);
+          }
           UIComponents::showErrorDialog(c->s->shell ? c->s->shell->getWindow()
                                                     : nullptr,
                                         "Lỗi", res.message);
@@ -5118,6 +5158,7 @@ void AdminScreens::showProcessWarrantyModal(const WarrantyItemViewModel &w) {
 
         guint sel = gtk_drop_down_get_selected(GTK_DROP_DOWN(c->combo));
         if (sel >= c->allowedStatuses.size()) {
+          UIComponents::flashInputError(c->combo);
           UIComponents::showWarningDialog(win, "Lỗi",
                                           "Vui lòng chọn trạng thái hợp lệ!");
           return;
@@ -5143,6 +5184,9 @@ void AdminScreens::showProcessWarrantyModal(const WarrantyItemViewModel &w) {
         if (targetStatus == WarrantyStatus::RESOLVED ||
             targetStatus == WarrantyStatus::REJECTED) {
           if (cleanNote.empty() && cleanRes.empty()) {
+            UIComponents::flashInputError(c->entryNote);
+            UIComponents::flashInputError(c->entryRes);
+            gtk_widget_grab_focus(c->entryNote);
             UIComponents::showWarningDialog(
                 win, "Thiếu thông tin bắt buộc",
                 "Khi hoàn tất hoặc từ chối bảo hành, bắt buộc phải nhập ghi "
@@ -5594,8 +5638,16 @@ void AdminScreens::buildRealTimeView() {
             UIComponents::showSuccessDialog(nullptr, "Đã lưu", res.message);
             c->s->refreshAll();
           } else {
+            UIComponents::flashInputError(c->eD);
+            UIComponents::flashInputError(c->eT);
             UIComponents::showErrorDialog(nullptr, "Lỗi thời gian", res.message);
           }
+        } else {
+          UIComponents::flashInputError(c->eD);
+          gtk_widget_grab_focus(c->eD);
+          UIComponents::showWarningDialog(
+              nullptr, "Thiếu thông tin",
+              "Vui lòng nhập ngày mô phỏng hợp lệ (DD/MM/YYYY)!");
         }
       }),
       tsctx,
@@ -5817,6 +5869,17 @@ void AdminScreens::buildAdminProfileView() {
               "Thành công", res.message);
           ctx->screens->refreshProfile();
         } else {
+          if (!n || strlen(n) == 0) {
+            UIComponents::flashInputError(ctx->eName);
+          }
+          if (!p || strlen(p) == 0 ||
+              res.message.find("điện thoại") != std::string::npos) {
+            UIComponents::flashInputError(ctx->ePhone);
+          }
+          if (res.message.find("Email") != std::string::npos ||
+              res.message.find("email") != std::string::npos) {
+            UIComponents::flashInputError(ctx->eEmail);
+          }
           UIComponents::showErrorDialog(
               ctx->screens->shell ? ctx->screens->shell->getWindow() : nullptr,
               "Lỗi", res.message);

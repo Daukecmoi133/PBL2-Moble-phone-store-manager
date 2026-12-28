@@ -183,7 +183,20 @@ GtkWidget* createFormField(const std::string& labelText, GtkWidget* inputWidget,
 /// @brief Bọc ô nhập mật khẩu cùng nút biểu tượng hiện mật khẩu khi rê chuột
 GtkWidget* createPasswordField(GtkWidget* entryWidget);
 
-/// @brief Hiển thị thông báo lỗi màu đỏ ngay dưới ô nhập và thêm viền đỏ
+/// @brief Tạo khung hiển thị trực tiếp 3 dòng quy tắc mật khẩu mới (Đỏ: chưa thỏa mãn, Xanh: thỏa mãn)
+///        tự động cập nhật khi người dùng gõ vào entryWidget.
+GtkWidget* createPasswordRulesWidget(GtkWidget* entryWidget, GtkWidget* alertLabelToHide = nullptr);
+
+/// @brief Tạo khung thông báo cảnh báo/lỗi chuẩn (.form-alert: bo góc, viền nhấn đỏ bên trái, icon ⚠️)
+GtkWidget* createAlertBanner(int maxWidthChars = 44);
+
+/// @brief Hiển thị nội dung lên khung cảnh báo (.form-alert), tự gắn icon ⚠️ nếu chưa có
+void showAlertBanner(GtkWidget* bannerLabel, const std::string& message);
+
+/// @brief Nháy viền đỏ 2 nhịp ngắn trên ô nhập bị thiếu/sai rồi tự trả về màu sắc gốc (không tô đỏ nền ô)
+void flashInputError(GtkWidget* inputWidget);
+
+/// @brief Hiển thị thông báo lỗi màu đỏ ngay dưới ô nhập và nháy viền đỏ
 void setFieldError(GtkWidget* errorLabel, GtkWidget* inputWidget, const std::string& errorMessage);
 
 /// @brief Xóa thông báo lỗi và viền đỏ của ô nhập

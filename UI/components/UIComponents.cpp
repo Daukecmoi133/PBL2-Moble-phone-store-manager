@@ -338,10 +338,11 @@ void showChangePasswordDialog(GtkWindow *parent, AppController *controller) {
                                                 createPasswordField(eOld)));
 
   GtkWidget *eNew = gtk_entry_new();
-  gtk_entry_set_placeholder_text(GTK_ENTRY(eNew),
-                                 "Tối thiểu 4 ký tự, khác mật khẩu cũ...");
-  gtk_box_append(GTK_BOX(card),
-                 createFormField("Mật khẩu mới *", createPasswordField(eNew)));
+  gtk_entry_set_placeholder_text(
+      GTK_ENTRY(eNew), "Nhập mật khẩu mới (8 - 20 kí tự, khác mật khẩu cũ)...");
+  GtkWidget *newPassFieldBox =
+      createFormField("Mật khẩu mới *", createPasswordField(eNew));
+  gtk_box_append(GTK_BOX(card), newPassFieldBox);
 
   GtkWidget *eConfirm = gtk_entry_new();
   gtk_entry_set_placeholder_text(GTK_ENTRY(eConfirm),
@@ -349,11 +350,24 @@ void showChangePasswordDialog(GtkWindow *parent, AppController *controller) {
   gtk_box_append(GTK_BOX(card), createFormField("Xác nhận mật khẩu mới *",
                                                 createPasswordField(eConfirm)));
 
-  GtkWidget *lblMsg = gtk_label_new("");
-  gtk_widget_add_css_class(lblMsg, "badge-cancelled");
-  gtk_label_set_wrap(GTK_LABEL(lblMsg), TRUE);
-  gtk_label_set_max_width_chars(GTK_LABEL(lblMsg), 45);
-  gtk_widget_set_visible(lblMsg, FALSE);
+  GtkWidget *lblMsg = createAlertBanner(45);
+
+  auto hideMsgOnChange = [](GtkWidget *entry, GtkWidget *lbl) {
+    g_signal_connect(
+        entry, "changed",
+        G_CALLBACK(+[](GtkEditable *, gpointer d) {
+          GtkWidget *l = GTK_WIDGET(d);
+          if (l && GTK_IS_WIDGET(l) && gtk_widget_get_parent(l) != nullptr) {
+            gtk_widget_set_visible(l, FALSE);
+          }
+        }),
+        lbl);
+  };
+  hideMsgOnChange(eOld, lblMsg);
+  hideMsgOnChange(eConfirm, lblMsg);
+
+  gtk_box_append(GTK_BOX(newPassFieldBox),
+                 createPasswordRulesWidget(eNew, lblMsg));
   gtk_box_append(GTK_BOX(card), lblMsg);
 
   GtkWidget *btnRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
@@ -390,21 +404,57 @@ void showChangePasswordDialog(GtkWindow *parent, AppController *controller) {
             gtk_editable_get_text(GTK_EDITABLE(c->eConfirm));
 
         auto showError = [c](const std::string &msg) {
-          gtk_label_set_text(GTK_LABEL(c->lblMsg), msg.c_str());
-          gtk_widget_set_visible(c->lblMsg, TRUE);
+          showAlertBanner(c->lblMsg, msg);
         };
 
         if (oldPw.empty() || newPw.empty() || confirmPw.empty()) {
+          GtkWidget *firstEmpty = nullptr;
+          if (oldPw.empty()) {
+            flashInputError(c->eOld);
+            if (!firstEmpty)
+              firstEmpty = c->eOld;
+          }
+          if (newPw.empty()) {
+            flashInputError(c->eNew);
+            if (!firstEmpty)
+              firstEmpty = c->eNew;
+          }
+          if (confirmPw.empty()) {
+            flashInputError(c->eConfirm);
+            if (!firstEmpty)
+              firstEmpty = c->eConfirm;
+          }
+          if (firstEmpty)
+            gtk_widget_grab_focus(firstEmpty);
           showError("Vui lòng nhập đầy đủ các trường bắt buộc (*)");
+          return;
+        }
+        std::string passErr;
+        if (!AppController::validatePassword(newPw, passErr)) {
+          showError(passErr);
+          flashInputError(c->eNew);
+          gtk_widget_grab_focus(c->eNew);
           return;
         }
         if (newPw != confirmPw) {
           showError("Mật khẩu xác nhận không khớp!");
+          flashInputError(c->eConfirm);
+          gtk_widget_grab_focus(c->eConfirm);
           return;
         }
         OperationResult res = c->controller->changePassword(oldPw, newPw);
         if (!res.success) {
           showError(res.message);
+          if (res.message.find("Mật khẩu hiện tại không chính xác") !=
+                  std::string::npos ||
+              res.message.find("tạm thời bị khóa") != std::string::npos ||
+              res.message.find("tạm khóa") != std::string::npos) {
+            flashInputError(c->eOld);
+            gtk_widget_grab_focus(c->eOld);
+          } else {
+            flashInputError(c->eNew);
+            gtk_widget_grab_focus(c->eNew);
+          }
           return;
         }
         MainShellWindow *targetShell = c->shell;
@@ -1259,6 +1309,179 @@ GtkWidget *createPasswordField(GtkWidget *entryWidget) {
   return row;
 }
 
+GtkWidget *createPasswordRulesWidget(GtkWidget *entryWidget,
+                                     GtkWidget *alertLabelToHide) {
+  g_return_val_if_fail(GTK_IS_ENTRY(entryWidget), nullptr);
+
+  GtkWidget *rulesBox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+  gtk_widget_add_css_class(rulesBox, "password-rules-box");
+
+  auto makeRuleLabel = []() -> GtkWidget * {
+    GtkWidget *lbl = gtk_label_new("");
+    gtk_widget_add_css_class(lbl, "password-rule-item");
+    gtk_widget_add_css_class(lbl, "password-rule-invalid");
+    gtk_label_set_xalign(GTK_LABEL(lbl), 0.0f);
+    gtk_label_set_wrap(GTK_LABEL(lbl), TRUE);
+    gtk_label_set_wrap_mode(GTK_LABEL(lbl), PANGO_WRAP_WORD_CHAR);
+    gtk_label_set_max_width_chars(GTK_LABEL(lbl), 48);
+    return lbl;
+  };
+
+  GtkWidget *lblRuleLength = makeRuleLabel();
+  GtkWidget *lblRuleComplexity = makeRuleLabel();
+  GtkWidget *lblRuleNoSpace = makeRuleLabel();
+
+  gtk_box_append(GTK_BOX(rulesBox), lblRuleLength);
+  gtk_box_append(GTK_BOX(rulesBox), lblRuleComplexity);
+  gtk_box_append(GTK_BOX(rulesBox), lblRuleNoSpace);
+
+  auto applyRulesState = [](const char *rawText, GtkWidget *lLen,
+                            GtkWidget *lComp, GtkWidget *lSpace) {
+    const AppController::PasswordRuleStatus st =
+        AppController::evaluatePasswordRules(rawText ? rawText : "");
+
+    auto setLineState = [](GtkWidget *lbl, bool satisfied,
+                           const char *ruleDesc) {
+      if (!lbl || !GTK_IS_LABEL(lbl))
+        return;
+      const char *colorHex = satisfied ? "#15803d" : "#dc2626";
+      const char *prefix = satisfied ? "✓ " : "✗ ";
+      std::string markup = std::string("<span foreground='") + colorHex +
+                           "' weight='600'>" + prefix + ruleDesc + "</span>";
+      gtk_label_set_markup(GTK_LABEL(lbl), markup.c_str());
+      if (satisfied) {
+        gtk_widget_remove_css_class(lbl, "password-rule-invalid");
+        gtk_widget_add_css_class(lbl, "password-rule-valid");
+      } else {
+        gtk_widget_remove_css_class(lbl, "password-rule-valid");
+        gtk_widget_add_css_class(lbl, "password-rule-invalid");
+      }
+    };
+
+    setLineState(lLen, st.lengthValid, "Có số kí tự từ 8 đến 20 kí tự");
+    setLineState(lComp, st.complexityValid,
+                 "Phải có tối thiểu 1 kí tự thường, 1 kí tự hoa, 1 kí tự số và 1 kí tự đặc biệt");
+    setLineState(lSpace, st.noSpaceValid, "Không có dấu cách");
+  };
+
+  // Khởi tạo trạng thái ban đầu theo nội dung hiện tại của ô nhập
+  applyRulesState(gtk_editable_get_text(GTK_EDITABLE(entryWidget)),
+                  lblRuleLength, lblRuleComplexity, lblRuleNoSpace);
+
+  struct PassRuleWatchCtx {
+    GtkWidget *lblLen;
+    GtkWidget *lblComp;
+    GtkWidget *lblSpace;
+    GtkWidget *lblAlert;
+    void (*updater)(const char *, GtkWidget *, GtkWidget *, GtkWidget *);
+  };
+  PassRuleWatchCtx *ruleWatchCtx = new PassRuleWatchCtx{
+      lblRuleLength, lblRuleComplexity, lblRuleNoSpace, alertLabelToHide,
+      applyRulesState};
+
+  g_signal_connect_data(
+      entryWidget, "changed",
+      G_CALLBACK(+[](GtkEditable *editable, gpointer d) {
+        PassRuleWatchCtx *rc = static_cast<PassRuleWatchCtx *>(d);
+        const char *txt = gtk_editable_get_text(editable);
+        rc->updater(txt, rc->lblLen, rc->lblComp, rc->lblSpace);
+        if (rc->lblAlert && GTK_IS_WIDGET(rc->lblAlert) &&
+            gtk_widget_get_parent(rc->lblAlert) != nullptr) {
+          gtk_widget_set_visible(rc->lblAlert, FALSE);
+        }
+      }),
+      ruleWatchCtx,
+      [](gpointer d, GClosure *) {
+        delete static_cast<PassRuleWatchCtx *>(d);
+      },
+      (GConnectFlags)0);
+
+  return rulesBox;
+}
+
+GtkWidget *createAlertBanner(int maxWidthChars) {
+  GtkWidget *lbl = gtk_label_new("");
+  gtk_widget_add_css_class(lbl, "form-alert");
+  gtk_widget_add_css_class(lbl, "login-alert");
+  gtk_label_set_xalign(GTK_LABEL(lbl), 0.0f);
+  gtk_label_set_wrap(GTK_LABEL(lbl), TRUE);
+  gtk_label_set_wrap_mode(GTK_LABEL(lbl), PANGO_WRAP_WORD_CHAR);
+  gtk_label_set_max_width_chars(GTK_LABEL(lbl), maxWidthChars);
+  gtk_widget_set_visible(lbl, FALSE);
+  return lbl;
+}
+
+void showAlertBanner(GtkWidget *bannerLabel, const std::string &message) {
+  if (!bannerLabel || !GTK_IS_LABEL(bannerLabel))
+    return;
+  std::string text = message;
+  if (!text.empty() && text.find("⚠️") == std::string::npos) {
+    text = "⚠️ " + text;
+  }
+  gtk_label_set_text(GTK_LABEL(bannerLabel), text.c_str());
+  gtk_widget_set_visible(bannerLabel, TRUE);
+}
+
+struct FlashAnimState {
+  GtkWidget *widget;
+  guint timerId;
+  int step;
+};
+
+void flashInputError(GtkWidget *inputWidget) {
+  if (!inputWidget || !GTK_IS_WIDGET(inputWidget))
+    return;
+
+  GtkWidget *target = inputWidget;
+  if (GTK_IS_BOX(inputWidget)) {
+    for (GtkWidget *child = gtk_widget_get_first_child(inputWidget);
+         child != nullptr; child = gtk_widget_get_next_sibling(child)) {
+      if (GTK_IS_ENTRY(child) || GTK_IS_DROP_DOWN(child)) {
+        target = child;
+        break;
+      }
+    }
+  }
+
+  FlashAnimState *st =
+      new FlashAnimState{target, 0, 0};
+  gtk_widget_add_css_class(target, "input-flash-error");
+
+  g_object_set_data_full(
+      G_OBJECT(target), "pbl-flash-state", st, +[](gpointer p) {
+        FlashAnimState *s = static_cast<FlashAnimState *>(p);
+        if (s->timerId != 0) {
+          g_source_remove(s->timerId);
+          s->timerId = 0;
+        }
+        delete s;
+      });
+
+  st->timerId = g_timeout_add(
+      160,
+      +[](gpointer d) -> gboolean {
+        FlashAnimState *s = static_cast<FlashAnimState *>(d);
+        if (!s || !s->widget || !GTK_IS_WIDGET(s->widget)) {
+          return G_SOURCE_REMOVE;
+        }
+        s->step += 1;
+        if (s->step == 1) {
+          gtk_widget_remove_css_class(s->widget, "input-flash-error");
+          return G_SOURCE_CONTINUE;
+        }
+        if (s->step == 2) {
+          gtk_widget_add_css_class(s->widget, "input-flash-error");
+          return G_SOURCE_CONTINUE;
+        }
+        gtk_widget_remove_css_class(s->widget, "input-flash-error");
+        s->timerId = 0;
+        GtkWidget *w = s->widget;
+        g_object_set_data(G_OBJECT(w), "pbl-flash-state", nullptr);
+        return G_SOURCE_REMOVE;
+      },
+      st);
+}
+
 void setFieldError(GtkWidget *errorLabel, GtkWidget *inputWidget,
                    const std::string &errorMessage) {
   if (!errorLabel && inputWidget) {
@@ -1270,7 +1493,7 @@ void setFieldError(GtkWidget *errorLabel, GtkWidget *inputWidget,
     gtk_widget_set_visible(errorLabel, TRUE);
   }
   if (inputWidget) {
-    gtk_widget_add_css_class(inputWidget, "input-error");
+    flashInputError(inputWidget);
   }
 }
 
@@ -1285,6 +1508,7 @@ void clearFieldError(GtkWidget *errorLabel, GtkWidget *inputWidget) {
   }
   if (inputWidget) {
     gtk_widget_remove_css_class(inputWidget, "input-error");
+    gtk_widget_remove_css_class(inputWidget, "input-flash-error");
   }
 }
 

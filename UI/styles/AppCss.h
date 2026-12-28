@@ -782,13 +782,27 @@ entry.pos-search {
 entry.input-error,
 dropdown.input-error {
     border-color: @pbl_danger;
-    background-color: alpha(@pbl_danger_bg, 0.4);
 }
 
 entry.input-error:focus,
 dropdown.input-error:focus {
     border-color: @pbl_danger;
     box-shadow: none;
+}
+
+entry.input-flash-error,
+entry.input-flash-error:focus,
+.login-card entry.input-flash-error,
+.login-card entry.input-flash-error:focus,
+.customer-xmas-shell entry.input-flash-error,
+.customer-xmas-shell entry.input-flash-error:focus,
+dropdown.input-flash-error,
+dropdown.input-flash-error > button,
+dropdown.input-flash-error > button:focus,
+textview.input-flash-error {
+    border-color: #ef4444;
+    outline-color: rgba(239, 68, 68, 0.35);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28);
 }
 
 /* === STATUS BADGES === */
@@ -1436,12 +1450,12 @@ scrolledwindow.login-scroll,
 
 .login-card entry.input-error {
     border-color: #ef4444;
-    background-color: #fff5f5;
     box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
 }
 
 /* Thông báo cảnh báo / lỗi */
-.login-alert {
+.login-alert,
+.form-alert {
     background-color: #fef2f2;
     color: #dc2626;
     border: 1px solid #fecaca;
@@ -1545,6 +1559,41 @@ button.login-corner-btn:hover, .login-corner-btn:hover {
 .login-card .page-subtitle {
     font-size: 15px;
     color: #64748b;
+}
+
+/* Khung kiểm tra quy tắc mật khẩu trực tiếp khi đăng ký */
+.password-rules-box {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-top: 4px;
+}
+
+.login-card label.password-rule-item,
+.dialog-content label.password-rule-item,
+label.password-rule-item,
+.password-rule-item {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.login-card label.password-rule-invalid,
+.dialog-content label.password-rule-invalid,
+label.password-rule-invalid,
+.password-rule-invalid {
+    color: #dc2626;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.login-card label.password-rule-valid,
+.dialog-content label.password-rule-valid,
+label.password-rule-valid,
+.password-rule-valid {
+    color: #15803d;
+    font-size: 14px;
+    font-weight: 600;
 }
 
 /* === REAL-TIME SIMULATION SCREEN === */

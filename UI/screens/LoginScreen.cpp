@@ -393,10 +393,10 @@ void LoginScreen::showRegisterForm() {
 
   GtkWidget *ePass = gtk_entry_new();
   gtk_entry_set_placeholder_text(GTK_ENTRY(ePass),
-                                 "Nhập mật khẩu (tối thiểu 4 ký tự)...");
-  gtk_box_append(GTK_BOX(registerCard),
-                 UIComponents::createFormField(
-                     "Mật khẩu *", UIComponents::createPasswordField(ePass)));
+                                 "Nhập mật khẩu (8 - 20 kí tự)...");
+  GtkWidget *passFieldBox = UIComponents::createFormField(
+      "Mật khẩu *", UIComponents::createPasswordField(ePass));
+  gtk_box_append(GTK_BOX(registerCard), passFieldBox);
 
   GtkWidget *ePassConfirm = gtk_entry_new();
   gtk_entry_set_placeholder_text(GTK_ENTRY(ePassConfirm),
@@ -406,13 +406,28 @@ void LoginScreen::showRegisterForm() {
                      "Xác nhận mật khẩu *",
                      UIComponents::createPasswordField(ePassConfirm)));
 
-  GtkWidget *lblRegMsg = gtk_label_new("");
-  gtk_widget_add_css_class(lblRegMsg, "badge-cancelled");
-  gtk_label_set_xalign(GTK_LABEL(lblRegMsg), 0.0f);
-  gtk_label_set_wrap(GTK_LABEL(lblRegMsg), TRUE);
-  gtk_label_set_wrap_mode(GTK_LABEL(lblRegMsg), PANGO_WRAP_WORD_CHAR);
-  gtk_label_set_max_width_chars(GTK_LABEL(lblRegMsg), 42);
-  gtk_widget_set_visible(lblRegMsg, FALSE);
+  GtkWidget *lblRegMsg = UIComponents::createAlertBanner(42);
+
+  auto hideRegMsgOnChange = [](GtkWidget *entry, GtkWidget *lbl) {
+    g_signal_connect(
+        entry, "changed",
+        G_CALLBACK(+[](GtkEditable *, gpointer d) {
+          GtkWidget *l = GTK_WIDGET(d);
+          if (l && GTK_IS_WIDGET(l) && gtk_widget_get_parent(l) != nullptr) {
+            gtk_widget_set_visible(l, FALSE);
+          }
+        }),
+        lbl);
+  };
+  hideRegMsgOnChange(eFullName, lblRegMsg);
+  hideRegMsgOnChange(ePhone, lblRegMsg);
+  hideRegMsgOnChange(eEmail, lblRegMsg);
+  hideRegMsgOnChange(eUser, lblRegMsg);
+  hideRegMsgOnChange(ePassConfirm, lblRegMsg);
+
+  // Khung hiển thị trực tiếp 3 dòng quy tắc mật khẩu dùng chung (Đỏ: chưa thỏa mãn, Xanh: thỏa mãn)
+  gtk_box_append(GTK_BOX(passFieldBox),
+                 UIComponents::createPasswordRulesWidget(ePass, lblRegMsg));
   gtk_box_append(GTK_BOX(registerCard), lblRegMsg);
 
   struct RegCtx {
@@ -444,17 +459,54 @@ void LoginScreen::showRegisterForm() {
         const char *confirm = gtk_editable_get_text(GTK_EDITABLE(c->eConfirm));
 
         if (!name || strlen(name) == 0 || !phone || strlen(phone) == 0 ||
-            !user || strlen(user) == 0 || !pass || strlen(pass) == 0) {
-          gtk_label_set_text(GTK_LABEL(c->lblMsg),
-                             "Vui lòng nhập đầy đủ các thông tin bắt buộc (*)");
-          gtk_widget_set_visible(c->lblMsg, TRUE);
+            !user || strlen(user) == 0 || !pass || strlen(pass) == 0 ||
+            !confirm || strlen(confirm) == 0) {
+          GtkWidget *firstEmpty = nullptr;
+          if (!name || strlen(name) == 0) {
+            UIComponents::flashInputError(c->eName);
+            if (!firstEmpty)
+              firstEmpty = c->eName;
+          }
+          if (!phone || strlen(phone) == 0) {
+            UIComponents::flashInputError(c->ePhone);
+            if (!firstEmpty)
+              firstEmpty = c->ePhone;
+          }
+          if (!user || strlen(user) == 0) {
+            UIComponents::flashInputError(c->eUser);
+            if (!firstEmpty)
+              firstEmpty = c->eUser;
+          }
+          if (!pass || strlen(pass) == 0) {
+            UIComponents::flashInputError(c->ePass);
+            if (!firstEmpty)
+              firstEmpty = c->ePass;
+          }
+          if (!confirm || strlen(confirm) == 0) {
+            UIComponents::flashInputError(c->eConfirm);
+            if (!firstEmpty)
+              firstEmpty = c->eConfirm;
+          }
+          if (firstEmpty)
+            gtk_widget_grab_focus(firstEmpty);
+          UIComponents::showAlertBanner(
+              c->lblMsg, "Vui lòng nhập đầy đủ các thông tin bắt buộc (*)");
+          return;
+        }
+
+        std::string passErr;
+        if (!AppController::validatePassword(pass, passErr)) {
+          UIComponents::showAlertBanner(c->lblMsg, passErr);
+          UIComponents::flashInputError(c->ePass);
+          gtk_widget_grab_focus(c->ePass);
           return;
         }
 
         if (std::string(pass) != std::string(confirm)) {
-          gtk_label_set_text(GTK_LABEL(c->lblMsg),
-                             "Mật khẩu xác nhận không khớp!");
-          gtk_widget_set_visible(c->lblMsg, TRUE);
+          UIComponents::showAlertBanner(c->lblMsg,
+                                        "Mật khẩu xác nhận không khớp!");
+          UIComponents::flashInputError(c->eConfirm);
+          gtk_widget_grab_focus(c->eConfirm);
           return;
         }
 
@@ -468,8 +520,21 @@ void LoginScreen::showRegisterForm() {
           UIComponents::showSuccessDialog(nullptr, "Đăng ký thành công",
                                           res.message);
         } else {
-          gtk_label_set_text(GTK_LABEL(c->lblMsg), res.message.c_str());
-          gtk_widget_set_visible(c->lblMsg, TRUE);
+          UIComponents::showAlertBanner(c->lblMsg, res.message);
+          GtkWidget *target = c->eName;
+          if (res.message.find("Số điện thoại") != std::string::npos ||
+              res.message.find("điện thoại") != std::string::npos) {
+            target = c->ePhone;
+          } else if (res.message.find("Email") != std::string::npos ||
+                     res.message.find("email") != std::string::npos) {
+            target = c->eEmail;
+          } else if (res.message.find("Tên đăng nhập") != std::string::npos) {
+            target = c->eUser;
+          } else if (res.message.find("Mật khẩu") != std::string::npos) {
+            target = c->ePass;
+          }
+          UIComponents::flashInputError(target);
+          gtk_widget_grab_focus(target);
         }
       }),
       ctx, [](gpointer d, GClosure *) { delete static_cast<RegCtx *>(d); },
@@ -510,7 +575,7 @@ void LoginScreen::showForgotPasswordDialog() {
   GtkWidget *desc =
       gtk_label_new("Tính năng mô phỏng cho đồ án PBL2: Nhập tên "
                     "tài khoản, SĐT hoặc Email đã đăng ký để xác minh "
-                    "và mật khẩu mới (tối thiểu 4 ký tự):");
+                    "và mật khẩu mới (8 - 20 kí tự):");
   gtk_widget_add_css_class(desc, "login-subtitle");
   gtk_label_set_xalign(GTK_LABEL(desc), 0.0f);
   gtk_label_set_wrap(GTK_LABEL(desc), TRUE);
@@ -534,11 +599,30 @@ void LoginScreen::showForgotPasswordDialog() {
                  UIComponents::createFormField(
                      "Xác minh danh tính (SĐT / Email)", eContact));
 
+  GtkWidget *lblForgotMsg = UIComponents::createAlertBanner(42);
+  auto hideForgotMsgOnChange = [](GtkWidget *entry, GtkWidget *lbl) {
+    g_signal_connect(
+        entry, "changed",
+        G_CALLBACK(+[](GtkEditable *, gpointer d) {
+          GtkWidget *l = GTK_WIDGET(d);
+          if (l && GTK_IS_WIDGET(l) && gtk_widget_get_parent(l) != nullptr) {
+            gtk_widget_set_visible(l, FALSE);
+          }
+        }),
+        lbl);
+  };
+  hideForgotMsgOnChange(eUser, lblForgotMsg);
+  hideForgotMsgOnChange(eContact, lblForgotMsg);
+
   GtkWidget *ePass = gtk_entry_new();
-  gtk_entry_set_placeholder_text(GTK_ENTRY(ePass), "Nhập mật khẩu mới...");
-  gtk_box_append(GTK_BOX(forgotCard),
-                 UIComponents::createFormField(
-                     "Mật khẩu mới", UIComponents::createPasswordField(ePass)));
+  gtk_entry_set_placeholder_text(GTK_ENTRY(ePass),
+                                 "Nhập mật khẩu mới (8 - 20 kí tự)...");
+  GtkWidget *newPassFieldBox = UIComponents::createFormField(
+      "Mật khẩu mới", UIComponents::createPasswordField(ePass));
+  gtk_box_append(GTK_BOX(newPassFieldBox),
+                 UIComponents::createPasswordRulesWidget(ePass, lblForgotMsg));
+  gtk_box_append(GTK_BOX(forgotCard), newPassFieldBox);
+  gtk_box_append(GTK_BOX(forgotCard), lblForgotMsg);
 
   GtkWidget *btnRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
   gtk_widget_set_halign(btnRow, GTK_ALIGN_END);
@@ -557,8 +641,9 @@ void LoginScreen::showForgotPasswordDialog() {
     GtkWidget *u;
     GtkWidget *p;
     GtkWidget *contact;
+    GtkWidget *lblMsg;
   };
-  ForgotCtx *ctx = new ForgotCtx{this, eUser, ePass, eContact};
+  ForgotCtx *ctx = new ForgotCtx{this, eUser, ePass, eContact, lblForgotMsg};
 
   GtkWidget *btnConfirm = gtk_button_new_with_label("Đặt lại mật khẩu");
   gtk_widget_add_css_class(btnConfirm, "btn-primary");
@@ -573,10 +658,36 @@ void LoginScreen::showForgotPasswordDialog() {
 
         if (!u || strlen(u) == 0 || !p || strlen(p) == 0 || !contact ||
             strlen(contact) == 0) {
-          UIComponents::showWarningDialog(
-              nullptr, "Thiếu thông tin",
-              "Vui lòng nhập tên đăng nhập, SĐT/Email xác minh và mật khẩu "
-              "mới!");
+          GtkWidget *firstEmpty = nullptr;
+          if (!u || strlen(u) == 0) {
+            UIComponents::flashInputError(c->u);
+            if (!firstEmpty)
+              firstEmpty = c->u;
+          }
+          if (!contact || strlen(contact) == 0) {
+            UIComponents::flashInputError(c->contact);
+            if (!firstEmpty)
+              firstEmpty = c->contact;
+          }
+          if (!p || strlen(p) == 0) {
+            UIComponents::flashInputError(c->p);
+            if (!firstEmpty)
+              firstEmpty = c->p;
+          }
+          if (firstEmpty)
+            gtk_widget_grab_focus(firstEmpty);
+          UIComponents::showAlertBanner(
+              c->lblMsg,
+              "Vui lòng nhập đầy đủ tên đăng nhập, SĐT/Email xác minh và mật "
+              "khẩu mới!");
+          return;
+        }
+
+        std::string passErr;
+        if (!AppController::validatePassword(p, passErr)) {
+          UIComponents::showAlertBanner(c->lblMsg, passErr);
+          UIComponents::flashInputError(c->p);
+          gtk_widget_grab_focus(c->p);
           return;
         }
 
@@ -589,7 +700,12 @@ void LoginScreen::showForgotPasswordDialog() {
           c->s->setQuickCredentials(savedUser, savedPass);
           UIComponents::showSuccessDialog(nullptr, "Thành công", res.message);
         } else {
-          UIComponents::showErrorDialog(nullptr, "Lỗi", res.message);
+          UIComponents::showAlertBanner(c->lblMsg, res.message);
+          GtkWidget *target =
+              (res.message.find("xác minh") != std::string::npos) ? c->contact
+                                                                  : c->u;
+          UIComponents::flashInputError(target);
+          gtk_widget_grab_focus(target);
         }
       }),
       ctx, [](gpointer d, GClosure *) { delete static_cast<ForgotCtx *>(d); },
@@ -802,20 +918,40 @@ void LoginScreen::triggerLogin() {
   } else {
     if (lblError) {
       std::string msg = resp.result.message;
-      if (msg.find("Mật khẩu không chính xác") != std::string::npos) {
-        msg = "⚠️ Sai mật khẩu đăng nhập. Vui lòng kiểm tra lại.";
-      } else if (msg.find("vô hiệu hóa") != std::string::npos) {
-        msg = "⚠️ Tài khoản đã bị vô hiệu hóa hoặc đã bị khóa trong hệ thống.";
-      } else if (msg.find("không tồn tại") != std::string::npos ||
-                 msg.find("bị khóa") != std::string::npos) {
-        msg = "⚠️ Tài khoản không tồn tại hoặc đã bị khóa trong hệ thống.";
-      } else if (msg.find("không được để trống") != std::string::npos) {
-        msg = "⚠️ Vui lòng nhập đầy đủ tên đăng nhập/SĐT và mật khẩu.";
-      } else if (!msg.empty() && msg.find("⚠️") == std::string::npos) {
-        msg = "⚠️ " + msg;
+      if (msg.find("không được để trống") != std::string::npos) {
+        msg = "Vui lòng nhập đầy đủ tên đăng nhập/SĐT và mật khẩu.";
       }
-      gtk_label_set_text(GTK_LABEL(lblError), msg.c_str());
-      gtk_widget_set_visible(lblError, TRUE);
+      UIComponents::showAlertBanner(lblError, msg);
+
+      const bool isTempLocked =
+          resp.result.message.find("tạm thời bị khóa") != std::string::npos ||
+          resp.result.message.find("tạm khóa") != std::string::npos;
+
+      if (req.username.empty() || req.password.empty()) {
+        GtkWidget *firstEmpty = nullptr;
+        if (req.username.empty()) {
+          UIComponents::flashInputError(entryUsername);
+          firstEmpty = entryUsername;
+        }
+        if (req.password.empty()) {
+          UIComponents::flashInputError(entryPassword);
+          if (!firstEmpty)
+            firstEmpty = entryPassword;
+        }
+        if (firstEmpty)
+          gtk_widget_grab_focus(firstEmpty);
+      } else if (isTempLocked) {
+        UIComponents::flashInputError(entryUsername);
+        UIComponents::flashInputError(entryPassword);
+      } else if (resp.result.message.find("Mật khẩu không chính xác") !=
+                 std::string::npos) {
+        UIComponents::flashInputError(entryPassword);
+        gtk_widget_grab_focus(entryPassword);
+      } else {
+        UIComponents::flashInputError(entryUsername);
+        UIComponents::flashInputError(entryPassword);
+        gtk_widget_grab_focus(entryUsername);
+      }
     }
   }
 }

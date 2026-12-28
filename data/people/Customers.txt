@@ -34,3 +34,4 @@ CUS-000032|Chu|Anh|Quân|0938567890|chu.anh.quan@gmail.com|chu.anh.quan|pbkdf2-s
 CUS-000033|Khổng|Thị Thùy|Dương|0972678901|khong.thuy.duong@gmail.com|khong.thuy.duong|pbkdf2-sha256$600000$d07fefb4592100e6d79fa624fe8cde40$2a4f7315b1e5f9e5b130e3e042c20ce0b7b3b797f33c09f25b3b1a0a62fc573d|302|Vinh, Nghệ An|ACC-000043|1
 CUS-000034|Thạch|Hoàng|Sơn|0886789012|thach.hoang.son@gmail.com|thach.hoang.son|pbkdf2-sha256$600000$51e0e8389617c4bd4fc26a0c733005e5$38e0fd3dd8975c6de55e39a0c323ddb967deba79777c782162d4971733d9064c|178|Hải Châu, Đà Nẵng|ACC-000044|1
 CUS-000035|Ông|Thị Ánh|Nguyệt|0898890123|ong.anh.nguyet@gmail.com|ong.anh.nguyet|pbkdf2-sha256$600000$e181eab2cff380a4e888eb979bc75af3$63a5ea7b0ccb931f87d9a48386b14e0bdb8b9bd35fb0a601db78a2b314be3786|279|Thanh Khê, Đà Nẵng|ACC-000045|1
+CUS-000040|Dinh|Tien|Dung|0887723484||dungdepzai1998|pbkdf2-sha256$600000$2ebdcbd7482bbb2746960c82d757c93f$095db7f0cd75eed29516a8930e4e0d5ed13565fceecb4697db5f1e872783170a|0||ACC-000046|1

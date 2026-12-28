@@ -573,6 +573,9 @@ void SalesScreens::buildPosView() {
                                           "Hoàn tất thanh toán", msg);
           self->focusPosSearch();
         } else {
+          if (payMethod == PaymentMethod::CASH) {
+            UIComponents::flashInputError(self->posEntryCash);
+          }
           UIComponents::showErrorDialog(self->shell ? self->shell->getWindow()
                                                     : nullptr,
                                         "Lỗi thanh toán", res.message);
@@ -3679,6 +3682,7 @@ void SalesScreens::showProcessWarrantyModal(const WarrantyItemViewModel &w) {
 
         guint sel = gtk_drop_down_get_selected(GTK_DROP_DOWN(c->combo));
         if (sel >= c->allowedStatuses.size()) {
+          UIComponents::flashInputError(c->combo);
           UIComponents::showWarningDialog(win, "Lỗi",
                                           "Vui lòng chọn trạng thái hợp lệ!");
           return;
@@ -3704,6 +3708,9 @@ void SalesScreens::showProcessWarrantyModal(const WarrantyItemViewModel &w) {
         if (targetStatus == WarrantyStatus::RESOLVED ||
             targetStatus == WarrantyStatus::REJECTED) {
           if (cleanNote.empty() && cleanRes.empty()) {
+            UIComponents::flashInputError(c->entryNote);
+            UIComponents::flashInputError(c->entryRes);
+            gtk_widget_grab_focus(c->entryNote);
             UIComponents::showWarningDialog(
                 win, "Thiếu thông tin bắt buộc",
                 "Khi hoàn tất hoặc từ chối bảo hành, bắt buộc phải nhập ghi "
@@ -4170,6 +4177,7 @@ void SalesScreens::showCreateWarrantyModal() {
 
         guint selCust = gtk_drop_down_get_selected(GTK_DROP_DOWN(c->comboCust));
         if (selCust >= c->currentCustIds.size()) {
+          UIComponents::flashInputError(c->comboCust);
           UIComponents::showWarningDialog(
               win, "Thiếu thông tin",
               "Vui lòng chọn khách hàng bảo hành hợp lệ!");
@@ -4180,6 +4188,7 @@ void SalesScreens::showCreateWarrantyModal() {
         guint selDev =
             gtk_drop_down_get_selected(GTK_DROP_DOWN(c->comboDevice));
         if (selDev >= c->currentEligibleItems.size()) {
+          UIComponents::flashInputError(c->comboDevice);
           UIComponents::showWarningDialog(win, "Thiếu thông tin",
                                           "Vui lòng chọn thiết bị bảo hành!");
           return;
@@ -4187,12 +4196,14 @@ void SalesScreens::showCreateWarrantyModal() {
 
         const auto &selectedItem = c->currentEligibleItems[selDev];
         if (!selectedItem.active || selectedItem.remainingDays < 0) {
+          UIComponents::flashInputError(c->comboDevice);
           UIComponents::showWarningDialog(
               win, "Không thể gửi yêu cầu",
               "Thiết bị này đã hết hạn bảo hành! Không thể tạo yêu cầu.");
           return;
         }
         if (selectedItem.openRequests >= selectedItem.quantity) {
+          UIComponents::flashInputError(c->comboDevice);
           UIComponents::showWarningDialog(
               win, "Không thể gửi yêu cầu",
               "Thiết bị này đã đạt giới hạn yêu cầu bảo hành đang mở tối đa!");
@@ -4204,6 +4215,8 @@ void SalesScreens::showCreateWarrantyModal() {
         std::string issue = rawIssue ? rawIssue : "";
         size_t first = issue.find_first_not_of(" \t\r\n");
         if (first == std::string::npos) {
+          UIComponents::flashInputError(c->entryIssue);
+          gtk_widget_grab_focus(c->entryIssue);
           UIComponents::showWarningDialog(
               win, "Thiếu thông tin",
               "Vui lòng nhập mô tả chi tiết lỗi gặp phải trên thiết bị!");

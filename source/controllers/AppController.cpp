@@ -62,6 +62,92 @@ int AppController::computeReservedStockForPhone(const std::string &phoneId) cons
   return orderService->getReservedStockForPhone(phoneId);
 }
 
+// === QUY TẮC MẬT KHẨU DÙNG CHUNG (ĐĂNG KÝ / ĐỔI MẬT KHẨU / KHÔI PHỤC MẬT KHẨU) ===
+
+AppController::PasswordRuleStatus
+AppController::evaluatePasswordRules(const std::string &password) {
+  PasswordRuleStatus status;
+  const size_t n = password.size();
+
+  for (size_t i = 0; i < n;) {
+    const unsigned char b0 = static_cast<unsigned char>(password[i]);
+    uint32_t cp = b0;
+    size_t step = 1;
+
+    if (b0 < 0x80u) {
+      cp = b0;
+      step = 1;
+    } else if ((b0 & 0xE0u) == 0xC0u && i + 1 < n &&
+               (static_cast<unsigned char>(password[i + 1]) & 0xC0u) == 0x80u) {
+      cp = (static_cast<uint32_t>(b0 & 0x1Fu) << 6) |
+           static_cast<uint32_t>(static_cast<unsigned char>(password[i + 1]) & 0x3Fu);
+      step = 2;
+    } else if ((b0 & 0xF0u) == 0xE0u && i + 2 < n &&
+               (static_cast<unsigned char>(password[i + 1]) & 0xC0u) == 0x80u &&
+               (static_cast<unsigned char>(password[i + 2]) & 0xC0u) == 0x80u) {
+      cp = (static_cast<uint32_t>(b0 & 0x0Fu) << 12) |
+           (static_cast<uint32_t>(static_cast<unsigned char>(password[i + 1]) & 0x3Fu) << 6) |
+           static_cast<uint32_t>(static_cast<unsigned char>(password[i + 2]) & 0x3Fu);
+      step = 3;
+    } else if ((b0 & 0xF8u) == 0xF0u && i + 3 < n &&
+               (static_cast<unsigned char>(password[i + 1]) & 0xC0u) == 0x80u &&
+               (static_cast<unsigned char>(password[i + 2]) & 0xC0u) == 0x80u &&
+               (static_cast<unsigned char>(password[i + 3]) & 0xC0u) == 0x80u) {
+      cp = (static_cast<uint32_t>(b0 & 0x07u) << 18) |
+           (static_cast<uint32_t>(static_cast<unsigned char>(password[i + 1]) & 0x3Fu) << 12) |
+           (static_cast<uint32_t>(static_cast<unsigned char>(password[i + 2]) & 0x3Fu) << 6) |
+           static_cast<uint32_t>(static_cast<unsigned char>(password[i + 3]) & 0x3Fu);
+      step = 4;
+    }
+
+    ++status.charCount;
+    i += step;
+
+    if (cp == ' ' || cp == '\t' || cp == '\r' || cp == '\n' ||
+        cp == '\v' || cp == '\f' || cp == 0x00A0u) {
+      status.hasSpace = true;
+    } else if (cp >= 'a' && cp <= 'z') {
+      status.hasLower = true;
+    } else if (cp >= 'A' && cp <= 'Z') {
+      status.hasUpper = true;
+    } else if (cp >= '0' && cp <= '9') {
+      status.hasDigit = true;
+    } else if (cp >= 0x21u && cp <= 0x7Eu) {
+      status.hasSpecial = true;
+    }
+  }
+
+  status.lengthValid = (status.charCount >= MIN_PASSWORD_LENGTH &&
+                        status.charCount <= MAX_PASSWORD_LENGTH);
+  status.complexityValid = (status.hasLower && status.hasUpper &&
+                            status.hasDigit && status.hasSpecial);
+  status.noSpaceValid = (!password.empty() && !status.hasSpace);
+  return status;
+}
+
+bool AppController::validatePassword(const std::string &password,
+                                     std::string &errorMessage) {
+  if (password.empty()) {
+    errorMessage = "Mật khẩu không được để trống!";
+    return false;
+  }
+  const PasswordRuleStatus st = evaluatePasswordRules(password);
+  if (!st.noSpaceValid) {
+    errorMessage = "Mật khẩu không được chứa dấu cách!";
+    return false;
+  }
+  if (!st.lengthValid) {
+    errorMessage = "Mật khẩu phải có số kí tự từ 8 đến 20 kí tự!";
+    return false;
+  }
+  if (!st.complexityValid) {
+    errorMessage = "Mật khẩu phải có tối thiểu 1 kí tự thường, 1 kí tự hoa, "
+                   "1 kí tự số và 1 kí tự đặc biệt!";
+    return false;
+  }
+  return true;
+}
+
 // === XÁC THỰC & PHIÊN LÀM VIỆC ===
 
 // Đăng nhập hệ thống (công khai):
@@ -78,8 +164,41 @@ LoginResponse AppController::login(const LoginRequest &request) {
     return response;
   }
 
-  // 0. Kiểm tra khóa tạm thời do đăng nhập sai liên tiếp (tối đa 5 lần, khóa 5 phút)
-  const std::string throttleKey = StringHelper::toLower(username);
+  // 0. Kiểm tra lỗi I/O đọc dữ liệu trước khi kiểm tra khóa đăng nhập
+  if ((employeeService != nullptr && employeeService->hasLoadError()) ||
+      (customerService != nullptr && customerService->hasLoadError())) {
+    response.result =
+        OperationResult::Fail("Lỗi đọc dữ liệu tài khoản từ tệp tin!");
+    return response;
+  }
+
+  // 1. Tra cứu tài khoản một lần để chuẩn hóa throttleKey theo ID gốc
+  //    (chặn lách khóa tạm thời bằng cách đổi giữa username và số điện thoại)
+  Employee *emp = nullptr;
+  if (employeeService != nullptr) {
+    emp = employeeService->getEmployeeByUsername(username);
+    if (emp == nullptr) {
+      emp = employeeService->getEmployeeByPhone(username); // Khóa số điện thoại
+    }
+  }
+  Customer *cust = nullptr;
+  if (emp == nullptr && customerService != nullptr) {
+    cust = customerService->getCustomerByUsername(username);
+    if (cust == nullptr) {
+      cust = customerService->getCustomerByPhone(username); // Khóa số điện thoại
+    }
+  }
+
+  std::string throttleKey;
+  if (emp != nullptr) {
+    throttleKey = "emp:" + emp->getID();
+  } else if (cust != nullptr) {
+    throttleKey = "cust:" + cust->getID();
+  } else {
+    throttleKey = "raw:" + StringHelper::toLower(username);
+  }
+
+  // 2. Kiểm tra khóa tạm thời do đăng nhập sai liên tiếp (tối đa 5 lần, khóa 5 phút)
   const auto nowSteady = std::chrono::steady_clock::now();
   if (LoginThrottleState *st = loginAttempts.find(throttleKey)) {
     if (st->lockUntil > nowSteady) {
@@ -121,92 +240,72 @@ LoginResponse AppController::login(const LoginRequest &request) {
 
   auto clearLoginFailure = [&]() { loginAttempts.remove(throttleKey); };
 
-  // 1. Kiểm tra lỗi I/O đọc dữ liệu từ tệp tin lưu trữ chính thức
-  if ((employeeService != nullptr && employeeService->hasLoadError()) ||
-      (customerService != nullptr && customerService->hasLoadError())) {
-    response.result =
-        OperationResult::Fail("Lỗi đọc dữ liệu tài khoản từ tệp tin!");
+  // 3. Xác thực tài khoản nhân viên từ nguồn lưu trữ chính thức (Employee.txt)
+  if (emp != nullptr) {
+    if (!emp->getAccount().isActive()) {
+      response.result = OperationResult::Fail("Tài khoản đã bị vô hiệu hóa!");
+      return response;
+    }
+    if (!emp->getAccount().verifyPassword(request.password)) {
+      response.result = recordLoginFailure("Mật khẩu không chính xác!");
+      return response;
+    }
+    clearLoginFailure();
+    // Nâng cấp an toàn legacy plaintext sang hash nếu chưa băm
+    if (!emp->getAccount().isPasswordHashed()) {
+      std::string newHash = PasswordHasher::hash(request.password);
+      std::string err;
+      employeeService->setPasswordCredential(emp->getID(), newHash, err);
+    }
+
+    currentSession.userId = emp->getID();
+    currentSession.username = emp->getAccount().getUsername();
+    currentSession.fullName = emp->getName().getFullName();
+    currentSession.role = emp->getRoleType();
+    currentSession.roleName = roleTypeToString(emp->getRoleType());
+    currentSession.phone = emp->getPhoneNumber();
+    currentSession.email = emp->getEmail();
+    currentSession.address = emp->getAddress();
+    currentSession.isAuthenticated = true;
+
+    response.result = OperationResult::Ok("Đăng nhập thành công! Chào mừng " +
+                                          emp->getName().getFullName());
+    response.session = currentSession;
     return response;
   }
 
-  // 2. Tra cứu tài khoản nhân viên từ nguồn lưu trữ chính thức (Employee.txt)
-  if (employeeService != nullptr) {
-    Employee *emp = employeeService->getEmployeeByUsername(username);
-    if (emp == nullptr) {
-      emp = employeeService->getEmployeeByPhone(username); // Khóa số điện thoại
-    }
-    if (emp != nullptr) {
-      if (!emp->getAccount().isActive()) {
-        response.result = OperationResult::Fail("Tài khoản đã bị vô hiệu hóa!");
-        return response;
-      }
-      if (!emp->getAccount().verifyPassword(request.password)) {
-        response.result = recordLoginFailure("Mật khẩu không chính xác!");
-        return response;
-      }
-      clearLoginFailure();
-      // Nâng cấp an toàn legacy plaintext sang hash nếu chưa băm
-      if (!emp->getAccount().isPasswordHashed()) {
-        std::string newHash = PasswordHasher::hash(request.password);
-        std::string err;
-        employeeService->setPasswordCredential(emp->getID(), newHash, err);
-      }
-
-      currentSession.userId = emp->getID();
-      currentSession.username = emp->getAccount().getUsername();
-      currentSession.fullName = emp->getName().getFullName();
-      currentSession.role = emp->getRoleType();
-      currentSession.roleName = roleTypeToString(emp->getRoleType());
-      currentSession.phone = emp->getPhoneNumber();
-      currentSession.email = emp->getEmail();
-      currentSession.address = emp->getAddress();
-      currentSession.isAuthenticated = true;
-
-      response.result = OperationResult::Ok("Đăng nhập thành công! Chào mừng " +
-                                            emp->getName().getFullName());
-      response.session = currentSession;
+  // 4. Xác thực tài khoản khách hàng từ nguồn lưu trữ chính thức (Customers.txt)
+  if (cust != nullptr) {
+    if (!cust->getAccount().isActive()) {
+      response.result = OperationResult::Fail("Tài khoản đã bị vô hiệu hóa!");
       return response;
     }
-  }
-
-  // 3. Tra cứu tài khoản khách hàng từ nguồn lưu trữ chính thức (Customers.txt)
-  if (customerService != nullptr) {
-    Customer *cust = customerService->getCustomerByUsername(username);
-    if (cust == nullptr) {
-      cust = customerService->getCustomerByPhone(username); // Khóa số điện thoại
-    }
-    if (cust != nullptr) {
-      if (!cust->getAccount().isActive()) {
-        response.result = OperationResult::Fail("Tài khoản đã bị vô hiệu hóa!");
-        return response;
-      }
-      if (!cust->getAccount().verifyPassword(request.password)) {
-        response.result = recordLoginFailure("Mật khẩu không chính xác!");
-        return response;
-      }
-      clearLoginFailure();
-      // Nâng cấp an toàn legacy plaintext sang hash nếu chưa băm
-      if (!cust->getAccount().isPasswordHashed()) {
-        std::string newHash = PasswordHasher::hash(request.password);
-        std::string err;
-        customerService->setPasswordCredential(cust->getID(), newHash, err);
-      }
-
-      currentSession.userId = cust->getID();
-      currentSession.username = cust->getAccount().getUsername();
-      currentSession.fullName = cust->getName().getFullName();
-      currentSession.role = RoleType::CUSTOMER;
-      currentSession.roleName = "Khách hàng";
-      currentSession.phone = cust->getPhoneNumber();
-      currentSession.email = cust->getEmail();
-      currentSession.address = cust->getAddress();
-      currentSession.isAuthenticated = true;
-
-      response.result = OperationResult::Ok("Đăng nhập thành công! Chào mừng " +
-                                            cust->getName().getFullName());
-      response.session = currentSession;
+    if (!cust->getAccount().verifyPassword(request.password)) {
+      response.result = recordLoginFailure("Mật khẩu không chính xác!");
       return response;
     }
+    clearLoginFailure();
+    // Nâng cấp an toàn legacy plaintext sang hash nếu chưa băm
+    if (!cust->getAccount().isPasswordHashed()) {
+      std::string newHash = PasswordHasher::hash(request.password);
+      std::string err;
+      customerService->setPasswordCredential(cust->getID(), newHash, err);
+    }
+
+    currentSession.userId = cust->getID();
+    currentSession.username = cust->getAccount().getUsername();
+    currentSession.fullName = cust->getName().getFullName();
+    currentSession.role = RoleType::CUSTOMER;
+    currentSession.roleName = "Khách hàng";
+    currentSession.phone = cust->getPhoneNumber();
+    currentSession.email = cust->getEmail();
+    currentSession.address = cust->getAddress();
+    currentSession.isAuthenticated = true;
+
+    response.result = OperationResult::Ok("Đăng nhập thành công! Chào mừng " +
+                                          cust->getName().getFullName());
+    response.session = currentSession;
+    return response;
   }
 
   response.result =
@@ -215,7 +314,8 @@ LoginResponse AppController::login(const LoginRequest &request) {
 }
 
 // Đăng ký tài khoản khách hàng mới (công khai):
-// - Kiểm tra định dạng SĐT (10 số bắt đầu bằng 0), email và độ dài mật khẩu (>= 8 ký tự).
+// - Kiểm tra định dạng SĐT (10 số bắt đầu bằng 0), email và bộ quy tắc mật khẩu đăng ký
+//   (8-20 kí tự, tối thiểu 1 chữ thường, 1 chữ hoa, 1 chữ số, 1 kí tự đặc biệt, không có dấu cách).
 // - Đảm bảo ràng buộc duy nhất toàn hệ thống cho tên đăng nhập và số điện thoại trên cả 2 tệp nhân sự & khách hàng.
 // - Tự sinh mã CUS / ACC mới và lưu qua CustomerService.
 OperationResult AppController::registerCustomer(const std::string &rawUsername,
@@ -246,8 +346,9 @@ OperationResult AppController::registerCustomer(const std::string &rawUsername,
     return OperationResult::Fail(
         "Email không hợp lệ! Ví dụ đúng: an.nguyen@example.com");
   }
-  if (password.length() < MIN_PASSWORD_LENGTH) {
-    return OperationResult::Fail("Mật khẩu bảo mật phải có ít nhất 8 ký tự!");
+  std::string passErr;
+  if (!validatePassword(password, passErr)) {
+    return OperationResult::Fail(passErr);
   }
 
   // Kiểm tra tên đăng nhập đã tồn tại trong toàn hệ thống (cả nhân viên lẫn
@@ -336,8 +437,9 @@ AppController::resetPasswordSimulation(const std::string &rawUsername,
     return OperationResult::Fail("Vui lòng nhập Số điện thoại hoặc Email đã "
                                  "đăng ký để xác minh danh tính!");
   }
-  if (newPassword.length() < MIN_PASSWORD_LENGTH) {
-    return OperationResult::Fail("Mật khẩu mới phải có ít nhất 8 ký tự!");
+  std::string passErr;
+  if (!validatePassword(newPassword, passErr)) {
+    return OperationResult::Fail(passErr);
   }
 
   auto sameText = [](const std::string &a, const std::string &b) {
@@ -418,8 +520,9 @@ OperationResult AppController::changePassword(const std::string &oldPassword,
     return OperationResult::Fail(
         "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới!");
   }
-  if (newPassword.length() < MIN_PASSWORD_LENGTH) {
-    return OperationResult::Fail("Mật khẩu mới phải có ít nhất 8 ký tự!");
+  std::string passErr;
+  if (!validatePassword(newPassword, passErr)) {
+    return OperationResult::Fail(passErr);
   }
   if (newPassword == oldPassword) {
     return OperationResult::Fail("Mật khẩu mới phải khác mật khẩu hiện tại!");
@@ -434,6 +537,16 @@ OperationResult AppController::changePassword(const std::string &oldPassword,
   LoginResponse verifyResp = login(verifyReq);
   currentSession = savedSession;
   if (!verifyResp.result.success) {
+    const std::string &errMsg = verifyResp.result.message;
+    if (errMsg.find("tạm thời bị khóa") != std::string::npos ||
+        errMsg.find("tạm khóa") != std::string::npos) {
+      return OperationResult::Fail(errMsg);
+    }
+    const std::string wrongPrefix = "Mật khẩu không chính xác!";
+    if (errMsg.compare(0, wrongPrefix.size(), wrongPrefix) == 0) {
+      return OperationResult::Fail("Mật khẩu hiện tại không chính xác!" +
+                                   errMsg.substr(wrongPrefix.size()));
+    }
     return OperationResult::Fail("Mật khẩu hiện tại không chính xác!");
   }
 

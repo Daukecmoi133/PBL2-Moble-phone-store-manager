@@ -1225,6 +1225,25 @@ void CustomerScreens::buildCartView() {
                                           "Đặt hàng thành công", res.message);
           self->shell->navigateTo("customer_orders");
         } else {
+          if (req.receiverName.find_first_not_of(" \t\r\n") == std::string::npos ||
+              res.message.find("tên") != std::string::npos ||
+              res.message.find("người nhận") != std::string::npos) {
+            UIComponents::flashInputError(self->entryReceiverName);
+          }
+          if (req.receiverPhone.empty() ||
+              res.message.find("điện thoại") != std::string::npos) {
+            UIComponents::flashInputError(self->entryReceiverPhone);
+          }
+          if ((req.deliveryMethod == 0 &&
+               req.deliveryAddress.find_first_not_of(" \t\r\n") ==
+                   std::string::npos) ||
+              res.message.find("địa chỉ") != std::string::npos) {
+            UIComponents::flashInputError(self->entryDeliveryAddress);
+          }
+          if (res.message.find("giảm giá") != std::string::npos ||
+              res.message.find("voucher") != std::string::npos) {
+            UIComponents::flashInputError(self->entryCoupon);
+          }
           UIComponents::showErrorDialog(self->shell->getWindow(),
                                         "Lỗi đặt hàng", res.message);
         }
@@ -2763,6 +2782,17 @@ void CustomerScreens::buildProfileView() {
                                           "Thành công", res.message);
           ctx->screens->refreshProfile();
         } else {
+          if (!n || strlen(n) == 0) {
+            UIComponents::flashInputError(ctx->eName);
+          }
+          if (!p || strlen(p) == 0 ||
+              res.message.find("điện thoại") != std::string::npos) {
+            UIComponents::flashInputError(ctx->ePhone);
+          }
+          if (res.message.find("Email") != std::string::npos ||
+              res.message.find("email") != std::string::npos) {
+            UIComponents::flashInputError(ctx->eEmail);
+          }
           UIComponents::showErrorDialog(ctx->screens->shell->getWindow(), "Lỗi",
                                         res.message);
         }
@@ -3282,6 +3312,7 @@ void CustomerScreens::showCreateWarrantyModal() {
 
         guint sel = gtk_drop_down_get_selected(GTK_DROP_DOWN(c->combo));
         if (sel >= c->items.size()) {
+          UIComponents::flashInputError(c->combo);
           UIComponents::showWarningDialog(
               win, "Thiếu thông tin", "Vui lòng chọn thiết bị cần bảo hành!");
           return;
@@ -3289,12 +3320,14 @@ void CustomerScreens::showCreateWarrantyModal() {
 
         const auto &selectedItem = c->items[sel];
         if (!selectedItem.active || selectedItem.remainingDays < 0) {
+          UIComponents::flashInputError(c->combo);
           UIComponents::showWarningDialog(win, "Không thể gửi yêu cầu",
                                           "Thiết bị này đã hết hạn bảo hành! "
                                           "Không thể tạo yêu cầu bảo hành.");
           return;
         }
         if (selectedItem.openRequests >= selectedItem.quantity) {
+          UIComponents::flashInputError(c->combo);
           UIComponents::showWarningDialog(
               win, "Không thể gửi yêu cầu",
               "Thiết bị này đã đạt giới hạn yêu cầu bảo hành đang mở tối đa! "
@@ -3306,6 +3339,8 @@ void CustomerScreens::showCreateWarrantyModal() {
         std::string issue = rawIssue ? rawIssue : "";
         size_t first = issue.find_first_not_of(" \t\r\n");
         if (first == std::string::npos) {
+          UIComponents::flashInputError(c->entry);
+          gtk_widget_grab_focus(c->entry);
           UIComponents::showWarningDialog(
               win, "Thiếu thông tin",
               "Vui lòng nhập mô tả chi tiết lỗi gặp phải trên thiết bị!");

@@ -74,7 +74,6 @@ private:
     int failedCount = 0;
     std::chrono::steady_clock::time_point lockUntil{};
   };
-  static constexpr size_t MIN_PASSWORD_LENGTH = 8;
   static constexpr int MAX_LOGIN_ATTEMPTS = 5;
   static constexpr int LOGIN_LOCKOUT_SECONDS = 300;
   HashTable<std::string, LoginThrottleState> loginAttempts;
@@ -96,6 +95,31 @@ public:
                 InvoiceService *is = nullptr, SupplierService *ss = nullptr,
                 DiscountService *ds = nullptr, ReportService *rs = nullptr,
                 AuthService *as = nullptr, WarrantyService *ws = nullptr);
+
+  // === QUY TẮC MẬT KHẨU DÙNG CHUNG (ĐĂNG KÝ / ĐỔI MẬT KHẨU / KHÔI PHỤC MẬT KHẨU) ===
+  static constexpr size_t MIN_PASSWORD_LENGTH = 8;
+  static constexpr size_t MAX_PASSWORD_LENGTH = 20;
+
+  struct PasswordRuleStatus {
+    bool lengthValid = false;     // Có số kí tự từ 8 đến 20 kí tự
+    bool complexityValid = false; // Tối thiểu 1 kí tự thường, 1 kí tự hoa, 1 kí tự số và 1 kí tự đặc biệt
+    bool noSpaceValid = false;    // Không có dấu cách
+
+    bool hasLower = false;
+    bool hasUpper = false;
+    bool hasDigit = false;
+    bool hasSpecial = false;
+    bool hasSpace = false;
+    size_t charCount = 0;
+
+    bool isAllValid() const {
+      return lengthValid && complexityValid && noSpaceValid;
+    }
+  };
+
+  static PasswordRuleStatus evaluatePasswordRules(const std::string &password);
+  static bool validatePassword(const std::string &password,
+                               std::string &errorMessage);
 
   // === XÁC THỰC & PHIÊN LÀM VIỆC ===
   LoginResponse login(const LoginRequest &request);
